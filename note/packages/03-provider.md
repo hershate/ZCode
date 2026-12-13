@@ -1,105 +1,89 @@
-# packages/provider(-node) + model-option-map + formal-proof + zcode-cua（函数级）
+# Provider 家族与模型辅助包
 
-## 1. 模块职责
+覆盖 `@zcode/provider`、`@zcode/provider-node`、`@zcode/model-option-map`、`@zcode/formal-proof` 和 `@zcode/zcode-cua`。
 
-| 包 | 规模 | 职责 |
-| --- | --- | --- |
-| `@zcode/provider` | 23 文件 | 纯领域层（无 IO）：Provider/Model 配置 Overlay 模型、zod schema、三层合成、Registry 快照、Settings/Selection Facade |
-| `@zcode/provider-node` | 17 文件 | Node 端：文件持久化（原子写+锁+轮询）、内置 Release 下载/远端同步（租约）、Endpoint 隔离缓存、运行时组装 |
-| `@zcode/model-option-map` | 8 文件 | 受限 CEL 子语言：`reasoningLevel/maxOutputTokens` → JSON Merge Patch |
-| `@zcode/formal-proof` | 3 文件 | 会话状态空间形式化模型 + d3 可视化（可执行裁决表） |
-| `@zcode/zcode-cua` | 12 对 d.ts/js | API 兼容占位包，全部 fail-closed |
+## 1. Provider：配置领域与 Registry
 
-## 2. provider 核心抽象
-
-### 2.1 数据结构
-
-```ts
-// resolver.ts:168-172 / provider-data-schema.ts:4-99
-interface Provider { providerId; providerName; templateId?; config: RegistryProviderConfig; models: ProviderModel[] }
-// RegistryProviderConfig = access(api-key | zhipu-account 判别联合)
-//                      + api(type: anthropic-messages|openai-chat-completions|openai-responses, baseUrl, headers)
-//                      + builtinModelIds/personalModelIds/modelOrder/visibility
-```
-
-### 2.2 三层配置合成（`resolver.ts:183-343`）
+### 三层合成
 
 ```mermaid
 flowchart TD
-    A["Built-in(内置 release)"] --> B["accountProviders 仅作用于存在的 builtin<br/>→ concreteBuiltinProviders"]
-    T["模板 overlay"] --> C["effectiveBuiltinProviders"]
-    B --> C
-    P["Personal(个人配置)<br/>不能改 builtin group / 不能写 account access<br/>config-service.ts:158-166"] --> D["effectiveProviders = builtin.overlay(personal)"]
-    C --> D
-    D --> E["模型规则合成 ModelConfigRules.composeEffective<br/>6 种 rule 类型正则叠加 model-config.ts:346-423"]
-    E --> F["每模型计算:<br/>enabled → executable(+entitled+accountCurrent+无issue) → selectable(+非hidden)<br/>resolver.ts:249-291"]
-    F --> G["仅 executable 进入 Registry(冻结快照+revision+重复检测)"]
+    B["Built-in providers + templates"] --> A["Account overlay<br/>只作用于已有 builtin"]
+    A --> E["effectiveBuiltinProviders"]
+    P["Personal providers"] --> E
+    E --> R["ModelConfigRules.composeEffective"]
+    R --> C["逐 provider/model 校验<br/>enabled / entitled / current / issues"]
+    C --> X["resolvedProviders<br/>展示与诊断"]
+    C --> G["Registry<br/>仅 executable models"]
 ```
 
-### 2.3 关键类
+实现位于[resolver.ts](../../packages/provider/src/resolver.ts)。关键区别：
 
-| 类 | 位置 | 要点 |
-| --- | --- | --- |
-| `ProviderRegistry` | `registry.ts:47-126` | 冻结快照 + revision；重复 provider/model 检测 |
-| `ProviderRegistryService` | `registry-service.ts:53-255` | generation 化刷新循环（requested/completed/waiters）；**Account revision 落后 builtin 时继续服务上一份 Registry**（:205-212） |
-| `AccountProviderService` | `account-provider-service.ts:45-240` | 注入式 resolver；失败 fail-closed 快照（所有 zhipu-account provider 标 entitled:false，`sources.ts:34-53`） |
+- provider 可展示与 model 可执行是不同状态。
+- Account entitlement、账号 current、provider enabled、model enabled、schema issue 和 visibility 分别计算。
+- Personal 配置可以覆盖字段，但不能把 Account access 当成普通 personal 配置写入。
+- Registry 是冻结快照；只有合法且可执行的模型进入，设置页仍可使用完整 resolvedProviders 诊断。
 
-## 3. provider-node（Node 端实现）
+### RegistryService
 
-| 组件 | 位置 | 机制 |
-| --- | --- | --- |
-| `NodeProviderConfigRuntime` | `provider-config-runtime.ts:41-171` | builtin source + personal repo + config service；60s unref 定时后台检查 |
-| `NodeProviderRegistryRuntime` | `provider-registry-runtime.ts:21-74` | 再加 RegistryService；account source 初始 fail-closed |
-| `NodePersonalProviderConfigRepository` | `personal-provider-config-repository.ts:28-227` | 文件锁内 read-transform-atomicWrite；revision=内容 sha256；1s 轮询跨进程变更 + writeGeneration 防自写回声（:190-217）；损坏文件保留原样仅内存降级（:159-164） |
-| `NodeZCodeBuiltinProviderConfigSource` | `zcode-builtin-provider-config-source.ts:23-232` | Bundled(随包可信基线) vs Active(LKG 缓存) 双候选；fs.watch；`applyRemoteRelease` 带 stale/unchanged/同 revision 不同内容检测（:64-84） |
-| `ZCodeBuiltinRemoteSynchronizer` | `zcode-builtin-remote-synchronizer.ts:49-169` | 控制文件租约（leaseUntil 30s）合并多进程刷新；成功间隔 1h、失败指数退避 60s×2ⁿ 封顶 1h；网络期间不持锁 |
+`ProviderRegistryService` 合并 config/account source 的 revision 和刷新原因，使用 requested/completed generation 收敛并发刷新，向调用方提供一致快照。[registry-service.ts](../../packages/provider/src/registry-service.ts)
 
-`downloadZCodeBuiltinRelease`（`zcode-builtin-download.ts:35-128`）安全边界：20s 总预算、HTTPS-only、10MB 上限、`credentials:"omit"`、`redirect:"error"`、错误信息不带 URL/正文。缓存路径按 `platform/appVersion/sha256(endpointOrigin 前32hex)` 隔离（`zcode-builtin-cache-paths.ts:24-59`）。
+`facades.ts` 和 `effective-model-selection.ts` 负责设置页与选择视图；Host 将 Registry 镜像同步给 CLI，session 当前模型仍由 CLI runtime 所有。[公开入口](../../packages/provider/src/index.ts)
 
-### 远端同步租约流程
+## 2. Provider Node：文件、缓存与远端同步
 
-```mermaid
-sequenceDiagram
-    participant RT as 运行时(多进程)
-    participant LF as 控制文件(租约)
-    participant NET as 远端 release
+| 组件 | 职责 |
+| --- | --- |
+| [provider-config-runtime.ts](../../packages/provider-node/src/provider-config-runtime.ts) | 组合 Built-in source、Personal repository、ProviderConfigService 和周期检查 |
+| [personal-provider-config-repository.ts](../../packages/provider-node/src/personal-provider-config-repository.ts) | 文件锁内 read-transform-atomicWrite、内容 revision、跨进程轮询与写代际 |
+| [zcode-builtin-provider-config-source.ts](../../packages/provider-node/src/zcode-builtin-provider-config-source.ts) | bundled/active 候选、fs.watch、远端 release 应用与 stale/integrity 检查 |
+| [endpoint-scoped-zcode-builtin-source.ts](../../packages/provider-node/src/endpoint-scoped-zcode-builtin-source.ts) | 按 Environment/Endpoint 隔离缓存与刷新 |
+| [zcode-builtin-remote-synchronizer.ts](../../packages/provider-node/src/zcode-builtin-remote-synchronizer.ts) | 多进程控制文件租约、普通/force single-flight、退避与结果事件 |
+| [zcode-builtin-download.ts](../../packages/provider-node/src/zcode-builtin-download.ts) | 下载预算、URL/重定向/大小限制、release 校验 |
 
-    RT->>LF: 尝试获取租约(leaseUntil=now+30s)
-    alt 获得租约
-        RT->>NET: 下载(不持锁期间限制: 网络调用在锁外)
-        NET-->>RT: 新 release(sha256 校验)
-        RT->>RT: applyRemoteRelease(stale/unchanged 检测)
-        RT->>LF: 续租或释放
-    else 未获得
-        RT->>RT: 等待下一轮(1h 或指数退避)
-    end
-```
+同步器在文件锁内决定 lease，网络请求在锁外执行，完成后重新进入锁写控制记录。强制刷新与普通在途刷新分开排队，避免 force 只复用一个可能跳过下载的普通请求。
 
-## 4. model-option-map（受限 CEL）
+Provider 配置的 secret 与 Registry 视图分离；snapshot 不包含 API key/JWT。R3 的 Provider Provisioning 是本机到远端的单向下发，详见[R3 规格](../../docs/architecture/r3-source-server-remote-architecture.md)。
 
-流水线：`tokenizeRestrictedCel`（`tokenizer.ts:22-73`，仅 identifier/string/number/operator/punctuation）→ `parseRestrictedCel`（`parser.ts:46-240`，递归下降 conditional→||→&&→==!=→关系→+-→*/%→一元→primary；**禁止成员访问与函数调用** :65-70,158-161）→ `evaluateRestrictedCel`（`evaluator.ts:9-215`，强类型 + JSON-safe 数字断言 + 深度冻结）→ `compileRestrictedCel/compileModelOptionMap`（`compiler.ts:17-57`，Map 缓存）。
-
-`compileModelOptionMaps(specs).apply(body, values)`（`option-maps.ts:20-34`）：两选项各产 patch，`applyOrderedJsonMergePatches` 检测写路径前缀重叠冲突即抛错（`merge-patch.ts:13-57`），null 删键（RFC 7386）。
+## 3. model-option-map：受限 CEL 到 Merge Patch
 
 ```mermaid
 flowchart LR
-    A["optionSpecs[].map<br/>(CEL 表达式)"] --> B["tokenize → parse → compile"]
-    B --> C["evaluate(values: reasoningLevel 等)"]
-    C --> D["JSON Merge Patch"]
-    D --> E{"applyOrderedJsonMergePatches<br/>前缀重叠?"}
-    E -- 有 --> F["抛错(冲突)"]
-    E -- 无 --> G["合并进请求 body"]
+    S["reasoningLevel/maxOutputTokens map"] --> T["tokenizer"]
+    T --> P["recursive-descent parser"]
+    P --> E["typed evaluator"]
+    E --> M["JSON Merge Patch"]
+    M --> A["按顺序应用并检测路径冲突"]
 ```
 
-## 5. formal-proof 与 zcode-cua
+- 禁止任意成员访问和函数调用，仅开放受限表达式。
+- Model 创建时编译一次，每个请求绑定冻结的 option values。
+- 两个选项分别产生 patch，再按顺序应用；写路径前缀重叠被视为冲突。
+- provider 只负责能力/配置，实际模型 SDK 调用位于 CLI adapters。
 
-- formal-proof：`ProductContext` 7 维（runPhase/queue/compactMemory/canCompactAgain/goal/selectedTurn/forked，`model.ts:12-20`）；`Decision{kind: allow/reject/enqueue/choice/system/undefined}`(:30-37)；`buildTraceTree` BFS 展开 + 环检测（:358-364）；`evaluate()`(:486-504) 被 CLI 投影当「可执行裁决表」使用，由 `formal-proof-consistency` 黄金测试背书。
-- zcode-cua：`createComputerUseRuntime` 恒返回 `{content:[{type:"text",text:"Computer Use is not available in this build."}],isError:true}`（`index.js:3-14`）；`callBrokerMethod` 恒抛 BrokerError（`broker.js:39-41`）。
+实现：[option-maps.ts](../../packages/model-option-map/src/option-maps.ts)、[compiler.ts](../../packages/model-option-map/src/compiler.ts)、[merge-patch.ts](../../packages/model-option-map/src/merge-patch.ts)。
 
-## 6. @ai-sdk patch 的用途
+## 4. formal-proof：产品状态空间模型
 
-根 `package.json:87-91` 三个 patch：`@ai-sdk/anthropic@3.0.81`（新增 video/* file part → Anthropic 风格 `{type:"video",source:{type:"base64"}}` content block，供兼容网关）、`@ai-sdk/openai-compatible@2.0.60`（video/* → `video_url` data URL part）、`@arms/rum-electron`（logger 多参修复 + api-key/bearer 脱敏 + 2000 字符截断）。provider 包本身不依赖 @ai-sdk —— 它只产出模型能力/档位配置，请求体定制经 model-option-map 在上层完成。
+`formal-proof` 用 `ProductContext` 描述 runPhase、queue、compactMemory、canCompactAgain、goal、selectedTurn 和 forked，输出 allow/reject/enqueue/choice/system/undefined 等裁决及 trace tree。[model.ts](../../packages/formal-proof/src/model.ts)
 
-## 7. 深读/采样说明
+它用于检查 compact、fork、goal、消息队列和 query 编辑的组合行为，并可用 Vite 在 4176 端口查看。当前行为需与 CLI product projection 和正式 E2E 对照，不能把可视化状态空间等同于运行覆盖证明。[README](../../packages/formal-proof/README.md)、[产品状态空间规格](../../docs/conversation-product-state-space.md)。
 
-rpc 级全读：provider 21/23 文件、provider-node 全 17、model-option-map 全 8、formal-proof 的 model.ts/main.ts、zcode-cua 全部类型与实现桩；schema 文件读前 120-150 行（定义已覆盖关键联合）。未读：examples（rpc 包）与 3 个微型桩文件。
+## 5. zcode-cua：开源占位实现
+
+当前包标记 `zcodeCuaPlaceholder: true`，提供 runtime、frame/host display、PiP、Broker 和 Helper 等 API 形状，但所有 Computer Use 能力 fail-closed。[package.json](../../packages/zcode-cua/package.json)、[README](../../packages/zcode-cua/README.md)
+
+```ts
+createComputerUseRuntime().execute()
+// => isError: true, "Computer Use is not available in this build."
+```
+
+实现见[index.js](../../packages/zcode-cua/index.js)。根 Vitest 注册 `cua-placeholder` 项目验证占位边界；当前包 manifest 只有 build 脚本。[vitest.config.ts](../../packages/zcode-cua/vitest.config.ts)
+
+Browser Use 是独立的内置浏览器能力，不因为 CUA placeholder 而自动不可用；二者需要分别验证。
+
+## 6. 相关补丁与依赖边界
+
+根 manifest 对 AI SDK、MCP/WDIO、UI 和渲染依赖使用 pnpm patches，包括 Anthropic/OpenAI-compatible 多模态、Vitest、WDIO、文档渲染与 Radix 等。[根 manifest](../../package.json)、[patches 目录](../../patches/)
+
+Provider 本身不直接调用模型 SDK；CLI adapters 负责模型执行、协议兼容、重试和遥测。分析模型问题时需同时阅读 Provider resolution、model-option-map 和 CLI adapter，而不是只检查内置模型清单。

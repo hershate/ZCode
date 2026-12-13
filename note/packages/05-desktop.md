@@ -1,162 +1,111 @@
-# packages/desktop — Electron 桌面应用（函数级）
+# packages/desktop — Electron 桌面壳与进程监管
 
-265 个 ts 文件。目录：`main/`(~200)、`host/`(~50)、`preload/`(9)、`renderer/`(~15)、`scheduler/`(5)、`shared/`(3)。构建：tsup 产 main/host/preload/scheduler 四 bundle；`bundle` 走 electron-builder。`mock-cdn`（gitignored，`scripts/prepare-prebuilds.mjs:42` 创建）是远程 CDN 的本地镜像，供 SSH/WSL/Docker 远程部署。
+## 1. 目录与职责
 
-## 1. Main 进程启动序列（深读 `src/main/index.ts`，2314 行）
+| 目录 | 职责 |
+| --- | --- |
+| [src/main](../../packages/desktop/src/main/index.ts) | 窗口、原生操作、进程监督、更新、远控、浏览器、资源管理 |
+| [src/host](../../packages/desktop/src/host/index.ts) | 每窗口 Window Host、服务装配、连接注册表、attachment、任务派发 |
+| [src/renderer](../../packages/desktop/src/renderer/src/main.tsx) | React 入口、service port admission、Desktop platform、错误边界 |
+| [src/preload](../../packages/desktop/src/preload/index.ts) | contextBridge、受控 IPC、MessagePort 转发 |
+| [src/scheduler](../../packages/desktop/src/scheduler/index.ts) | cron/off-peak 认领与调度状态 |
+| [src/extension-host](../../packages/desktop/src/extension-host/index.ts) | App 级扩展进程入口与扩展运行时 |
+| [src/preinstalled-tools](../../packages/desktop/src/preinstalled-tools/index.ts) | 文档工具下载、安装、入口与状态 |
+| [src/app-control-navigation](../../packages/desktop/src/app-control-navigation/index.ts) | App 会话导航的 Host/Main/Renderer 适配 |
 
-**阶段 0（模块加载期，早于 app ready）**：
+构建包含 main、host、preload、scheduler、extension-host、preinstalled-tools 和 Renderer bundle，具体入口以[tsup.config.ts](../../packages/desktop/tsup.config.ts)和[package.json](../../packages/desktop/package.json)为准。
 
-1. 早 bootstrap：`desktopEarlyDataBaseDirBootstrap` + Chromium 硬件加速（`index.ts:3-4`）→ 自定义协议 scheme 注册（:251）→ dev 固定 remote-debugging-port 9229（:257-259）→ `app.setName/setPath`（:261-273）。
-2. 模块级单例（顺序敏感）：EmbeddedBrowserJavaScriptDialogController（:317-328）→ 截图表面协调器（:333）→ **BrowserGuestManager**（browser-use CDP-on-guest 核心，:339-447）→ BroadcastHub/TaskRealtimeBus（:537-538）→ 登录 shell 环境预热（:603）。
-3. 状态表：`windowWorkspaceMap`/`windowHostProcessMap`/`hostRunningTaskCountMap`/`windowUnreadCountMap`（:617-629）。
-4. deep link + 单实例锁（:1793-1854）。
+## 2. 启动与窗口生命周期
 
-**阶段 1（app.whenReady，:1856-2234）**：媒体协议 → **setting.json bootstrap**（dataBaseDir/locale/closeToTray/keepAwake/zoom/窗口尺寸，:1867-1886）→ DB 启动联动（失败即退 app；**scheduler 只在首个 Host DB ready 后拉起**，:1889-1905）→ 菜单/托盘 → **三批 IPC 注册**（platform :1989-2089 / actionTrace :2091 / remote :2098-2124）→ await ARMS → 遥测注册 → 强制升级 gate（:2187-2206）→ `ensurePrimaryWindow("app-ready")`（:2208）。
+1. Main 初始化设置、单实例/deep link、浏览器与平台 IPC、网络与遥测。
+2. 创建 BrowserWindow，启用 contextIsolation、禁用 nodeIntegration，并注入 preload。
+3. Renderer dom-ready 后 Main fork Window Host，发送 InitLocal 与端口。
+4. Host 准备 tasks-index 和 CLI session storage，再初始化本地服务与 base attachment。
+5. Renderer 在数据库 ready 和 port admission 后连接服务并渲染 Root。
+6. 首个窗口服务就绪后，Main 配对 Extension Host；首个本地 DB ready 后启动 Scheduler。
 
-**阶段 2（dom-ready → Host 拉起）**：见 §3 时序图。
+[启动调用](../../packages/desktop/src/main/index.ts)、[Host fork](../../packages/desktop/src/main/desktopHostProcess.ts)、[DB startup](../../packages/desktop/src/host/database-startup/hostDatabaseStartup.ts)。
 
-## 2. Host 体系（深读 `src/host/index.ts`，2937 行）
+退出按真实窗口关闭、App quit 或 update install 进入屏障：先停止接受新工作，再释放 attachment、远端 registry、Agent/Scheduler/Extension/预装进程。最小化托盘或手机 attachment 断开不触发完整 Host shutdown。
 
-### 2.1 核心组件
-
-| 组件 | 位置 | 职责 |
-| --- | --- | --- |
-| `activeServices: ServiceCollection` | host/index.ts:1566 | `createLocalServices()`（services/node）装配 |
-| `windowHostAttachmentRegistry` | :2068-2092 | `attach({requestId, attachmentId, clientMode, scope, port})`（`windowHostAttachmentRegistry.ts:57-90`）：resolveScope 验证（local→activeServices；remote→按 remoteSessionId 查连接 registry 取 generation/capabilities），**失败即关端口禁止回退本地**；同 attachmentId 旧端口替换 dispose |
-| `exposeServicesOnMessagePort` | :1964-2066 | wrapElectronPort → MessagePortProtocol → ChannelServer → Logging/Telemetry 装饰；按 attachment 注入 overrides（controller 路由 taskService、connectionScope 限流 agentService）；流控 `protocol.onFlowState` 转发 CLI（:2027-2043） |
-| `windowRemoteConnectionRegistry` | :1738-1783 | 按 transport key 复用连接：`ssh:<host-key>`、`wsl:<distro>\0<user>`(60s idle 回收)、`docker:dedicated:<id>`（`windowRemoteConnectionRegistry.ts:116-126,158`） |
-| `windowHostControllerRuntime` | :1785-1832 | local/remote 双源 task 统一投影；远程 history 断连**不回落本地**(:1814) |
-| `createHostDatabaseStartup` | `hostDatabaseStartup.ts:12-109` | 顺序：prepareHostStorage → 每 workspace prepareSessionStorage → initializeServices；phase=ready 回放 pendingStartupAttachments |
-
-### 2.2 InitLocal 消息（:2748-2902）
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant M as Main
-    participant HP as Host(parentPort 循环)
-    participant DC as DatabaseStartupCoordinator
-    participant SV as createLocalServices
-    participant AR as AttachmentRegistry
-
-    M->>HP: utilityProcess.fork + postMessage(InitLocal,[port2])
-    HP->>DC: createHostDatabaseStartup(startupId, cwd, workingDirectories, env)
-    DC->>DC: prepareHostStorage(tasks-index 迁移)
-    DC->>DC: prepareSessionStorage(每 workspace, 独立准备进程)
-    DC->>SV: initializeServices()
-    SV->>SV: taskRealtimeBridge → settingService →<br/>createLocalServices(runtimeEnvPatch/warmup/lifecycleReporter)
-    SV->>SV: 对 ≤3 个 warmup target 执行 warmUpZCodeAgent
-    SV->>AR: base attachment(clientMode=desktop-continuous)
-    DC-->>M: DatabaseStartupState(ready)
-    Note over HP: DB ready 前的 AttachServicePort 挂入<br/>pendingStartupAttachments(:1565)
-```
-
-## 3. 启动到首窗可见全链路
+## 3. Window Host：scope 与连接
 
 ```mermaid
-sequenceDiagram
-    autonumber
-    participant PC as PrimaryWindowCoordinator
-    participant WL as desktopWindowLifecycle
-    participant HP as desktopHostProcess
-    participant RN as Renderer main.tsx
-    participant UI as @zcode/ui Root
-
-    PC->>WL: ensurePrimaryWindow → createWindow
-    WL->>WL: createBrowserWindow(preload 注入+contextIsolation)
-    WL->>HP: loadWindow(dev ELECTRON_RENDERER_URL / 生产 loadFile)
-    RN->>RN: dom-ready
-    WL->>WL: awaitFirstHostSpawnDecision + env 预热(4.5s 超时 fallback)
-    WL->>HP: spawnHostProcess → utilityProcess.fork<br/>postMessage(InitLocal,[port2])
-    HP->>RN: postMessage(ServicePort,[port1])
-    RN->>RN: DatabaseStartupState 先到 → loading 页<br/>(30s 无状态则 fail)
-    RN->>RN: ServicePort + DB ready → initializeBusinessRoot
-    RN->>UI: connectViaMessagePort(port) → render(Root services platform)
-    UI-->>RN: 首帧(launch mark T5)
+flowchart TD
+    A["AttachServicePort"] --> R["WindowHostAttachmentRegistry"]
+    R --> L{"scope.kind"}
+    L -->|local| LS["activeServices"]
+    L -->|remote| RR["RemoteConnectionRegistry<br/>remoteSessionId + generation"]
+    L -->|source-settings| SS["在线 Source settings services"]
+    RR --> V{"path + identity 匹配?"}
+    V -- 否 --> X["关闭端口，禁止回落本地"]
+    V -- 是 --> E["expose scoped services"]
+    LS --> E
+    SS --> E
 ```
 
-reload 复用分支：dom-ready 发现旧 Host 存活则补挂 AttachServicePort 而非重新 fork（`desktopWindowLifecycle.ts:145-173`）。
+- attachment 同 ID 替换会先解析 scope，再 dispose 旧端口；解析失败不影响旧连接。
+- remoteSessionId 是窗口内路由句柄，不是全局 workspace 身份；重连换代后旧附件被释放。
+- Source Server 连接由同一 Host 管理，R3 远程 daemon 不随 Desktop attachment 断开而停止。
+- owner/lease、跨 Host command 和 stale run 由 Main 的 TaskRealtimeBus 协调，Host 不复制 accepted queue。
 
-## 4. renderer ↔ Host 数据面
+[attachment registry](../../packages/desktop/src/host/windowHostAttachmentRegistry.ts)、[remote registry](../../packages/desktop/src/host/windowRemoteConnectionRegistry.ts)、[TaskRealtimeBus](../../packages/desktop/src/main/taskRealtimeBus.ts)。
 
-- **MessagePortMain 直连**：main 只转移端口不读数据（`desktopHostProcess.ts:568-574`）。
-- preload 的 MessagePort 转发不能过 contextBridge，用 `window.postMessage` transfer（`preload/index.ts:820-826` ServicePort、:828-852 ScopedServicePort、:854-878 ScopedServicePortReady ACK）。
-- renderer `main.tsx:303-352`：`connectViaMessagePort(port)` → `registerBaseWorkspaceServices` → render `<Root services platform isDesktop>`；远程 workspace 端口经 `registerRemoteWorkspaceServicePort`(:214-235) 合并 base+remote services。
+## 4. Agent 进程与 Windows 边界
 
-## 5. scheduler（cron/off-peak 派发）
+Host 通过 services 的 ProcessManager 选择共享 chat CLI、项目 CLI 或独立控制面 lane。Desktop 不直接拼接 Agent 命令；命令解析、环境过滤、Gen UI 输出目录和 preinstalled PATH 由服务装配统一处理。
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant SC as Scheduler(utilityProcess)
-    participant DB as tasks-index.sqlite
-    participant MN as Main
-    participant HS as 任一本地窗口 Host
+Windows 物理 CLI 在启动前进入独立 Job Object，原生宿主负责控制通道和整组终止。清理不能以根 PID exit 或超时推断整棵树已退出；只有 Job 为空才释放归属。[共享 CLI 规格](../../docs/shared-task-cli.md)、[Windows runtime host](../../packages/services/src/windows-runtime-host/index.ts)。
 
-    Note over SC: 20s tick(仅首个 Host DB ready 后启动)
-    SC->>DB: repo.claimDue(now)(BEGIN IMMEDIATE 认领)
-    alt misfire(>5min 宽限)
-        SC->>DB: 跳过并重排 / one-shot 终态
-    else 正常
-        SC->>DB: upsertRunClaimed
-        SC->>MN: postDispatchRequest(cron-dispatch-request)
-        MN->>HS: resolveDispatchHost(取 windowHostProcessMap 第一个)
-        HS->>HS: dispatchCronRun(createTask/resumeTask+sendPrompt)
-        HS-->>MN: CronRunResult(终态监听 trackCronRunOutcome)
-        MN-->>SC: forwardCronRunResult
-        SC->>SC: settle(成功 markDispatched+算 nextRunAt;<br/>transient 退避 / permanent 转 failed)
-    end
-    Note over SC: 无 Host / DB 未 ready / 退出中 → transient 回执退避
-```
+## 5. Scheduler 与后台任务
 
-退出：`scheduler-dispose` 释放全部 claim → 关库 → exit；main 侧 1.5s 强杀兜底（`desktopCronScheduler.ts:58,223-231`）。
+Scheduler 在数据库就绪后按周期认领 cron/off-peak 工作，经 Main 转给窗口 Host 创建/恢复会话并发送输入，随后按终态结算：
 
-## 6. desktop-continuous 实时链路（taskRealtimeBridge）
+- transient failure 退避；
+- permanent failure 标记失败；
+- misfire 按宽限和 one-shot 规则处理；
+- 无可用 Host、DB 未 ready 或退出中不直接执行；
+- 释放时撤销 claim 并关闭数据库。
 
-Host 内 `activeSessionRealtimePort`（`taskRealtimeBridge.ts:29-262`）：`publish/acquireTaskRunLease/publishStreamOp/requestOwnerCommand` 全部经 parentPort 转发 main；main 侧 `TaskRealtimeBus.registerHost({hostId, windowId, workspaceKeys})`（`taskRealtimeBus.ts:142-183`）按 workspaceKeys 路由 invalidation/lease/owner-command 到正确 Host，并在 host 退出时释放 lease/fail pending。
+远端 automation 不随 R3 自动迁移到 Source daemon；当前调度 owner 仍是本地窗口 Host/Scheduler。[scheduler](../../packages/desktop/src/scheduler/index.ts)、[R3 边界](../../docs/architecture/r3-source-server-remote-architecture.md)。
 
-## 7. 更新流程
+## 6. Extension Host
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant AU as autoUpdater(main)
-    participant UP as 更新窗口 Renderer
-    participant HK as Host+Agent
-    participant NS as 安装器
+Main 的[extensionHostSupervisor.ts](../../packages/desktop/src/main/extensionHostSupervisor.ts) 负责：
 
-    AU->>AU: initAutoUpdater(production 才启用)<br/>ManifestUpdateProvider feed + channel(stable/preview)
-    AU->>AU: checkForUpdates(单飞+generation 防串台)
-    AU-->>UP: UpdateStateChanged 状态机<br/>idle/checking/update-available/download-progress/update-downloaded
-    UP->>AU: downloadUpdate → update-downloaded(锁定窗口关闭)
-    UP->>AU: quitAndInstallUpdate
-    AU->>HK: onBeforeQuitAndInstall = prepareAppQuit(update-install)<br/>7.5s 强杀 / 9s 收口
-    AU->>AU: Windows: prepareWindowsProcessesForUpdateInstall<br/>(扫描占用安装资源的进程 taskkill /T /F)
-    AU->>NS: autoUpdater.quitAndInstall()
-    Note over AU: force-update 变体: maybeBlockStartupForForceUpdate<br/>启动 gate 阻止一切主窗创建
-```
+- 全 App 唯一扩展进程、gen、Window Host pairing；
+- 网络白名单和每次启动前读取代理/CA 设置；
+- ready/probe、崩溃预算、计划重载和有界 dispose；
+- 最近 2,000 条扩展日志及向 Window Host 推送。
 
-## 8. 窗口管理要点
+扩展与 Host 的业务数据走两个 Channel：`extension-host` 和 `extension-window`。Renderer 不直连扩展进程，扩展也不直连 CLI；Main 不解析贡献表或会话业务数据。[扩展规格](../../docs/plugins/extension-host.md)。
 
-- 多窗口：每主窗一个 Host；`focusWorkspaceInExistingWindow` 同路径聚焦 + FocusTab（`desktopWindowLifecycle.ts:288-315`）。
-- 更新窗口：独立 BrowserWindow，状态化高度，下载中锁定关闭（close preventDefault 兜底，`index.ts:1466-1473,1644-1656`）。
-- 关闭行为：Windows + closeToTray → 隐藏托盘；最后一窗 → 退出确认（production + 运行会话）→ `app.quit()`；窗口 closed → 销毁 Host + 远程 session（:262-273）。
-- 退出屏障：`before-quit` preventDefault → `prepareAppQuit`（并行：遥测 flush 2s、cron dispose、remote sessions、全部 Host disposeAndWait）→ re-quit；Main dispose 先发 Dispose 消息、强杀延迟 ≥3.5s 等 agent 进程树收尾（防 zcode-cli 变 init 孤儿，`desktopHostProcess.ts:644-656`）。
+## 7. 预装工具进程
 
-## 9. preload API 面（`preload/index.ts`，913 行）
+预装进程管理 Python、qpdf、Pandoc、Poppler、LibreOffice：
 
-`contextBridge.exposeInMainWorld("zcode", {...})`(:246-813)，分组：远程工作区（connectRemote/listWSLDistros/listDockerContainers…）、文件/系统（selectDirectory/saveFile/openExternal…）、窗口/tab 协调（activateOrSetWorkspace/syncWindowTabs…）、browser-use guest（attach/detach/residency/screenshot surface…）、MCP 配置、更新（getUpdateState/downloadUpdate/openUpdateStatusWindow…）、遥测/设置/命令（log/reportTelemetryEvent/executeDesktopCommand…）、MessagePort 转发（InternalChannels）。renderer 不直接调 `window.zcode`，经 `createDesktopPlatform()` 包装为 `IPlatformService`。
+1. Main 注入按平台装配的 catalog 与下载基址；
+2. 进程串行下载、校验、解压、改写/重签、运行检查；
+3. 以 installation.json 为唯一发布点；
+4. 按安装记录与 Agent 开关重建 bin；
+5. Host 在 Agent spawn 时一次性注入 bin PATH。
 
-## 10. 进程与通道清单
+发布前失败保留旧版本，发布后入口失败只标 `entryOutOfSync`。Main/UI 不保存第二份安装状态。[预装规格](../../docs/preinstalled-tools/README.md)、[进程实现](../../packages/desktop/src/preinstalled-tools/process.ts)。
 
-| 进程 | 数量 | 通信 |
-| --- | --- | --- |
-| Main | 1 | PlatformChannels(~110 个 `zcode:*`) 接 renderer；HostMessageTypes(30) / HostResponseTypes(47) 接 Host（`channels.ts:505/559`） |
-| Renderer | 每主窗 1 + 更新窗 + CUA 浮窗 | MessagePort 直达 Host |
-| Local Host | 每主窗 1 | stdio JSON-RPC 接 Agent |
-| Cron Scheduler | 1 | `MainToSchedulerMessage/SchedulerToMainMessage`（`schedulerProtocol.ts`） |
-| Agent(zcode-cli) | 每 workspaceKey 1 | + 其派生 MCP/PTY/CUA Helper/存储准备进程 |
+## 8. 浏览器、插件沙箱与设计模式
 
-## 11. 深读/采样说明
+- 内置浏览器使用受控 webview/guest、CDP、导航策略、截图和录制边界。
+- MCP Apps/Gen UI/扩展视图使用插件沙箱；HTML 经 Host 校验后由 Main 注册，资源 URI 与会话/扩展种类匹配。
+- Chrome Extension bridge 只接受受控本机握手；E2E 默认不监听，避免本机扩展改变测试结果。
+- design-runtime 在 guest 中只维护选区投影；Host 负责 CSS 变量预览、变体重放和本地 HTML expected-content 改写。
 
-深读：main/index.ts 全文、desktopHostProcess/desktopWindowLifecycle/desktopWindowChrome(540-670)/desktopCronScheduler/desktopRemoteSessions(关键段)/autoUpdater(核心段) 全读；host/index.ts 全 2937 行、attachmentRegistry 全文、remoteConnectionRegistry 状态机段、taskRealtimeBridge 全文、hostDatabaseStartup 全文；scheduler/index.ts 全文；preload/index.ts 全文；renderer main.tsx 全文。采样：broadcastHub/taskRealtimeBus/runtimeEnv/remoteCdn/desktopPlatform、services 侧 processManager 关键段、tsup/bundle 脚本。
+[BrowserWindow 安全](../../packages/desktop/src/main/desktopWindowChrome.ts)、[插件沙箱协议](../../packages/shared/src/mcp-apps/contract.ts)、[design-runtime](../../packages/design-runtime/src/CONTRACT.md)。
+
+## 9. 更新与平台差异
+
+- 自动更新通过当前 endpoint 的 manifest provider；生产不使用可配置 generic feed 覆盖。
+- Windows 更新安装前处理安装目录占用和进程树；退出清理遵循同一 Host/Job 边界。
+- macOS 处理签名、公证、原生 Helper 和 Mach-O 资源；Linux 处理窗口形状与桌面集成。
+- Desktop E2E 由 WDIO、独立脚本和报告查看器组成；候选 pending 与正式覆盖分开，不能把构建成功当作交互通过。
+
+[打包规格](../../docs/electron/desktop-bundle.md)、[Desktop package scripts](../../packages/desktop/package.json)、[覆盖矩阵](../../docs/testing/conversation-session-e2e-coverage-matrix.md)。

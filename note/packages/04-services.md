@@ -1,165 +1,95 @@
-# packages/services — Host 业务服务层（函数级）
+# packages/services — Host 业务服务与 Node 装配
 
-298 个 ts 文件。所有服务经 `ServiceDescriptor`（channel 名 + phantom 类型）注册进 `ServiceCollection`，`exposeOnChannelServer` 自动暴露为 RPC channel（`collection.ts:12-41`）。根入口 `index.ts` browser-safe，Node 装配统一在 `node.ts` 的 `createLocalServices()`（`node.ts:1281` 起，注册清单 :2423-2596）。
+## 1. 定位与公开边界
 
-## 1. 服务清单（按领域）
+`@zcode/services` 提供 ServiceDescriptor、browser-safe 接口与纯函数，以及 Node 侧 `createLocalServices` 组合根。根入口[index.ts](../../packages/services/src/index.ts) 只导出可在 Renderer 使用的契约；Node 实现在[node.ts](../../packages/services/src/node.ts) 和显式 subpath 中。
 
-| 领域 | 服务（接口） | 入口 |
+服务通过 `ServiceDescriptor` 注册到 `ServiceCollection`，再按 attachment 暴露为 RPC channel。Host 可按 local/remote/source-settings scope 替换实现，不需要 Renderer 感知远端细节。[collection.ts](../../packages/services/src/collection.ts)、[descriptors.ts](../../packages/services/src/descriptors.ts)
+
+## 2. 服务领域
+
+| 领域 | 代表目录 | 职责 |
 | --- | --- | --- |
-| 会话/任务 | IZCodeSessionService（app 门面）、IZCodeAgentService（协议全量面，863 行接口）、IZCodeTaskService（adapter）、AutomationService、OffPeakTaskService、IConversationShareService | `zcode-session/zcodeSession.ts:135-160`、`zcode-agent/zcodeAgent.ts`、`session/zcodeTaskService.ts:198-237` |
-| 会话仓库 | TaskIndexRepo(2567 行)/AutomationRepo/OffPeakTaskRepo 共用 tasks-index.sqlite | `session/taskIndexRepo.ts:481` |
-| 存储 | IStorageService（设置页存储管理，唯一 managed 模块） | `storage/contract.ts:31-35` |
-| 插件/技能 | IPluginsService（已退役，全部抛 retired）、IPluginManagementService（纯转发）、IPluginSyncService、ISkillsService、ISkillSyncService、IMcpSyncService、ISubagentsService、ICommandsService、IHooksService | `plugins/pluginsService.ts:17-19`、`skills/skillsService.ts` |
-| Git/文件 | IGitService(19 方法)、IGitCheckpointService、IFileService、IFileWatcherService、IMemoryService、ISettingsSyncService、IFeedbackService | `git/git.ts:32-52`、`file/file.ts:21` |
-| 终端/进程 | ITerminalService(node-pty 懒加载)、process 树终止/采样、ISystemService、ICuaPermissionService、IWindowControllerService | `terminal/terminalService.ts:28-43`、`process/processTreeTerminator.ts:403` |
-| 模型/账号 | IOAuthService、ICredentialService、IProviderSettingsService、IModelSelectionService、ICodingPlanSubscriptionService、IUsageStatsService、bigmodel/* | `oauth/oauthService.ts:117`、`credential/credentialService.ts:87-130` |
-| 遥测/配置 | IBroadcastService（跨窗口广播+分布式 claim）、conversation-telemetry、telemetry、device、IClientConfigService、IClientScenesService、IOnboardingRecordService | `broadcast/broadcast.ts:37-50` |
+| 会话与 Agent | [zcode-agent](../../packages/services/src/zcode-agent/zcodeAgentService.ts)、[zcode-session](../../packages/services/src/zcode-session/zcodeSessionService.ts)、[session](../../packages/services/src/session/zcodeTaskService.ts) | 协议门面、进程选择、V4 scope、任务组织与恢复 |
+| App 会话控制 | [app-control](../../packages/services/src/app-control/contract.ts) | trusted binding、项目发现、执行、导航、扩展客户端绑定 |
+| 项目与任务归属 | [project](../../packages/services/src/project/contract.ts)、[project-storage](../../packages/services/src/project-storage/index.ts)、[task-facts](../../packages/services/src/task-facts/index.ts)、[task-groups](../../packages/services/src/task-groups/index.ts) | 虚拟项目、roots、分组、任务事实与持久化 |
+| 窗口目录 | [window-controller](../../packages/services/src/window-controller/windowController.ts)、[window-project-directory](../../packages/services/src/window-project-directory/contract.ts) | local/remote 统一列表、目录变更和跨 Source 导航 |
+| Source Server | [source-server-management](../../packages/services/src/source-server-management/sourceServerManagement.ts)、[source-server-workspace](../../packages/services/src/source-server-workspace/sourceServerWorkspace.ts)、[remote-projects](../../packages/services/src/remote-projects/index.ts) | Source/Profile 管理、identity seam、远程项目 |
+| Provider 与账号 | [model-provider](../../packages/services/src/model-provider/providerFacadeServices.ts)、[oauth](../../packages/services/src/oauth/oauthService.ts)、[credential](../../packages/services/src/credential/credentialService.ts) | Registry facade、OAuth、凭据与 provisioning |
+| 设置与同步 | [setting](../../packages/services/src/setting/settingService.ts)、[data-sync](../../packages/services/src/data-sync/index.ts)、[settings-sync](../../packages/services/src/settings-sync/settingsSyncService.ts) | 设置写队列、设备同步状态、跨设备配置 |
+| 插件与扩展 | [plugins](../../packages/services/src/plugins/pluginManagementService.ts)、[extensions](../../packages/services/src/extensions/index.ts)、[plugin-ui-bridge](../../packages/services/src/plugin-ui-bridge/index.ts)、[gen-ui](../../packages/services/src/gen-ui/index.ts) | CLI 管理面转发、扩展能力网关、MCP Apps、Gen UI |
+| Skills/MCP/Commands | [skills](../../packages/services/src/skills/skillsService.ts)、[mcp-sync](../../packages/services/src/mcp-sync/mcpSyncService.ts)、[commands](../../packages/services/src/commands/commandsService.ts) | 发现、同步与配置状态 |
+| 文件/Git/终端 | [file](../../packages/services/src/file/file.ts)、[git](../../packages/services/src/git/git.ts)、[terminal](../../packages/services/src/terminal/terminalService.ts) | 文件、Git/checkpoint/worktree、PTY |
+| 媒体与文档 | [media-preview](../../packages/services/src/media-preview/mediaPreview.ts)、[prompt-attachment-transfer](../../packages/services/src/prompt-attachment-transfer/promptAttachmentTransferService.ts) | 媒体预览、附件上传与传输 |
+| Bot 与分享 | [bots](../../packages/services/src/bots/botsService.ts)、[conversation-share](../../packages/services/src/conversation-share/conversationShare.ts) | Bot 工作区、分享发布/导入/管理 |
+| 遥测与反馈 | [conversation-telemetry](../../packages/services/src/conversation-telemetry/conversationTelemetry.ts)、[feedback](../../packages/services/src/feedback/feedbackService.ts) | 遥测、日志与诊断材料 |
+| 系统能力 | [voice-input](../../packages/services/src/voice-input/index.ts)、[windows-runtime-host](../../packages/services/src/windows-runtime-host/index.ts)、[process](../../packages/services/src/process/processTreeTerminator.ts) | 语音、Windows Job 宿主、进程与资源 |
+| 存储管理 | [storage](../../packages/services/src/storage/contract.ts) | 存储扫描与清理；Main 持有，不注册 Host RPC |
 
-## 2. 持久化双轨
+## 3. `createLocalServices` 组合根
 
-### 2.1 JSON 文件轨（设置/凭据）
+[node.ts](../../packages/services/src/node.ts) 负责创建：
 
-- `setting.json`：读路径先 `await updateQueue` 防越过在途写（`settingService.ts:265-267`）；解析失败短重试 3×300ms → 隔离 `.corrupt-{ts}` → 回默认（:72-94）。写路径**两段队列**：updateQueue 串行 + writeQueueGeneration 代际使旧写在 `beforeRename` 前丢弃（:288-306）；patch zod → merge（防 recentProjects 互相抹掉 :352-356）→ `atomicWriteText`（tmp→rename 进 commitQueue）。
-- `credentials.json`：值加密（credentialCipherProvider，预留 Electron safeStorage）+ `withFileLock` 覆盖整个 read-modify-write（desktop host 与 CLI 是独立进程，:109-111）+ 损坏拒绝自动覆盖（:62-72）+ `onDidMutate` 通知 provisioning 镜像（`node.ts:1401-1407`）。
+- 设置、凭据、网络 transport、Provider Config/Registry runtime；
+- 任务库与同步器、项目/目录服务、Agent ProcessManager 和会话服务；
+- 插件/扩展/Gen UI、数据同步、语音、Bot、分享、文件和终端能力；
+- AppControlServiceHandle，供进程内可信扩展网关注入，不在普通 RPC 上公开；
+- 生命周期释放与日志、诊断、运行态事件。
 
-### 2.2 SQLite 轨（tasks-index）
+Host 注入 `parentPort`、启动环境、远程能力、runtime reporter 和回调；服务本身不决定 Electron 窗口行为。
 
-- `node:sqlite DatabaseSync`（经 `createRequire` 防 bundler 改写，`startup.ts:6-8`），WAL + busy_timeout + foreign_keys（`taskIndexRepo.ts:527-530`）。三表族：tasks / automations / automation_runs / off_peak_tasks（`schema-v1.ts`）。
-- 迁移：冻结账本 `tasks_schema_migration(id, checksum, time_applied)`；checksum=SHA256(JSON(冻结列声明))（禁 function.toString 哈希——Electron 打包会改变函数文本，`migrations.ts:44-45`）；不匹配抛 `checksum_mismatch`。
-- 启动相位机：`checking→waiting_for_lock→migrating→maintaining→committing→ready`（`startup.ts:21-27`），`BEGIN IMMEDIATE` + 60min 锁等待 + 幂等标记。
-- `TaskIndexRepo` 关键签名：`ensureReady()`、`syncTaskMeta({meta,searchableText?})`、`syncTaskMetaAtGroupedTop()`、`applyAgentPatch()`、`queryTaskList()`、`archiveStaleTasks()`；写路径按 workspaceKey 串行化（`writeChains` Map，:489,661）；`rowToMeta` 以标量列覆盖 meta_json 防其他 Host 旧 JSON 覆盖（:218 注释）。
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant W as Host Worker
-    participant DB as tasks-index.sqlite
-    participant R as 三个 Repo
-
-    W->>DB: new DatabaseSync + PRAGMA busy_timeout/WAL
-    W->>DB: BEGIN IMMEDIATE(60min 锁等待)
-    W->>DB: runTasksDatabaseMigrations<br/>(checksum 账本校验)
-    DB-->>W: checksum_mismatch 即抛错
-    W->>R: TaskIndexRepo/AutomationRepo/OffPeakTaskRepo.ensureReady()
-    W->>DB: markTasksStoragePrepared → phase=ready
-    Note over W: Agent 子进程侧镜像同样有 startup 相位<br/>host 用 ZCodeStorageStartupGate 等待(首帧 30s 超时)
-```
-
-## 3. 会话三层分工
-
-1. **`zcodeSessionService`**（`zcode-session/zcodeSessionService.ts:47`）：app 门面。`createSession()`(:221-273)：sessionTraceId → `withResolvedMcpServers` → agentService.createSession → deferred 草稿注册表（不进 sqlite）/`syncSnapshotAndBroadcast`。`resumeSession()`(:275-350)：导入修复、thoughtLevel 能力校验与 task-local 重放。
-2. **`zcodeAgentService`**（`zcode-agent/zcodeAgentService.ts:1051`）：协议面。client 获取三分道：`getClient()`(:3026-3082，复用→并发收敛→provider/model 就绪门→启动)、`getReadOnlyClient(existing-only)`(:3084)、`getPluginManagementClient()`(:3116 **专用控制面进程**)、`getMcpStatusClient()`(:3172 独立 lane 进程)。`createSession()`(:3412-3524)：新旧协议兼容降级重试（旧 strict schema 不识别 thoughtLevel 时重发+事后 setThoughtLevel）。
-3. **`ZCodeAgentProcessManager`**（`zcodeAgentProcessManager.ts:538`）：每 workspaceKey 一进程。`startClient()`(:945-1120)：commandResolver → spawn admission（CUA Helper 屏障）→ spawn env → preflight → spawn（detached POSIX 进程组）→ `ZCodeStdioTransport` → `ZCodeProtocolClient` → runtimeIdentity{generation}；代际守卫 :988-999。
+## 4. Agent 与 V4 服务链
 
 ```mermaid
-sequenceDiagram
-    participant R as Renderer
-    participant ZS as ZCodeSessionService
-    participant ZA as ZCodeAgentService
-    participant PM as ZCodeAgentProcessManager
-    participant AG as Agent 子进程
-    participant SY as TaskIndexSyncer
-
-    R->>ZS: createSession(params)
-    ZS->>ZS: withResolvedMcpServers
-    ZS->>ZA: agentService.createSession
-    ZA->>ZA: getClient: 就绪门(provider_not_ready 抛错)
-    ZA->>PM: getClient(workspaceKey 单飞)
-    PM->>AG: spawn(zcode.cjs app-server --stdio)
-    PM->>AG: ZCodeProtocolClient(3min 超时/生命周期 operation)
-    alt requireStorageStartup
-        PM->>PM: ZCodeStorageStartupGate.wait(30s)
-    end
-    ZA->>AG: ensureAccountProviderConfigSynced<br/>+ request(session/create)
-    AG-->>ZA: session snapshot
-    ZA-->>ZS: 返回
-    ZS->>SY: notifySyncer + syncSnapshotAndBroadcast
-    SY->>SY: taskIndexRepo.syncTaskMetaAtGroupedTop(sqlite upsert)
-    SY-->>R: 广播 workspace_task_list_changed
+flowchart LR
+    A["UI service call"] --> S["zcodeSessionService / zcodeAgentService"]
+    S --> P["ZCodeAgentProcessManager"]
+    P --> B["RuntimeBinding<br/>workspaceKey → processKey"]
+    B --> C["ZCodeProtocolClient<br/>stdio NDJSON"]
+    C --> G["CLI V4Gateway"]
+    S --> SC["ConnectionScope<br/>connectionId + clientMode + owned subscriptions"]
+    G --> SC
 ```
 
-## 4. 插件与技能
+- ProcessManager 负责并发启动、共享/独立归属、runtime generation、进程树释放和重新分配。
+- AgentService 负责 Provider readiness、协议调用、workspace/session 路由和独立控制面 lane。
+- ConnectionScope 负责 hello/clientHello、owned subscription、pending staging、flow、runtime 换代和旧 ACK 防护。
+- Host 不重建 CLI 的 conversation reducer 或 accepted queue。
 
-### 4.1 插件安装（事实源在 zcode-cli Agent 进程）
+实现：[ProcessManager](../../packages/services/src/zcode-agent/zcodeAgentProcessManager.ts)、[ConnectionScope](../../packages/services/src/zcode-agent/zcodeAgentConnectionScope.ts)。
 
-- IPluginsService 已退役：所有变更方法抛 "Legacy plugin management has been retired in ZCode Agent mode"（`pluginsService.ts:17-19`）。
-- IPluginManagementService 是对 `IZCodeAgentService` 18 个 plugins/* 方法的纯委托（文件头注释 :1-4：「插件安装/市场/启停的事实源在 zcode-cli 进程，host 无副本」）。
-- agentService 侧（`zcodeAgentService.ts:4095-4240`）：`installPlugin` → `getPluginManagementClient()`（专用控制面进程，避免 plugins 慢握手堵塞串行 stdio 队列）→ `client.request(plugins/install, {workspace, pluginName, marketplace, scope?, dryRun?, operationId?})`；长操作进度 `onDynamicPluginOperationProgress(operationId)`(:1123-1126)。
+## 5. 项目、任务与持久化
 
-```mermaid
-sequenceDiagram
-    participant UI as 设置页
-    participant PMT as PluginManagementService
-    participant ZA as ZCodeAgentService
-    participant PP as PluginProcessManager(控制面进程)
-    participant FS as ~/.zcode/plugins
-    participant SK as SkillsService
+- `TaskIndexRepo` 等仓库共享 tasks-index；写路径按 workspaceKey 串行，标量列覆盖旧 JSON，防止其他 Host 写回过期整体。
+- `project-storage` 与 shared sqlite-migrations 负责启动、备份、checksum、迁移和恢复；Source Server 有独立 migration scope。
+- 虚拟项目只保存项目/roots/任务关联，不改变 workspacePath 的物理含义；共享 CLI 的进程分配读取这些关联。
+- ControllerProjection 合并本地/远程列表事实；Source 离线保留最后可信快照并标 offline，不能回落到本地同路径。
 
-    UI->>PMT: installPlugin({pluginName, marketplace, scope?, operationId?})
-    PMT->>ZA: 纯委托
-    ZA->>PP: getPluginManagementClient(独立 agent 进程)
-    PP->>FS: 下载→解压→写 installed_plugins.json→依赖闭包
-    PP-->>UI: 进度 {operationId, state:refreshing}(可 cancelPluginOperation)
-    PP-->>ZA: ZCodePluginsInstallResult{installedPlugins, dependencyClosure, diagnostics}
-    SK->>FS: 旁路: readInstalledPluginRoots → 扫插件 skills/
-    Note over SK: DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS 决定官方插件默认启用<br/>skillsService.ts:821
-```
+[任务迁移](../../packages/services/src/session/tasksDatabase/migrations.ts)、[项目契约](../../packages/services/src/project/contract.ts)、[共享任务库规则](../../docs/agents/runtime-boundaries.md)。
 
-### 4.2 plugin-sync / skill-sync（跨工作区远端同步）
+## 6. 设置、凭据与数据同步
 
-`pluginSyncService.ts:83-210`：`listLocalUserPluginCandidates`（扫 `~/.zcode/plugins`）→ `listRemoteUserPluginStatuses`（targetExists/samePluginId 判重）→ `exportPluginsArchive`（zip + metadata 通道，50MB 限额）→ `checkRemoteUserPluginWriteAccess`（marker 文件探测）→ `importPluginsArchive`（拒绝 overwrite + 路径逃逸防护 `resolvePluginSyncPathWithin`）。skillSync 同构（20MB 限额）。
+- 设置读取先等待在途写，写入经过 update queue、write generation 和 atomic rename；广播只包含允许的字段。
+- 凭据文件锁覆盖完整 read-modify-write；系统安全存储和显式 credentials 分配通过独立边界接入。
+- 数据同步服务提供分类服务形状、本机设备同步状态和 Provider Provisioning lane；UI 不直接拼远端 API。
+- Source/Profile 与凭据 key 分离，线路变化不自动改变 Source identity。
 
-### 4.3 skills 本地发现
+[paths.ts](../../packages/services/src/paths.ts)、[settingService.ts](../../packages/services/src/setting/settingService.ts)、[credentialService.ts](../../packages/services/src/credential/credentialService.ts)。
 
-`skillsService.ts:73-90,140-175`：扫描根 = workspace `.zcode/skills`（向上逐级）+ `.agents/skills` fallback + 用户级 `~/.zcode/skills` + `~/.agents/skills`（同名去重）+ 插件根。遍历器 `walkSkillMarkdownPaths`（`skillDiscoveryWalk.ts:35-50`）：DFS、跳 node_modules/点目录（.system 除外）、限深、realpath 去重防 Windows junction 环路。技能 ID = `provider:scope:name:sha256(path)[0:12]`（:236-242）。
+## 7. 扩展、MCP Apps 与 Gen UI
 
-## 5. 设置读写链与广播
+`extensions-service` 是扩展访问 App 的唯一能力网关，包含：
 
-```mermaid
-flowchart TD
-    A["renderer update(patch)"] --> B["observableSettingService.update<br/>observableSettingService.ts:24"]
-    B --> C["enqueueSettingsWrite 两段队列<br/>updateQueue 串行 + writeQueueGeneration 代际"]
-    C --> D["读最新文件 + zod patch + merge"]
-    D --> E["atomicWriteText(tmp → beforeRename 代际复查 → rename 进 commitQueue)"]
-    E --> F["onDidUpdate({keys}) Host 内派发"]
-    F --> G1["hostApiNetworkTransport: 下次请求读新代理"]
-    F --> G2["processManager.resolveSpawnEnv: 下次 spawn 生效"]
-    F --> G3["broadcast 到其它窗口(host 层)"]
-```
+1. 调现有服务：设置、模型、会话写、项目等；
+2. 数据泵：context 组成、生成速率、会话列表与正文，大内容按 revision 拉取；
+3. Renderer 报告与执行：workbench、env、打开视图。
 
-## 6. oauth / credential / bigmodel
+它还负责静态声明、授权 grants、审计、扩展视图沙箱注册和清单变更后的刷新。[windowHostExtensions.ts](../../packages/services/src/extensions/windowHostExtensions.ts)
 
-- `OAuthService`（`oauthService.ts:117`）：`startOAuth`（authorize URL + state）/ `startOAuthWithPolling`（后端 flow：`/api/v1/oauth/cli/poll/{flowId}`，:601-699）/ `handleCallback`（换 token 存凭据）/ `restoreCachedSession(State)`（区分从未登录与 JWT 过期）；JWT 失效广播 `ZCODE_JWT_INVALID_BROADCAST_CHANNEL`。
-- `bigmodel`：`teamPlanApiKey.ts:31` 确保 BigModel 团队计划 API key（list→create）；`CodingPlanEntitlement = available / unavailable{reason} / unknown`（`codingPlanEntitlement.ts:29`）。
-- 装配链（`node.ts:1392-2596`）：credentialService → accountProviderCredentialStore → accountProviderConfigSource（含 legacy 导入）→ ProviderConfigRuntime → RegistryRuntime → 注册两个 Facade。
+`plugin-ui-bridge` 与 `gen-ui` 分别服务 MCP Apps 和 Agent 生成页面；它们的 API、存储和权限不互通。UI Plugin 业务数据归插件服务，Gen UI 输出与 widget state 归 Host。
 
-## 7. storage 模块（唯一 managed）
+## 8. 存储与日志
 
-三层（`architecture-policy.yaml` 要求 domain→app→adapters）：
+`storage` 采用 domain/app/adapters 分层：纯函数分类与清理计划、扫描 job 编排、文件系统 adapter；IStorageService 由 Desktop Main 持有，不是普通 Host RPC。[contract.ts](../../packages/services/src/storage/contract.ts)
 
-| 层 | 组件 | 职责 |
-| --- | --- | --- |
-| domain | `classifyStoragePath`(`storageCatalog.ts:160-187`)、`CLEANABILITY`(:25-38)、`PROTECTED_BASENAMES`(:136-144)、`createStorageUsageAccumulator`(`usageAggregate.ts:36-87`)、`planStorageClean`(`cleanPlan.ts:26-51`) | 纯函数：路径分类、可清理性、快照折叠（每类 entries 保留 bytes 前 100）、清理计划（logs 不删当天；subagent 24h 活动窗口整组跳过） |
-| app | `ports.ts:13-51`（4 端口）、`scanJob.ts:18-104`（AbortController + 进度节流 ≥300ms + 终态必发）、`storageService.ts:24-109`（**不做任何 IO**；jobId 守卫防旧 job 覆盖新快照） | 编排 |
-| adapters | `fsWalker.ts:43-142`（有界并发 4、不跟随符号链接、每 256 条 setImmediate、ENOENT 竞态不算错误）等 | IO |
-
-contract（`contract.ts:31-35`）：`IStorageService extends StorageManagementApi` + `onScanProgress` 事件；**不注册为 host RPC 服务**，由 desktop main 持有单例。
-
-## 8. 服务日志 createServiceLogger
-
-`createServiceLogger(scope, {pid?, sink?, isDebugEnabled?})`（`logger/serviceLogger.ts:18-65`）→ `ServiceLogger{debug,info,warn,error(traceId,...args)}`。要点：debug 仅本地开发运行时打印（生产/测试构建不落盘）；traceId 拼进前缀 `[scope][trace:{id}]`。存在理由（:42-44 注释）：服务层日志曾被复用到 ZCode Agent 命名 logger，抽出独立模块使删除 Agent runtime 不牵连其他服务。
-
-## 9. 状态机（host 视角）
-
-| 领域 | 状态与转换 | 位置 |
-| --- | --- | --- |
-| 插件生命周期 | 未安装→安装中(可 cancel)→已安装→（update/uninstall/restoreBuiltin）；远端判重 exists{targetExists/samePluginId} | 协议词表 + `pluginSyncService.ts:98-121` |
-| 任务持久状态 | running/completed/error；`shouldPreserveNewerTerminalStatus` 旧终态保护 | `taskIndexRepo.ts:173-184` |
-| 会话运行态投影 | running/waiting/paused→running；error；completed（按 activeTurn/待权限纠偏） | `shared/zcode-session-task-status.ts:9-46` |
-| storage 扫描 | scanning→complete/cancelled/failed | `scanJob.ts:3` |
-| DB 启动 | checking→waiting_for_lock→migrating→maintaining→committing→ready | `startup.ts:21-27` |
-| runtime | available↔unavailable + generation 递增 | `zcodeAgent.ts:182-186` |
-
-## 10. 深读/采样说明
-
-深读：storage 全三层、tasksDatabase、taskIndexRepo 方法区、zcodeSessionService、zcodeAgentService 关键区（client 获取/createSession/插件面）、zcodeAgentProcessManager.startClient、plugins/plugin-sync/skills/skill-sync、settingService 全文、credentialService、collection/descriptors/node.ts 装配区。采样（接口 grep）：git/terminal/process/oauth/bigmodel/model-provider/mcp-sync/settings-sync/memory/hooks/commands/subagents/file/fileWatcher/usage-stats。核心结论：services 是「Host 进程内的装配层」，重业务下沉 zcode-cli，持久化真身在 setting.json/credentials.json 与 tasks-index.sqlite 两处。
+Agent/session/runtime 日志统一使用[createServiceLogger](../../packages/services/src/logger/serviceLogger.ts)，携带 scope 与 traceId；debug 处理高频帧，生产生命周期使用 info，避免把流式内容写入生产日志。
