@@ -1,4 +1,4 @@
-# ZCode Design System
+# ZCode-Modefied Design System
 
 Portable design system for AI-assisted UI work in this repository.
 
@@ -25,7 +25,7 @@ Treat violations of this section as design-system defects, not stylistic prefere
 
 ## Product Character
 
-ZCode is a desktop-first and web-compatible AI workspace. The interface should feel calm, dense, and operational rather than decorative.
+ZCode-Modefied is a desktop-first and web-compatible AI workspace. The interface should feel calm, dense, and operational rather than decorative.
 
 Design for:
 

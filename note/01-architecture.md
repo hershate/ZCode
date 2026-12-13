@@ -4,7 +4,7 @@
 
 ## 1. 系统分层
 
-ZCode 由共享契约、Host 服务、产品壳、Agent 运行时和扩展运行时组成。`@zcode/ui` 只服务 Desktop/Web 等 React 壳；TUI 使用自己的 OpenTUI 组件树，不依赖该包。
+ZCode-Modefied 由共享契约、Host 服务、产品壳、Agent 运行时和扩展运行时组成。`@zcode/ui` 只服务 Desktop/Web 等 React 壳；TUI 使用自己的 OpenTUI 组件树，不依赖该包。
 
 ```mermaid
 graph TD

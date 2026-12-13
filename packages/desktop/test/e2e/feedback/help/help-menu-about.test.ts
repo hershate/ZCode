@@ -131,10 +131,15 @@ async function assertAboutWindow() {
           const title = await window.webContents.executeJavaScript(
             'document.querySelector("#about-title")?.textContent',
           );
+          const attribution = await window.webContents.executeJavaScript(
+            'document.querySelector(".meta")?.textContent',
+          );
           return (
             typeof title === "string" &&
-            title.includes("ZCode") &&
-            title.includes(electron.app.getVersion())
+            title.includes("ZCode-Modefied") &&
+            title.includes(electron.app.getVersion()) &&
+            typeof attribution === "string" &&
+            attribution.includes("https://github.com/zai-org/ZCode")
           );
         }),
       { timeout: 10_000, timeoutMsg: "关于窗口未显示应用名称和版本" },
@@ -196,13 +201,13 @@ describe(`问号菜单应用入口（${expectedFlavor}）`, () => {
       "Copy device MID",
       "Resource manager",
       ...(production ? ["Check for updates"] : []),
-      "About ZCode",
+      "About ZCode-Modefied",
     ]);
     expect(await $$('[role="menu"] [role="separator"]')).toHaveLength(1);
     await browser.saveScreenshot(join(tmpdir(), "zcode-help-export-en-light.png"));
     await assertLogExport("Export logs", "Exporting logs...");
     await openMenu();
-    await $('[role="menuitem"]*=About ZCode').click();
+    await $('[role="menuitem"]*=About ZCode-Modefied').click();
     await assertAboutWindow();
   });
 
@@ -309,13 +314,13 @@ describe(`问号菜单应用入口（${expectedFlavor}）`, () => {
       "复制设备 MID",
       "资源管理器",
       ...(production ? ["检查更新"] : []),
-      "关于 ZCode",
+      "关于 ZCode-Modefied",
     ]);
     expect(await $$('[role="menu"] [role="separator"]')).toHaveLength(1);
     await browser.saveScreenshot(join(tmpdir(), "zcode-help-export-zh-dark.png"));
     await assertLogExport("导出日志", "正在导出日志中");
     await openMenu();
-    await $('[role="menuitem"]*=关于 ZCode').click();
+    await $('[role="menuitem"]*=关于 ZCode-Modefied').click();
     await assertAboutWindow();
   });
 });

@@ -1,7 +1,7 @@
 interface CustomAboutDialogHtmlInput {
   applicationName: string;
   appVersion: string;
-  copyright: string;
+  attribution: string;
   optimizationLine: string;
   versionLabel: string;
   okButtonLabel: string;
@@ -58,7 +58,7 @@ export function createCustomAboutDialogHtml(input: CustomAboutDialogHtmlInput): 
 
       .about-window {
         width: 100%;
-        max-width: 256px;
+        max-width: 340px;
         height: 280px;
         display: grid;
         place-items: stretch;
@@ -82,7 +82,7 @@ export function createCustomAboutDialogHtml(input: CustomAboutDialogHtmlInput): 
 
       .content {
         width: 100%;
-        max-width: 222px;
+        max-width: 306px;
         margin: 0 auto;
         flex: 1;
         min-height: 0;
@@ -116,7 +116,9 @@ export function createCustomAboutDialogHtml(input: CustomAboutDialogHtmlInput): 
       }
 
       .meta {
-        margin-top: 28px;
+        margin-top: 18px;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
         display: flex;
         flex-direction: column;
         gap: 17px;
@@ -197,7 +199,7 @@ export function createCustomAboutDialogHtml(input: CustomAboutDialogHtmlInput): 
           </h1>
           <div class="meta">
             ${input.optimizationLine ? `<div>${escapeHtml(input.optimizationLine)}</div>` : ""}
-            <div>${escapeHtml(input.copyright)}</div>
+            <div>${escapeHtml(input.attribution)}</div>
           </div>
         </div>
         <div class="spacer"></div>

@@ -1,7 +1,8 @@
 {
-  "name": "zcode",
+  "name": "zcode-modefied",
   "version": "4.2.0",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "imports": {
     "#libreoffice/*": "./scripts/preinstalled-tools/libreoffice/*.mjs",
@@ -154,6 +155,5 @@
       "@radix-ui/react-menu@2.1.16": "patches/@radix-ui__react-menu@2.1.16.patch",
       "chokidar@4.0.3": "patches/chokidar@4.0.3.patch"
     }
-  },
-  "license": "Apache-2.0"
+  }
 }

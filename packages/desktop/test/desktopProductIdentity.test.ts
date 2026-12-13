@@ -10,6 +10,8 @@ import {
   resolveWindowsAppUserModelIdForFlavor,
   resolveDesktopProductIdentity,
 } from "../scripts/desktop-product-identity.mjs";
+import { formatAboutAttribution } from "../src/main/about.js";
+import { createCustomAboutDialogHtml } from "../src/main/aboutWindow.js";
 
 describe("desktop product identity", () => {
   it("根锁文件的发布版本与构建版本一致", () => {
@@ -22,13 +24,31 @@ describe("desktop product identity", () => {
     expect(lock.packages[""].version).toBe(version);
   });
 
+  it("关于窗口保留第三方分支身份与完整上游归属", () => {
+    for (const locale of ["zh-CN", "en-US"] as const) {
+      const attribution = formatAboutAttribution(locale);
+      expect(attribution).toContain("zai-org/ZCode");
+      expect(attribution).toContain("https://github.com/zai-org/ZCode");
+      const html = createCustomAboutDialogHtml({
+        applicationName: "ZCode-Modefied Desktop App",
+        appVersion: "4.2.0",
+        attribution,
+        optimizationLine: "",
+        versionLabel: "version",
+        okButtonLabel: "OK",
+      });
+      expect(html).toContain("ZCode-Modefied Desktop App");
+      expect(html).toContain("https://github.com/zai-org/ZCode");
+    }
+  });
+
   it("ZCODE_ENV=test 使用可与生产版并排安装的 Preview 身份", () => {
     expect(resolveDesktopProductIdentity({ ZCODE_ENV: "test" })).toEqual({
       flavor: "preview",
-      appId: "dev.zcode.app.preview",
-      productName: "ZCode Preview",
-      linuxExecutableName: "zcode-preview",
-      linuxPackageName: "zcode-preview",
+      appId: "dev.zcode-modefied.app.preview",
+      productName: "ZCode-Modefied Preview",
+      linuxExecutableName: "zcode-modefied-preview",
+      linuxPackageName: "zcode-modefied-preview",
       cuaHelperInstallVariant: "preview",
     });
   });
@@ -56,7 +76,7 @@ describe("desktop product identity", () => {
     }
   });
 
-  it("测试后端永远是 Preview 身份，开关无法把它变成正式 ZCode", () => {
+  it("测试后端永远是 Preview 身份，开关无法把它变成正式 ZCode-Modefied", () => {
     expect(resolveDesktopProductFlavor({ ZCODE_ENV: "test", ZCODE_PREVIEW_IDENTITY: "0" })).toBe(
       "preview",
     );
@@ -80,10 +100,10 @@ describe("desktop product identity", () => {
     );
     expect(desktopProductIdentities.production).toEqual({
       flavor: "production",
-      appId: "dev.zcode.app",
-      productName: "ZCode",
-      linuxExecutableName: "zcode",
-      linuxPackageName: "zcode",
+      appId: "dev.zcode-modefied.app",
+      productName: "ZCode-Modefied",
+      linuxExecutableName: "zcode-modefied",
+      linuxPackageName: "zcode-modefied",
       cuaHelperInstallVariant: null,
     });
   });
@@ -113,6 +133,8 @@ describe("desktop product identity", () => {
   });
 
   it("开发态继续使用独立 AUMID，避免污染打包版 Shell 身份", () => {
-    expect(resolveWindowsAppUserModelId({}, { isPackaged: false })).toBe("cn.aminer.zcode");
+    expect(resolveWindowsAppUserModelId({}, { isPackaged: false })).toBe(
+      "cn.aminer.zcode-modefied",
+    );
   });
 });

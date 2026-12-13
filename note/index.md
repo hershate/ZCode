@@ -1,8 +1,10 @@
-# ZCode 项目理解索引
+# ZCode-Modefied 项目理解索引
 
 > 源码基线：[`zai-org/ZCode@82a618d4`](https://github.com/zai-org/ZCode/commit/82a618d43999f50b22115cfba5d602ec2c6b9e8b)，根版本 **4.2.0**，CLI workspace 版本 **0.18.4**，插件 API **1.4.0**。分析日期：2026-12-13。
 >
 > 方法：现行规格与 manifest 盘点、CodeGraph 调用图、关键源码深读、分包交叉核验。覆盖全部 workspace 和顶层支撑目录；生成物及第三方许可文本通过生成器和清单理解。运行行为与工程检查结果分开记录，详见[开发与验证](03-workflow.md)。
+>
+> 当前分支：ZCode-Modefied 是上述上游项目的第三方开源分支，产品身份、上游归属及兼容标识见[品牌与分支规格](../docs/branding/zcode-modefied-third-party-branch.md)。
 
 ## 1. 项目快照
 
