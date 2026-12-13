@@ -85,15 +85,15 @@ sequenceDiagram
 
 ## 3. 两种 delivery profile 与恢复
 
-| 项 | Desktop continuous | Web / Mobile replayable |
-| --- | --- | --- |
-| clientMode | `desktop-continuous` | `web-remote-replayable` |
-| profile | `continuous` | `replayable` |
-| flush | 30ms | 150ms |
-| 流式路径 | text/inputText/output.text/summaryText | text；toolProgress=true |
-| desktopOnlyRows | true | false |
-| 恢复重点 | direct live；连接/订阅重建 | snapshot/gap/resume、raw RPC ACK replay、bridge recovery |
-| 业务 runtime | 同一 CLI owner | 同一 CLI owner |
+| 项              | Desktop continuous                     | Web / Mobile replayable                                  |
+| --------------- | -------------------------------------- | -------------------------------------------------------- |
+| clientMode      | `desktop-continuous`                   | `web-remote-replayable`                                  |
+| profile         | `continuous`                           | `replayable`                                             |
+| flush           | 30ms                                   | 150ms                                                    |
+| 流式路径        | text/inputText/output.text/summaryText | text；toolProgress=true                                  |
+| desktopOnlyRows | true                                   | false                                                    |
+| 恢复重点        | direct live；连接/订阅重建             | snapshot/gap/resume、raw RPC ACK replay、bridge recovery |
+| 业务 runtime    | 同一 CLI owner                         | 同一 CLI owner                                           |
 
 profile 常量见[core.ts](../packages/shared/src/zcode-protocol-v4/core.ts)，Host 在[connection scope](../packages/services/src/zcode-agent/zcodeAgentConnectionScope.ts) 中可信注入。UI 不能通过 subscribe 选择对方 profile。
 
@@ -243,17 +243,17 @@ Main 只监管进程和日志；业务面是 Window Host ↔ Extension Host 直�
 
 ## 9. 故障与释放边界
 
-| 故障 | 权威处理 |
-| --- | --- |
-| Agent 启动失败/崩溃 | 绑定 runtime generation 失效；只有真实 spawn 后发布 restart；清理旧树后才允许新分配，不自动重发输入 |
-| Windows CLI/后代回收 | Job Object 是唯一归属证据；根 exit 不等于树清空，未确认前保留 binding |
-| RPC client dispose | 所有 pending 请求 fail-closed reject，避免 Promise 永久悬挂 |
-| subscriber 断档/溢出 | 只影响 owning connection；重订阅或 snapshot，不清空其他连接/Topic |
-| CLI restart 前未提交输入 | 写 discarded ledger；客户端查询后决定提示重发，不自动恢复执行 |
-| Remote Source 断线 | 保留最后可信投影并标 offline；mutation fail-closed，禁止回落本地；新 Source snapshot 原子替换 |
-| Host 关闭 | 先关 attachment/远端 registry，再释放本地 services；手机断开不触发 Host shutdown |
-| Extension 卡死 | Main 活性探测达到预算后终止并按 crash budget 重启；旧 gen 的贡献和连接失效 |
-| 设置文件损坏 | 设置走隔离/默认恢复，凭据损坏拒绝静默覆盖；写操作使用锁与原子替换 |
-| 预装失败 | 安装记录发布前失败保留旧版本；发布后入口失败标 `entryOutOfSync`，不回滚已发布资源 |
+| 故障                     | 权威处理                                                                                            |
+| ------------------------ | --------------------------------------------------------------------------------------------------- |
+| Agent 启动失败/崩溃      | 绑定 runtime generation 失效；只有真实 spawn 后发布 restart；清理旧树后才允许新分配，不自动重发输入 |
+| Windows CLI/后代回收     | Job Object 是唯一归属证据；根 exit 不等于树清空，未确认前保留 binding                               |
+| RPC client dispose       | 所有 pending 请求 fail-closed reject，避免 Promise 永久悬挂                                         |
+| subscriber 断档/溢出     | 只影响 owning connection；重订阅或 snapshot，不清空其他连接/Topic                                   |
+| CLI restart 前未提交输入 | 写 discarded ledger；客户端查询后决定提示重发，不自动恢复执行                                       |
+| Remote Source 断线       | 保留最后可信投影并标 offline；mutation fail-closed，禁止回落本地；新 Source snapshot 原子替换       |
+| Host 关闭                | 先关 attachment/远端 registry，再释放本地 services；手机断开不触发 Host shutdown                    |
+| Extension 卡死           | Main 活性探测达到预算后终止并按 crash budget 重启；旧 gen 的贡献和连接失效                          |
+| 设置文件损坏             | 设置走隔离/默认恢复，凭据损坏拒绝静默覆盖；写操作使用锁与原子替换                                   |
+| 预装失败                 | 安装记录发布前失败保留旧版本；发布后入口失败标 `entryOutOfSync`，不回滚已发布资源                   |
 
 进程释放规格：[Agent Server](../apps/zcode-cli/docs/design/v2/zcode-protocol-agent-server.md)、[共享 CLI](../docs/shared-task-cli.md)、[预装工具](../docs/preinstalled-tools/README.md)。

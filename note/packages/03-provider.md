@@ -32,14 +32,14 @@ flowchart TD
 
 ## 2. Provider Node：文件、缓存与远端同步
 
-| 组件 | 职责 |
-| --- | --- |
-| [provider-config-runtime.ts](../../packages/provider-node/src/provider-config-runtime.ts) | 组合 Built-in source、Personal repository、ProviderConfigService 和周期检查 |
-| [personal-provider-config-repository.ts](../../packages/provider-node/src/personal-provider-config-repository.ts) | 文件锁内 read-transform-atomicWrite、内容 revision、跨进程轮询与写代际 |
-| [zcode-builtin-provider-config-source.ts](../../packages/provider-node/src/zcode-builtin-provider-config-source.ts) | bundled/active 候选、fs.watch、远端 release 应用与 stale/integrity 检查 |
-| [endpoint-scoped-zcode-builtin-source.ts](../../packages/provider-node/src/endpoint-scoped-zcode-builtin-source.ts) | 按 Environment/Endpoint 隔离缓存与刷新 |
-| [zcode-builtin-remote-synchronizer.ts](../../packages/provider-node/src/zcode-builtin-remote-synchronizer.ts) | 多进程控制文件租约、普通/force single-flight、退避与结果事件 |
-| [zcode-builtin-download.ts](../../packages/provider-node/src/zcode-builtin-download.ts) | 下载预算、URL/重定向/大小限制、release 校验 |
+| 组件                                                                                                                | 职责                                                                        |
+| ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [provider-config-runtime.ts](../../packages/provider-node/src/provider-config-runtime.ts)                           | 组合 Built-in source、Personal repository、ProviderConfigService 和周期检查 |
+| [personal-provider-config-repository.ts](../../packages/provider-node/src/personal-provider-config-repository.ts)   | 文件锁内 read-transform-atomicWrite、内容 revision、跨进程轮询与写代际      |
+| [zcode-builtin-provider-config-source.ts](../../packages/provider-node/src/zcode-builtin-provider-config-source.ts) | bundled/active 候选、fs.watch、远端 release 应用与 stale/integrity 检查     |
+| [endpoint-scoped-zcode-builtin-source.ts](../../packages/provider-node/src/endpoint-scoped-zcode-builtin-source.ts) | 按 Environment/Endpoint 隔离缓存与刷新                                      |
+| [zcode-builtin-remote-synchronizer.ts](../../packages/provider-node/src/zcode-builtin-remote-synchronizer.ts)       | 多进程控制文件租约、普通/force single-flight、退避与结果事件                |
+| [zcode-builtin-download.ts](../../packages/provider-node/src/zcode-builtin-download.ts)                             | 下载预算、URL/重定向/大小限制、release 校验                                 |
 
 同步器在文件锁内决定 lease，网络请求在锁外执行，完成后重新进入锁写控制记录。强制刷新与普通在途刷新分开排队，避免 force 只复用一个可能跳过下载的普通请求。
 
@@ -74,7 +74,7 @@ flowchart LR
 当前包标记 `zcodeCuaPlaceholder: true`，提供 runtime、frame/host display、PiP、Broker 和 Helper 等 API 形状，但所有 Computer Use 能力 fail-closed。[package.json](../../packages/zcode-cua/package.json)、[README](../../packages/zcode-cua/README.md)
 
 ```ts
-createComputerUseRuntime().execute()
+createComputerUseRuntime().execute();
 // => isError: true, "Computer Use is not available in this build."
 ```
 

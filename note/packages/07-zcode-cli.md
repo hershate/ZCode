@@ -4,22 +4,22 @@
 
 本文件覆盖 14 个核心包；office-runtime 与 17 个官方插件见[插件平台](10-plugin-platform.md)，3 个工具包见[辅助工具](11-auxiliary-tools.md)。
 
-| 包 | 职责 |
-| --- | --- |
-| `@zcode/shared-types` | 零/低依赖共享类型 |
-| `@zcode/contracts` | port、event、error、capability、tool schema；zod 3 边界 |
-| `@zcode/core` | AgentRuntime、turn、工具、权限、session、subagent、memory、workflow |
-| `@zcode/adapters` | fs/exec/http/SQLite/model/MCP/config/plugin 等外部 I/O 实现 |
-| `@zcode/bootstrap` | composition root、app-server、V4 gateway、projection、插件播种和会话控制适配 |
-| `@zcode/cli` | 参数、进程边界、TUI 桥、headless、构建与 SEA |
-| `@zcode/tui` | OpenTUI + React 终端组件和交互状态 |
-| `@zcode/dynamic-workflow` | 纯 facade、编译、分析、引擎、图投影与 fixtures |
-| `@zcode/dynamic-workflow-runtime` | 子进程沙箱、NDJSON host bridge、取消和超时 |
-| `@zcode/node-repl-host` | node_repl MCP 宿主、调用账本、Browser/CUA 共用桥 |
-| `@zcode/i18n` | CLI/TUI 文案与语言 |
-| `@zcode/telemetry` | OTLP、agent trace、模型 I/O 记录与脱敏 |
-| `debug` | Hono+Vite 调试工作台、网络捕获和时间线 |
-| `@zcode/swift-bridge` | 平台桥接边界；当前不是完整 Computer Use 实现 |
+| 包                                | 职责                                                                         |
+| --------------------------------- | ---------------------------------------------------------------------------- |
+| `@zcode/shared-types`             | 零/低依赖共享类型                                                            |
+| `@zcode/contracts`                | port、event、error、capability、tool schema；zod 3 边界                      |
+| `@zcode/core`                     | AgentRuntime、turn、工具、权限、session、subagent、memory、workflow          |
+| `@zcode/adapters`                 | fs/exec/http/SQLite/model/MCP/config/plugin 等外部 I/O 实现                  |
+| `@zcode/bootstrap`                | composition root、app-server、V4 gateway、projection、插件播种和会话控制适配 |
+| `@zcode/cli`                      | 参数、进程边界、TUI 桥、headless、构建与 SEA                                 |
+| `@zcode/tui`                      | OpenTUI + React 终端组件和交互状态                                           |
+| `@zcode/dynamic-workflow`         | 纯 facade、编译、分析、引擎、图投影与 fixtures                               |
+| `@zcode/dynamic-workflow-runtime` | 子进程沙箱、NDJSON host bridge、取消和超时                                   |
+| `@zcode/node-repl-host`           | node_repl MCP 宿主、调用账本、Browser/CUA 共用桥                             |
+| `@zcode/i18n`                     | CLI/TUI 文案与语言                                                           |
+| `@zcode/telemetry`                | OTLP、agent trace、模型 I/O 记录与脱敏                                       |
+| `debug`                           | Hono+Vite 调试工作台、网络捕获和时间线                                       |
+| `@zcode/swift-bridge`             | 平台桥接边界；当前不是完整 Computer Use 实现                                 |
 
 [CLI 架构规格](../../apps/zcode-cli/docs/design/v2/architecture.md)、[workspace manifest](../../apps/zcode-cli/package.json)。
 
@@ -66,14 +66,14 @@ flowchart TD
 
 当前用户语义：
 
-| 模式 | 行为 |
-| --- | --- |
-| plan | 普通写入和执行受限；不是操作系统沙箱，部分只读/会话控制仍可能允许 |
-| build | 常规写入和有副作用工具通常需要审批 |
-| edit | workspace 文件编辑通常免审批，其余沿用 build |
-| guarded | 普通调用较宽松，危险命令仍需逐次批准；无审批客户端时 fail closed |
-| yolo | 普通工具跳过权限提示，但工具 alwaysAsk、Hook、workspace trust 和独立 Plan 仍可拒绝 |
-| auto | 内部保留值，不是可用自动模式 |
+| 模式    | 行为                                                                               |
+| ------- | ---------------------------------------------------------------------------------- |
+| plan    | 普通写入和执行受限；不是操作系统沙箱，部分只读/会话控制仍可能允许                  |
+| build   | 常规写入和有副作用工具通常需要审批                                                 |
+| edit    | workspace 文件编辑通常免审批，其余沿用 build                                       |
+| guarded | 普通调用较宽松，危险命令仍需逐次批准；无审批客户端时 fail closed                   |
+| yolo    | 普通工具跳过权限提示，但工具 alwaysAsk、Hook、workspace trust 和独立 Plan 仍可拒绝 |
+| auto    | 内部保留值，不是可用自动模式                                                       |
 
 [权限使用说明](../../apps/zcode-cli/docs/usage/05-permissions.md)、[权限服务](../../apps/zcode-cli/packages/core/src/permission/service.ts)、[工具变更链](../../apps/zcode-cli/docs/design/v2/tool/00-tool-change-chain.md)。
 

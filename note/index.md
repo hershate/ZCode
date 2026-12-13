@@ -6,59 +6,60 @@
 
 ## 1. 项目快照
 
-| 项 | 当前事实 |
-| --- | --- |
-| 产品 | AI 编程工作台：Electron Desktop、浏览器工作台、终端 Agent、独立 Source Server |
-| 技术栈 | TypeScript 6 / CLI TypeScript 5.9、React 19.2、Electron 44、Vite 8、Hono、Zustand、OpenTUI、node:sqlite、pnpm 10.33.2 / Node 24.14.0 |
-| workspace | **57 个 manifest**：21 个外层包、32 个 CLI 包、3 个 CLI 工具、1 个文档应用；另有 `bundled-skills` 内容目录 |
-| 仓库规模 | 19,616 个 Git 跟踪文件，8,793 个 `.ts/.tsx` 文件；CodeGraph 索引 9,591 个代码文件、199,551 个节点、626,724 条边 |
-| 协议 | UI/Host 使用自有二进制 Channel RPC；Host/Agent 使用 stdio NDJSON ZCode Protocol；聊天主链使用 V4 snapshot/delta/command |
-| 状态权威 | CLI 持有会话正文与运行态；Window Host 持有服务装配、项目/连接归属与路由；Renderer 只持有草稿、展示投影和临时 UI 状态 |
-| 质量 | App 业务单测已退役；CLI、`session-control`、CUA 保持独立 Vitest；Desktop/Web 采用 E2E、浏览器验收和工程门禁测试 |
-| 架构治理 | 154 个登记模块：138 个 managed、16 个 legacy；新源码必须进入 managed 模块 |
+| 项        | 当前事实                                                                                                                             |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 产品      | AI 编程工作台：Electron Desktop、浏览器工作台、终端 Agent、独立 Source Server                                                        |
+| 技术栈    | TypeScript 6 / CLI TypeScript 5.9、React 19.2、Electron 44、Vite 8、Hono、Zustand、OpenTUI、node:sqlite、pnpm 10.33.2 / Node 24.14.0 |
+| workspace | **57 个 manifest**：21 个外层包、32 个 CLI 包、3 个 CLI 工具、1 个文档应用；另有 `bundled-skills` 内容目录                           |
+| 仓库规模  | 19,616 个 Git 跟踪文件，8,793 个 `.ts/.tsx` 文件；CodeGraph 索引 9,591 个代码文件、199,551 个节点、626,724 条边                      |
+| 协议      | UI/Host 使用自有二进制 Channel RPC；Host/Agent 使用 stdio NDJSON ZCode Protocol；聊天主链使用 V4 snapshot/delta/command              |
+| 状态权威  | CLI 持有会话正文与运行态；Window Host 持有服务装配、项目/连接归属与路由；Renderer 只持有草稿、展示投影和临时 UI 状态                 |
+| 质量      | App 业务单测已退役；CLI、`session-control`、CUA 保持独立 Vitest；Desktop/Web 采用 E2E、浏览器验收和工程门禁测试                      |
+| 架构治理  | 154 个登记模块：138 个 managed、16 个 legacy；新源码必须进入 managed 模块                                                            |
 
 事实入口：[根 manifest](../package.json)、[workspace 配置](../pnpm-workspace.yaml)、[根开发规则](../AGENTS.md)、[运行时边界](../docs/agents/runtime-boundaries.md)、[CLI 开发规则](../apps/zcode-cli/AGENTS.md)、[架构策略](../architecture-policy.yaml)。
 
 ## 2. 产品形态与入口
 
-| 形态 | 启动入口 | 进程与权威 |
-| --- | --- | --- |
-| Desktop | `pnpm dev:desktop` | Electron Main + Renderer + 每窗口 Window Host + App 级 Scheduler、Extension Host、预装工具进程 + Agent CLI |
-| Web 工作台 | `pnpm dev:web` 或发行包 `zcode --web` | Hono HTTP/WS + 浏览器共享 UI + 本机 Agent CLI |
-| 终端 Agent | `zcode` / `pnpm --filter @zcode/cli dev` | OpenTUI + React；可直接连接同一 core，也可经 app-server 驱动 |
-| 手机远控 | `pnpm dev:web-remote-control`，页面 `/remote/v4` | 外部 Relay V2 + Desktop shared-host attachment；复用桌面已有 Host 和 runtime |
-| Source Server | `zcode serve` / `zcode serve --daemon` | Supervisor + Server Core + Workspace Agent；SSH/WSL/Docker 经 R3 Transport 接入 |
-| 分享页 | `pnpm build:web-share` / `pnpm dev:web-share:test` | 独立 `web-share` 入口，复用只读时间线和分享管理 UI |
-| 开发者文档站 | `pnpm dev:docs` | 协议、结构、stdio 流量、能力图和功能边界可视化 |
+| 形态          | 启动入口                                           | 进程与权威                                                                                                 |
+| ------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Desktop       | `pnpm dev:desktop`                                 | Electron Main + Renderer + 每窗口 Window Host + App 级 Scheduler、Extension Host、预装工具进程 + Agent CLI |
+| Web 工作台    | `pnpm dev:web` 或发行包 `zcode --web`              | Hono HTTP/WS + 浏览器共享 UI + 本机 Agent CLI                                                              |
+| 终端 Agent    | `zcode` / `pnpm --filter @zcode/cli dev`           | OpenTUI + React；可直接连接同一 core，也可经 app-server 驱动                                               |
+| 手机远控      | `pnpm dev:web-remote-control`，页面 `/remote/v4`   | 外部 Relay V2 + Desktop shared-host attachment；复用桌面已有 Host 和 runtime                               |
+| Source Server | `zcode serve` / `zcode serve --daemon`             | Supervisor + Server Core + Workspace Agent；SSH/WSL/Docker 经 R3 Transport 接入                            |
+| 分享页        | `pnpm build:web-share` / `pnpm dev:web-share:test` | 独立 `web-share` 入口，复用只读时间线和分享管理 UI                                                         |
+| 开发者文档站  | `pnpm dev:docs`                                    | 协议、结构、stdio 流量、能力图和功能边界可视化                                                             |
 
-命令与构建参数以[根 README](../README.md)、[CLI 使用指南](../apps/zcode-cli/docs/usage/README.md)和[远程控制部署说明](../docs/web-remote-control/remote-v4-static-deployment.md)为准。
+命令与构建参数以[根 README](../README.md)、[CLI 使用指南](../apps/zcode-cli/docs/usage/README.md)和[Relay V2 配对与运行说明](../docs/web-remote-control/relay-v2-pairing.md)为准。
 
 ## 3. 报告导航
 
 ### 全局理解
 
-| 文档 | 内容 |
-| --- | --- |
-| [01 · 全局架构](01-architecture.md) | 包依赖、进程拓扑、共享 CLI、通信分层、身份与架构治理 |
-| [02 · 运行原理](02-operation-principles.md) | 启动、消息全链路、V4 恢复、R3 远程、手机远控、扩展进程与故障收口 |
-| [03 · 开发与构建工作流](03-workflow.md) | 初始化、开发、测试、pre-push、架构治理、打包发布及本次验证 |
-| [04 · 数据与安全边界](04-data-and-security.md) | 数据目录、双库持久化、迁移、凭据、插件授权、传输限制和日志边界 |
+| 文档                                           | 内容                                                             |
+| ---------------------------------------------- | ---------------------------------------------------------------- |
+| [01 · 全局架构](01-architecture.md)            | 包依赖、进程拓扑、共享 CLI、通信分层、身份与架构治理             |
+| [02 · 运行原理](02-operation-principles.md)    | 启动、消息全链路、V4 恢复、R3 远程、手机远控、扩展进程与故障收口 |
+| [03 · 开发与构建工作流](03-workflow.md)        | 初始化、开发、测试、pre-push、架构治理、打包发布及本次验证       |
+| [04 · 数据与安全边界](04-data-and-security.md) | 数据目录、双库持久化、迁移、凭据、插件授权、传输限制和日志边界   |
+| [4.2.0 · 版本理解基线](release/4.2.0.md)       | 上游同步后的主要功能变化、文档交付与验证摘要                     |
 
 ### 分包理解
 
-| 文档 | 覆盖范围 |
-| --- | --- |
-| [01 · shared 与协议](packages/01-shared-protocol.md) | `@zcode/shared`、V4、app-control、MCP Apps、扩展协议和共享纯函数 |
-| [02 · RPC 与 Client](packages/02-rpc.md) | `@zcode/rpc`、`@zcode/client`、序列化、Channel、MessagePort/WS 与远控适配器 |
-| [03 · Provider 与模型工具](packages/03-provider.md) | provider(-node)、model-option-map、formal-proof、zcode-cua |
-| [04 · services](packages/04-services.md) | Host 服务、项目/任务库、Provider 装配、数据同步、扩展服务与平台能力 |
-| [05 · desktop](packages/05-desktop.md) | Main/Host/Renderer/Preload、Scheduler、Extension Host、预装工具和桌面安全 |
-| [06 · ui](packages/06-ui.md) | 共享 React UI、Zustand、V4 投影、Composer、项目侧栏和插件界面 |
-| [07 · CLI 与 Agent 运行时](packages/07-zcode-cli.md) | CLI 核心 14 包、Agent loop、工具权限、事件存储、TUI、动态工作流 |
-| [08 · Web / Server / Source Server](packages/08-web-server.md) | Web、Hono Server、Server CLI、R3、web-share 与 share-ui |
-| [09 · session-control](packages/09-session-control.md) | 独立核心、CLI 8 个方法、App 12 个方法、授权、幂等与观察 |
-| [10 · 插件与文档平台](packages/10-plugin-platform.md) | plugin-api、design-runtime、office-runtime、17 个官方插件与 Gen UI/MCP Apps |
-| [11 · 辅助应用与工具](packages/11-auxiliary-tools.md) | dev-docs、stream-animate、e2e-report、prompt-trajectory、provider-regression、共享 TS 配置 |
+| 文档                                                           | 覆盖范围                                                                                   |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [01 · shared 与协议](packages/01-shared-protocol.md)           | `@zcode/shared`、V4、app-control、MCP Apps、扩展协议和共享纯函数                           |
+| [02 · RPC 与 Client](packages/02-rpc.md)                       | `@zcode/rpc`、`@zcode/client`、序列化、Channel、MessagePort/WS 与远控适配器                |
+| [03 · Provider 与模型工具](packages/03-provider.md)            | provider(-node)、model-option-map、formal-proof、zcode-cua                                 |
+| [04 · services](packages/04-services.md)                       | Host 服务、项目/任务库、Provider 装配、数据同步、扩展服务与平台能力                        |
+| [05 · desktop](packages/05-desktop.md)                         | Main/Host/Renderer/Preload、Scheduler、Extension Host、预装工具和桌面安全                  |
+| [06 · ui](packages/06-ui.md)                                   | 共享 React UI、Zustand、V4 投影、Composer、项目侧栏和插件界面                              |
+| [07 · CLI 与 Agent 运行时](packages/07-zcode-cli.md)           | CLI 核心 14 包、Agent loop、工具权限、事件存储、TUI、动态工作流                            |
+| [08 · Web / Server / Source Server](packages/08-web-server.md) | Web、Hono Server、Server CLI、R3、web-share 与 share-ui                                    |
+| [09 · session-control](packages/09-session-control.md)         | 独立核心、CLI 8 个方法、App 12 个方法、授权、幂等与观察                                    |
+| [10 · 插件与文档平台](packages/10-plugin-platform.md)          | plugin-api、design-runtime、office-runtime、17 个官方插件与 Gen UI/MCP Apps                |
+| [11 · 辅助应用与工具](packages/11-auxiliary-tools.md)          | dev-docs、stream-animate、e2e-report、prompt-trajectory、provider-regression、共享 TS 配置 |
 
 ## 4. 核心结论
 

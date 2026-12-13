@@ -19,14 +19,14 @@ Web 还包括独立 `auth`、`web-remote-control`、`share`、`share-manage` 和
 
 [http.ts](../../packages/server/src/http.ts) 提供：
 
-| 路由 | 作用 |
-| --- | --- |
-| `GET /api/server-info` | serverId、版本、协议、workspace 和能力 |
-| `POST /api/rpc-host-capability` | 签发一次性 host capability |
-| `GET /ws` | terminal-client + `web-remote-replayable` |
-| `GET /ws/host` | capability 校验后 trusted-host-relay + `desktop-continuous` |
-| `POST /api/bots/:provider` / `:botId` | Bot callback |
-| 静态 `GET *` | Web 资产与 SPA fallback，排除 API/WS |
+| 路由                                  | 作用                                                        |
+| ------------------------------------- | ----------------------------------------------------------- |
+| `GET /api/server-info`                | serverId、版本、协议、workspace 和能力                      |
+| `POST /api/rpc-host-capability`       | 签发一次性 host capability                                  |
+| `GET /ws`                             | terminal-client + `web-remote-replayable`                   |
+| `GET /ws/host`                        | capability 校验后 trusted-host-relay + `desktop-continuous` |
+| `POST /api/bots/:provider` / `:botId` | Bot callback                                                |
+| 静态 `GET *`                          | Web 资产与 SPA fallback，排除 API/WS                        |
 
 旧 `/api/connect-remote` 与 `/ws/remote/:id` 临时 stdio 远程入口已退出当前实现。R3 使用 Source Server Transport + daemon，不应在文档中恢复旧部署模型。
 

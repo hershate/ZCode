@@ -4,15 +4,15 @@
 
 `@zcode/rpc` 是 VS Code 风格的自有二进制 RPC 框架，承载 Service API，不是 Host/Agent 的 ZCode Protocol JSON envelope。[统一导出](../../packages/rpc/src/index.ts)
 
-| 层 | 关键实现 | 职责 |
-| --- | --- | --- |
-| 基础设施 | [foundation.ts](../../packages/rpc/src/foundation.ts)、[buffer.ts](../../packages/rpc/src/buffer.ts) | Event/Emitter/Disposable/CancellationToken、VSBuffer |
-| 序列化 | [serialization.ts](../../packages/rpc/src/serialization.ts) | 类型标签、VQL 变长整数、JSON fallback、嵌套 Uint8Array |
-| 传输 | [protocol.ts](../../packages/rpc/src/protocol.ts)、[persistent-protocol.ts](../../packages/rpc/src/persistent-protocol.ts) | Socket 分帧、MessagePort、内存队列、ACK/重放 |
-| Channel | [channelClient.ts](../../packages/rpc/src/channelClient.ts)、[channelServer.ts](../../packages/rpc/src/channelServer.ts) | request/response、事件懒订阅、初始化与取消 |
-| 连接管理 | [ipc.ts](../../packages/rpc/src/ipc.ts) | IPCServer/IPCClient、路由与多播 |
-| 服务代理 | [proxy-channel.ts](../../packages/rpc/src/proxy-channel.ts) | `fromService` / `toService` 自动代理 |
-| 远程与中间件 | [remote.ts](../../packages/rpc/src/remote.ts)、[logging-middleware.ts](../../packages/rpc/src/logging-middleware.ts)、[network-telemetry-middleware.ts](../../packages/rpc/src/network-telemetry-middleware.ts) | 重连、日志和网络遥测 |
+| 层           | 关键实现                                                                                                                                                                                                        | 职责                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 基础设施     | [foundation.ts](../../packages/rpc/src/foundation.ts)、[buffer.ts](../../packages/rpc/src/buffer.ts)                                                                                                            | Event/Emitter/Disposable/CancellationToken、VSBuffer   |
+| 序列化       | [serialization.ts](../../packages/rpc/src/serialization.ts)                                                                                                                                                     | 类型标签、VQL 变长整数、JSON fallback、嵌套 Uint8Array |
+| 传输         | [protocol.ts](../../packages/rpc/src/protocol.ts)、[persistent-protocol.ts](../../packages/rpc/src/persistent-protocol.ts)                                                                                      | Socket 分帧、MessagePort、内存队列、ACK/重放           |
+| Channel      | [channelClient.ts](../../packages/rpc/src/channelClient.ts)、[channelServer.ts](../../packages/rpc/src/channelServer.ts)                                                                                        | request/response、事件懒订阅、初始化与取消             |
+| 连接管理     | [ipc.ts](../../packages/rpc/src/ipc.ts)                                                                                                                                                                         | IPCServer/IPCClient、路由与多播                        |
+| 服务代理     | [proxy-channel.ts](../../packages/rpc/src/proxy-channel.ts)                                                                                                                                                     | `fromService` / `toService` 自动代理                   |
+| 远程与中间件 | [remote.ts](../../packages/rpc/src/remote.ts)、[logging-middleware.ts](../../packages/rpc/src/logging-middleware.ts)、[network-telemetry-middleware.ts](../../packages/rpc/src/network-telemetry-middleware.ts) | 重连、日志和网络遥测                                   |
 
 ## 2. 帧与调用关联
 
@@ -57,7 +57,7 @@ sequenceDiagram
 - `RemoteAgentConnection` 管理 reconnect；Web/Client 的普通 WebSocket 入口本身不复制一套重连状态。
 - 手机 Relay V2 的 acknowledged adapter 是另一层 raw RPC transport：physical fragment + cumulative ACK + 32 MiB/45s replay，不能等同于 PersistentProtocol 或 command ACK。
 
-[ persistent-protocol.ts](../../packages/rpc/src/persistent-protocol.ts)、[remote.ts](../../packages/rpc/src/remote.ts)、[Relay 架构](../../docs/web-remote-control/web-remote-control-architecture.md)。
+[persistent-protocol.ts](../../packages/rpc/src/persistent-protocol.ts)、[remote.ts](../../packages/rpc/src/remote.ts)、[Relay 架构](../../docs/web-remote-control/web-remote-control-architecture.md)。
 
 ## 5. packages/client
 
@@ -65,24 +65,24 @@ sequenceDiagram
 
 主要入口：
 
-| 入口 | 用途 |
-| --- | --- |
+| 入口                                                       | 用途                                                                |
+| ---------------------------------------------------------- | ------------------------------------------------------------------- |
 | [messageport.ts](../../packages/client/src/messageport.ts) | Desktop Renderer 连接 Host；同时管理 ChannelClient 与 port 生命周期 |
-| [websocket.ts](../../packages/client/src/websocket.ts) | 普通 Web 与 Server 的二进制 RPC |
-| `connectViaProtocol` | 注入已有 transport，供远控或自定义链路使用 |
-| acknowledged Relay adapter | Mobile Web 与 Desktop Main 之间的 raw RPC 分片/ACK |
+| [websocket.ts](../../packages/client/src/websocket.ts)     | 普通 Web 与 Server 的二进制 RPC                                     |
+| `connectViaProtocol`                                       | 注入已有 transport，供远控或自定义链路使用                          |
+| acknowledged Relay adapter                                 | Mobile Web 与 Desktop Main 之间的 raw RPC 分片/ACK                  |
 
 能力差异通过构造选项显式开启：source server management、device sync、extensions、managed worktree、window project directory 等。`providerProvisioningTargetService` 不属于普通 `IServiceAccessor`，避免向 Renderer 暴露 secret 写入接口。
 
 ## 6. 错误与生命周期
 
-| 场景 | 行为 |
-| --- | --- |
-| 对端抛 Error | ChannelServer 序列化错误字段，Client 重建并 reject |
-| 非 Error 值 | 使用 PromiseErrorObj 原样拒绝 |
-| 客户端取消 | 发送 PromiseCancel 并本地拒绝；跨进程能力仍需显式 cancel 设计 |
-| port/connection 终结 | pending 全部 fail-closed reject，旧代际迟到回包不得完成请求 |
-| scoped remote 替换 | 同时 dispose ChannelClient 与底层 port，避免旧 attachment 残留 |
+| 场景                 | 行为                                                                 |
+| -------------------- | -------------------------------------------------------------------- |
+| 对端抛 Error         | ChannelServer 序列化错误字段，Client 重建并 reject                   |
+| 非 Error 值          | 使用 PromiseErrorObj 原样拒绝                                        |
+| 客户端取消           | 发送 PromiseCancel 并本地拒绝；跨进程能力仍需显式 cancel 设计        |
+| port/connection 终结 | pending 全部 fail-closed reject，旧代际迟到回包不得完成请求          |
+| scoped remote 替换   | 同时 dispose ChannelClient 与底层 port，避免旧 attachment 残留       |
 | Relay terminal fault | 先撤销 bridge RPC client，再进入 bridge recovery；不自动重发 command |
 
 ## 7. 阅读入口

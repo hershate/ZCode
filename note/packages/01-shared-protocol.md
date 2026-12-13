@@ -13,22 +13,22 @@
 
 ## 2. 领域地图
 
-| 领域 | 关键目录/文件 | 职责 |
-| --- | --- | --- |
-| Agent 协议 | [zcode-protocol](../../packages/shared/src/zcode-protocol/index.ts)、[zcode-protocol-v4](../../packages/shared/src/zcode-protocol-v4/index.ts) | 旧兼容方法、V4 wire/topic/command/snapshot/delta |
-| App 会话控制 | [app-control](../../packages/shared/src/app-control/contract.ts) | 12 个封闭 AppControl RPC 意图与 cancel |
-| 通用 RPC 与平台 | [channels.ts](../../packages/shared/src/channels.ts)、[platform.ts](../../packages/shared/src/platform.ts)、[validation.ts](../../packages/shared/src/validation.ts) | 频道、Host 控制消息、IPlatformService、设置 schema |
-| 任务与身份 | [task-realtime-core.ts](../../packages/shared/src/task-realtime-core.ts)、[remote-workspace-identity.ts](../../packages/shared/src/remote-workspace-identity.ts) | workspaceKey、任务实时事件、远程 identity 构造解析 |
-| 插件页面 | [mcp-apps](../../packages/shared/src/mcp-apps/contract.ts)、[gen-ui](../../packages/shared/src/gen-ui/contract.ts) | MCP Apps 沙箱、资源、Gen UI 状态与桥接 |
-| 扩展进程 | [extension-host](../../packages/shared/src/extension-host/index.ts) | 清单、插槽、能力、贡献表、控制消息、日志 |
-| 手机远控 | [web-remote-relay](../../packages/shared/src/web-remote-relay/index.ts)、[web-remote-control-rpc-transport.ts](../../packages/shared/src/web-remote-control-rpc-transport.ts) | Relay V2、raw RPC 分片/ACK/重放 |
-| 数据与迁移 | [sqlite-migrations](../../packages/shared/src/sqlite-migrations/contract.ts)、[database-startup.ts](../../packages/shared/src/database-startup.ts) | 迁移合同、备份、启动状态 |
-| 项目与 Git | [managed-worktree](../../packages/shared/src/managed-worktree/contract.ts)、[project-access-token.ts](../../packages/shared/src/project-access-token.ts) | 受管 worktree、项目访问凭据形状 |
-| 插件发现 | [plugin-discovery](../../packages/shared/src/plugin-discovery/contract.ts)、[plugin-types.ts](../../packages/shared/src/plugin-types.ts) | 商店/安装发现、安装交互和插件类型 |
-| 预装工具 | [preinstalled-tools](../../packages/shared/src/preinstalled-tools/contract.ts) | catalog、安装记录、入口与进程消息 |
-| 安全与诊断 | [agent-crash-diagnostic](../../packages/shared/src/agent-crash-diagnostic/index.ts)、[feedback-privacy](../../packages/shared/src/feedback-privacy/index.ts)、[credential-security](../../packages/shared/src/credential-security/module.ts) | 崩溃归因、排障脱敏、凭据边界 |
-| 请求与遥测 | [request-security-edition](../../packages/shared/src/request-security-edition/index.ts)、[conversation-telemetry](../../packages/shared/src/conversation-telemetry/index.ts) | 请求安全策略、会话遥测纯函数 |
-| Workspace Hook | [workspace-hook-config.ts](../../packages/shared/src/workspace-hook-config.ts)、[workspace-hook-trust-store-file.ts](../../packages/shared/src/workspace-hook-trust-store-file.ts) | 发现、digest、审查、信任持久化 |
+| 领域            | 关键目录/文件                                                                                                                                                                                                                                | 职责                                               |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Agent 协议      | [zcode-protocol](../../packages/shared/src/zcode-protocol/index.ts)、[zcode-protocol-v4](../../packages/shared/src/zcode-protocol-v4/index.ts)                                                                                               | 旧兼容方法、V4 wire/topic/command/snapshot/delta   |
+| App 会话控制    | [app-control](../../packages/shared/src/app-control/contract.ts)                                                                                                                                                                             | 12 个封闭 AppControl RPC 意图与 cancel             |
+| 通用 RPC 与平台 | [channels.ts](../../packages/shared/src/channels.ts)、[platform.ts](../../packages/shared/src/platform.ts)、[validation.ts](../../packages/shared/src/validation.ts)                                                                         | 频道、Host 控制消息、IPlatformService、设置 schema |
+| 任务与身份      | [task-realtime-core.ts](../../packages/shared/src/task-realtime-core.ts)、[remote-workspace-identity.ts](../../packages/shared/src/remote-workspace-identity.ts)                                                                             | workspaceKey、任务实时事件、远程 identity 构造解析 |
+| 插件页面        | [mcp-apps](../../packages/shared/src/mcp-apps/contract.ts)、[gen-ui](../../packages/shared/src/gen-ui/contract.ts)                                                                                                                           | MCP Apps 沙箱、资源、Gen UI 状态与桥接             |
+| 扩展进程        | [extension-host](../../packages/shared/src/extension-host/index.ts)                                                                                                                                                                          | 清单、插槽、能力、贡献表、控制消息、日志           |
+| 手机远控        | [web-remote-relay](../../packages/shared/src/web-remote-relay/index.ts)、[web-remote-control-rpc-transport.ts](../../packages/shared/src/web-remote-control-rpc-transport.ts)                                                                | Relay V2、raw RPC 分片/ACK/重放                    |
+| 数据与迁移      | [sqlite-migrations](../../packages/shared/src/sqlite-migrations/contract.ts)、[database-startup.ts](../../packages/shared/src/database-startup.ts)                                                                                           | 迁移合同、备份、启动状态                           |
+| 项目与 Git      | [managed-worktree](../../packages/shared/src/managed-worktree/contract.ts)、[project-access-token.ts](../../packages/shared/src/project-access-token.ts)                                                                                     | 受管 worktree、项目访问凭据形状                    |
+| 插件发现        | [plugin-discovery](../../packages/shared/src/plugin-discovery/contract.ts)、[plugin-types.ts](../../packages/shared/src/plugin-types.ts)                                                                                                     | 商店/安装发现、安装交互和插件类型                  |
+| 预装工具        | [preinstalled-tools](../../packages/shared/src/preinstalled-tools/contract.ts)                                                                                                                                                               | catalog、安装记录、入口与进程消息                  |
+| 安全与诊断      | [agent-crash-diagnostic](../../packages/shared/src/agent-crash-diagnostic/index.ts)、[feedback-privacy](../../packages/shared/src/feedback-privacy/index.ts)、[credential-security](../../packages/shared/src/credential-security/module.ts) | 崩溃归因、排障脱敏、凭据边界                       |
+| 请求与遥测      | [request-security-edition](../../packages/shared/src/request-security-edition/index.ts)、[conversation-telemetry](../../packages/shared/src/conversation-telemetry/index.ts)                                                                 | 请求安全策略、会话遥测纯函数                       |
+| Workspace Hook  | [workspace-hook-config.ts](../../packages/shared/src/workspace-hook-config.ts)、[workspace-hook-trust-store-file.ts](../../packages/shared/src/workspace-hook-trust-store-file.ts)                                                           | 发现、digest、审查、信任持久化                     |
 
 ## 3. V4 协议结构
 
@@ -44,15 +44,15 @@
 
 当前 `commandPayloadSchemas` 有 **39 个命令**，可分为：
 
-| 组 | 代表命令 |
-| --- | --- |
-| 会话与输入 | createSession、createSelectionSideSession、sendText、sendGoalCommand、rename/deleteSession |
-| 生成控制 | stop、stopSubagent、compact、retryTurn、forkAssistant、applyFileRewind、editUserQuery |
-| 队列 | sendQueuedNow、lock/releaseQueueItemEdit、editQueueItem、applyQueueItemsConfig、reorder/deleteQueueItem、setAutoDrain |
-| 交互与 Hook | resolveInteraction、snoozeInteractionAutoResolution、respondWorkspaceHookReview、toggleWorkspaceHookReviewItem、revoke/requestWorkspaceHookReview |
-| 配置 | switchModelConfig、switchCollaborationMode、setFollowupMode、setAssistantFeedback、setHighspeedMetrics |
-| Goal/后台/工作流 | pauseGoal、resumeGoal、cancelBackgroundWork、resumeWorkflowRun、startSavedWorkflow、amendWorkflowRunSettings |
-| 共享上下文 | discardSharedContext |
+| 组               | 代表命令                                                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 会话与输入       | createSession、createSelectionSideSession、sendText、sendGoalCommand、rename/deleteSession                                                        |
+| 生成控制         | stop、stopSubagent、compact、retryTurn、forkAssistant、applyFileRewind、editUserQuery                                                             |
+| 队列             | sendQueuedNow、lock/releaseQueueItemEdit、editQueueItem、applyQueueItemsConfig、reorder/deleteQueueItem、setAutoDrain                             |
+| 交互与 Hook      | resolveInteraction、snoozeInteractionAutoResolution、respondWorkspaceHookReview、toggleWorkspaceHookReviewItem、revoke/requestWorkspaceHookReview |
+| 配置             | switchModelConfig、switchCollaborationMode、setFollowupMode、setAssistantFeedback、setHighspeedMetrics                                            |
+| Goal/后台/工作流 | pauseGoal、resumeGoal、cancelBackgroundWork、resumeWorkflowRun、startSavedWorkflow、amendWorkflowRunSettings                                      |
+| 共享上下文       | discardSharedContext                                                                                                                              |
 
 `parseCommandEnvelope` 先验信封，再按 type 验 payload，最后检查 CAS 和 row target。ACK 状态为 accepted/rejected/stale/duplicate/noop/failed；查询可附当前 turn 信息。[command.ts](../../packages/shared/src/zcode-protocol-v4/command.ts)
 
@@ -68,15 +68,15 @@
 
 ## 4. 限额与交付语义
 
-| 常量 | 当前值 |
-| --- | --- |
-| maxFrameBytes | 1 MiB |
-| logical assembly | 16 MiB / 1,024 片 / 32 并发 / 32 MiB / 30 秒 |
-| subscriber buffer | 500 ops / 1 MiB |
-| event retention | 2,000 / session |
-| snapshot tail | 60 行；rowsRange 单次最多 200 |
-| pending command | 24 小时；settled LRU 512/session；查询最多 64 key |
-| attachment | 20 MiB；协议 chunk 最大 512 KiB；上传有独立并发/暂存限制 |
+| 常量              | 当前值                                                   |
+| ----------------- | -------------------------------------------------------- |
+| maxFrameBytes     | 1 MiB                                                    |
+| logical assembly  | 16 MiB / 1,024 片 / 32 并发 / 32 MiB / 30 秒             |
+| subscriber buffer | 500 ops / 1 MiB                                          |
+| event retention   | 2,000 / session                                          |
+| snapshot tail     | 60 行；rowsRange 单次最多 200                            |
+| pending command   | 24 小时；settled LRU 512/session；查询最多 64 key        |
+| attachment        | 20 MiB；协议 chunk 最大 512 KiB；上传有独立并发/暂存限制 |
 
 `continuous` 为 30ms flush、完整桌面行和四类流式路径；`replayable` 为 150ms flush、只流 text 且启用 toolProgress。[delivery profiles](../../packages/shared/src/zcode-protocol-v4/core.ts)
 
@@ -93,7 +93,7 @@
 - MCP Apps 与 Gen UI 是不同页面 API：前者连接插件 MCP 服务，后者使用宿主注入的 widget state/追问/Tweak 接口，不能混用 `window.zcode` 方法。
 - `session-control` 是独立包，shared 只承载 App 侧线格式与适配，不把独立核心复制进 shared。
 
-## 7.  Workspace Hook 与 fail-closed
+## 7. Workspace Hook 与 fail-closed
 
 Workspace Hook 通过配置发现、声明 digest、bundle snapshot、信任记录和单调审查连接 CLI 与 UI。信任 store 非法时整体拒绝；修改配置前重算 digest 并原子写，避免审查后替换。[workspace-hook-mutation.ts](../../packages/shared/src/workspace-hook-mutation.ts)、[workspace-hook-review-monotonicity.ts](../../packages/shared/src/workspace-hook-review-monotonicity.ts)
 

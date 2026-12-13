@@ -16,12 +16,12 @@ flowchart TD
     E --> W["Window Host capability gateway"]
 ```
 
-| 形态 | 执行与状态 owner | 主要用途/边界 |
-| --- | --- | --- |
-| 普通插件 | CLI 安装记录、cache、data、MCP/hook/skill/command | 文件兼容的插件能力；运行时不直接从 workspace 执行 |
-| UI Plugin（MCP Apps） | 插件 MCP 服务管业务，沙箱页面管视图 | 持续编辑器、文件工具、会话面板；Desktop 本地工作区为主 |
-| Gen UI | Agent 生成 HTML，Host 管输出与 widget state | 一次性交互图表、解释和原型；无通用 MCP/Node 能力 |
-| Extension | 全 App 唯一扩展进程；Host 管静态声明和授权 | 常驻 App 功能、导航/文件/Composer 插槽和会话能力 |
+| 形态                  | 执行与状态 owner                                  | 主要用途/边界                                          |
+| --------------------- | ------------------------------------------------- | ------------------------------------------------------ |
+| 普通插件              | CLI 安装记录、cache、data、MCP/hook/skill/command | 文件兼容的插件能力；运行时不直接从 workspace 执行      |
+| UI Plugin（MCP Apps） | 插件 MCP 服务管业务，沙箱页面管视图               | 持续编辑器、文件工具、会话面板；Desktop 本地工作区为主 |
+| Gen UI                | Agent 生成 HTML，Host 管输出与 widget state       | 一次性交互图表、解释和原型；无通用 MCP/Node 能力       |
+| Extension             | 全 App 唯一扩展进程；Host 管静态声明和授权        | 常驻 App 功能、导航/文件/Composer 插槽和会话能力       |
 
 [UI_PLUGIN.md](../../UI_PLUGIN.md)、[Extension Host 规格](../../docs/plugins/extension-host.md)。
 
@@ -56,25 +56,25 @@ flowchart TD
 
 ## 4. 官方插件清单
 
-| 包 | 当前版本 | 能力 |
-| --- | ---: | --- |
-| `android-emulator-plugin` | 0.1.3 | Android SDK/ADB、模拟器与设备自动化；macOS/Windows |
-| `browser-use-plugin` | 0.5.3 | 内置浏览器技能、工作流与 browser client |
-| `design-plugin` | 0.8.0 | HTML 设计、重设计、原型、HTML deck、设计系统与审查 |
-| `documents-plugin` | 0.2.10 | DOCX 创建/编辑/审阅与查看面板 |
-| `image-search-plugin` | 0.1.1 | 官方图像搜索 MCP 与技能 |
-| `ios-simulator-plugin` | 0.1.0 | iOS Simulator 工作流和自动化 |
-| `pdf-plugin` | 0.2.11 | PDF 处理与查看面板 |
-| `plugin-creator-plugin` | 0.1.1 | 插件创建与集成测试指导 |
-| `presentations-plugin` | 0.2.10 | PPTX 创建/编辑/审阅与查看面板 |
-| `restore-legacy-sessions-plugin` | 0.1.0 | 旧会话恢复技能与命令 |
-| `skill-creator-plugin` | 0.1.0 | 技能创建指导 |
-| `spreadsheets-plugin` | 0.2.10 | XLSX 创建/编辑/审阅与查看面板 |
-| `superpowers-plugin` | 5.1.0 | 软件开发方法论技能集合 |
-| `visualize-plugin` | 0.1.2 | Gen UI 可视化技能、widget、样式和 Tweak 资源 |
-| `zcode-cua-plugin` | 0.6.6 | Computer Use 技能/客户端资产；开源后端仍为 placeholder |
-| `zcode-guide-plugin` | 0.3.0 | ZCode 配置指南技能 |
-| `zcode-site-plugin` | 0.5.1 | Sites 部署技能、命令、MCP server 与管理面板 |
+| 包                               | 当前版本 | 能力                                                   |
+| -------------------------------- | -------: | ------------------------------------------------------ |
+| `android-emulator-plugin`        |    0.1.3 | Android SDK/ADB、模拟器与设备自动化；macOS/Windows     |
+| `browser-use-plugin`             |    0.5.3 | 内置浏览器技能、工作流与 browser client                |
+| `design-plugin`                  |    0.8.0 | HTML 设计、重设计、原型、HTML deck、设计系统与审查     |
+| `documents-plugin`               |   0.2.10 | DOCX 创建/编辑/审阅与查看面板                          |
+| `image-search-plugin`            |    0.1.1 | 官方图像搜索 MCP 与技能                                |
+| `ios-simulator-plugin`           |    0.1.0 | iOS Simulator 工作流和自动化                           |
+| `pdf-plugin`                     |   0.2.11 | PDF 处理与查看面板                                     |
+| `plugin-creator-plugin`          |    0.1.1 | 插件创建与集成测试指导                                 |
+| `presentations-plugin`           |   0.2.10 | PPTX 创建/编辑/审阅与查看面板                          |
+| `restore-legacy-sessions-plugin` |    0.1.0 | 旧会话恢复技能与命令                                   |
+| `skill-creator-plugin`           |    0.1.0 | 技能创建指导                                           |
+| `spreadsheets-plugin`            |   0.2.10 | XLSX 创建/编辑/审阅与查看面板                          |
+| `superpowers-plugin`             |    5.1.0 | 软件开发方法论技能集合                                 |
+| `visualize-plugin`               |    0.1.2 | Gen UI 可视化技能、widget、样式和 Tweak 资源           |
+| `zcode-cua-plugin`               |    0.6.6 | Computer Use 技能/客户端资产；开源后端仍为 placeholder |
+| `zcode-guide-plugin`             |    0.3.0 | ZCode 配置指南技能                                     |
+| `zcode-site-plugin`              |    0.5.1 | Sites 部署技能、命令、MCP server 与管理面板            |
 
 此外还有不进市场的 `node-repl-host@0.7.2` 官方 seed，为 Browser Use 与 CUA 提供共用 node_repl MCP 宿主。[宿主定义](../../apps/zcode-cli/packages/bootstrap/src/app/official-plugin-definitions.ts)
 

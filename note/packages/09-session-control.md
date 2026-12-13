@@ -8,16 +8,16 @@ CLI 与 App 用例不相互导入；生产身份、权限、owner 和 trace 由�
 
 ## 2. 方法面
 
-| CLI：8 个方法 | App：额外 4 个方法，共 12 个 |
-| --- | --- |
-| ListSessions | ListProjects |
-| ReadSession | OpenSession |
-| CreateSession | SetSessionArchived |
-| ForkSession | SetSessionPinned |
-| SendToSession | — |
-| WaitSessions | — |
-| InterruptSession | — |
-| RenameSession | — |
+| CLI：8 个方法    | App：额外 4 个方法，共 12 个 |
+| ---------------- | ---------------------------- |
+| ListSessions     | ListProjects                 |
+| ReadSession      | OpenSession                  |
+| CreateSession    | SetSessionArchived           |
+| ForkSession      | SetSessionPinned             |
+| SendToSession    | —                            |
+| WaitSessions     | —                            |
+| InterruptSession | —                            |
+| RenameSession    | —                            |
 
 CLI facade 位于[application/cli](../../packages/session-control/src/application/cli/index.ts)，App facade 位于[application/app](../../packages/session-control/src/application/app/index.ts)。App 线格式另有 12 个封闭 `appControl/*` 意图和 cancel。[shared app-control](../../packages/shared/src/app-control/contract.ts)
 
@@ -97,13 +97,13 @@ stateDiagram-v2
 
 ## 7. 生产适配位置
 
-| 层 | 适配职责 |
-| --- | --- |
-| CLI core session-control tools | 只在允许的根 runtime 注册工具；子代理/workflow/辅助会话不继承 |
-| CLI bootstrap | CLI 本机库与活跃 manager 适配；App 侧通过反向 appControl RPC 调 Host |
-| services app-control | Host 授权、项目发现、任务/会话执行、创建回执与幂等、扩展 bindClient |
-| desktop app-control-navigation | 真正执行 openSession；校验通过不等于 UI 已打开 |
-| extension gateway | 为可信客户端绑定范围，注入 inputSource，按能力授权与审计 |
+| 层                             | 适配职责                                                             |
+| ------------------------------ | -------------------------------------------------------------------- |
+| CLI core session-control tools | 只在允许的根 runtime 注册工具；子代理/workflow/辅助会话不继承        |
+| CLI bootstrap                  | CLI 本机库与活跃 manager 适配；App 侧通过反向 appControl RPC 调 Host |
+| services app-control           | Host 授权、项目发现、任务/会话执行、创建回执与幂等、扩展 bindClient  |
+| desktop app-control-navigation | 真正执行 openSession；校验通过不等于 UI 已打开                       |
+| extension gateway              | 为可信客户端绑定范围，注入 inputSource，按能力授权与审计             |
 
 [core binding](../../apps/zcode-cli/packages/core/src/tool/session-control/contract.ts)、[bootstrap binding](../../apps/zcode-cli/packages/bootstrap/src/session-control/contract.ts)、[AppControl spec](../../docs/architecture/zcode-app-control-design.md)。
 

@@ -73,16 +73,16 @@ graph TD
     SCHEDULER --> HOST
 ```
 
-| 进程 | 数量与生命周期 | 唯一职责 |
-| --- | --- | --- |
-| Main | 单例；创建窗口和 App 级子进程 | 窗口、原生操作、进程监督、MessagePort 转移、远控 attachment 调度；不拥有会话业务状态 |
-| Renderer | 每个主窗及特殊窗口各自实例 | 路由、草稿、展示投影、滚动/焦点/面板；经 hooks 和 service proxy 访问能力 |
-| Window Host | 每个主窗一个；窗口销毁时有界释放 | `createLocalServices`、本地/远程连接注册表、项目与任务路由、attachment、CLI 选择 |
-| Agent CLI | 按运行归属与 lane 分配 | 会话、turn、工具、权限、事件、V4 projection 和命令裁决 |
-| Cron Scheduler | App 级单例；首个本地 DB ready 后启动 | 定时/闲时任务认领与派发；执行交给 Window Host |
-| Extension Host | App 级唯一；Main 监管并可重启 | 执行扩展代码、拥有运行状态和插槽动态值；经 Window Host 能力网关访问 App |
-| Preinstalled Tools | 每个发布身份一个 | 下载/校验/安装文档工具，维护 installation.json 与 Agent 入口 |
-| Source Server | 每个远端数据环境一个 daemon | R2 Supervisor/Core 生命周期、远程 Workspace Agent 与 HTTP/WS ingress |
+| 进程               | 数量与生命周期                       | 唯一职责                                                                             |
+| ------------------ | ------------------------------------ | ------------------------------------------------------------------------------------ |
+| Main               | 单例；创建窗口和 App 级子进程        | 窗口、原生操作、进程监督、MessagePort 转移、远控 attachment 调度；不拥有会话业务状态 |
+| Renderer           | 每个主窗及特殊窗口各自实例           | 路由、草稿、展示投影、滚动/焦点/面板；经 hooks 和 service proxy 访问能力             |
+| Window Host        | 每个主窗一个；窗口销毁时有界释放     | `createLocalServices`、本地/远程连接注册表、项目与任务路由、attachment、CLI 选择     |
+| Agent CLI          | 按运行归属与 lane 分配               | 会话、turn、工具、权限、事件、V4 projection 和命令裁决                               |
+| Cron Scheduler     | App 级单例；首个本地 DB ready 后启动 | 定时/闲时任务认领与派发；执行交给 Window Host                                        |
+| Extension Host     | App 级唯一；Main 监管并可重启        | 执行扩展代码、拥有运行状态和插槽动态值；经 Window Host 能力网关访问 App              |
+| Preinstalled Tools | 每个发布身份一个                     | 下载/校验/安装文档工具，维护 installation.json 与 Agent 入口                         |
+| Source Server      | 每个远端数据环境一个 daemon          | R2 Supervisor/Core 生命周期、远程 Workspace Agent 与 HTTP/WS ingress                 |
 
 源码证据：[Host 创建](../packages/desktop/src/main/desktopHostProcess.ts)、[本地服务装配](../packages/services/src/node.ts)、[扩展监管](../packages/desktop/src/main/extensionHostSupervisor.ts)、[预装工具规格](../docs/preinstalled-tools/README.md)、[R2 Server 规格](../docs/architecture/r2-server-cli-and-daemon.md)。
 
@@ -115,15 +115,15 @@ flowchart LR
 
 ## 4. 通信协议栈
 
-| 链路 | 内容 | 信封/协议 | 通道 |
-| --- | --- | --- | --- |
-| Renderer ↔ Window Host | Service API、V4 command/query/subscribe | 自有二进制 `@zcode/rpc` | MessagePort |
-| Renderer ↔ Main | 平台与窗口操作 | Electron channel + schema | Electron IPC |
-| Main ↔ Host/Scheduler/Extension/Preinstall | 生命周期、配对、调度 | typed `{type,...}` | `postMessage`，必要时转移 MessagePort |
-| Host ↔ Agent CLI | V4 与少量 legacy 操作 | ZCode Protocol JSON | stdio NDJSON |
-| Host ↔ Source Server | Service API、V4 载荷 | `@zcode/rpc` + HTTP capability | SSH/WSL/Docker 字节通道 + loopback HTTP/WS |
-| Mobile ↔ Relay ↔ Main | 配对、app payload、RPC fragments | Relay V2 + acknowledged `rpc-frame` | WebSocket |
-| Extension ↔ Window Host | 清单/贡献表、受限能力调用 | `extension-host` / `extension-window` channels | MessagePort |
+| 链路                                       | 内容                                    | 信封/协议                                      | 通道                                       |
+| ------------------------------------------ | --------------------------------------- | ---------------------------------------------- | ------------------------------------------ |
+| Renderer ↔ Window Host                     | Service API、V4 command/query/subscribe | 自有二进制 `@zcode/rpc`                        | MessagePort                                |
+| Renderer ↔ Main                            | 平台与窗口操作                          | Electron channel + schema                      | Electron IPC                               |
+| Main ↔ Host/Scheduler/Extension/Preinstall | 生命周期、配对、调度                    | typed `{type,...}`                             | `postMessage`，必要时转移 MessagePort      |
+| Host ↔ Agent CLI                           | V4 与少量 legacy 操作                   | ZCode Protocol JSON                            | stdio NDJSON                               |
+| Host ↔ Source Server                       | Service API、V4 载荷                    | `@zcode/rpc` + HTTP capability                 | SSH/WSL/Docker 字节通道 + loopback HTTP/WS |
+| Mobile ↔ Relay ↔ Main                      | 配对、app payload、RPC fragments        | Relay V2 + acknowledged `rpc-frame`            | WebSocket                                  |
+| Extension ↔ Window Host                    | 清单/贡献表、受限能力调用               | `extension-host` / `extension-window` channels | MessagePort                                |
 
 [RPC 分层源码](../packages/rpc/src/index.ts)、[通信分层说明](../docs/architecture/communication-protocol-layers.md)、[V4 协议说明](../docs/zcode-protocol.md)。
 
@@ -160,19 +160,19 @@ graph BT
 
 ## 6. 状态所有权
 
-| 状态 | 权威 owner | 其他层的合法持有 |
-| --- | --- | --- |
-| conversation rows、phase、queue、interaction、goal | CLI runtime / ProductProjection | UI 只读投影与短期 optimistic overlay |
-| 已接受输入顺序 | CLI `CommandInbox` + runtime queue | Host 只路由；Renderer 只保留 pending 对账 |
-| workspace 业务身份 | `workspaceIdentity?.trim() || workspacePath` | 物理 processKey 是独立分配结果 |
-| 项目、任务 membership、组织态 | Window Host Controller + tasks-index | CLI 提供活性摘要；UI join 两类事实 |
-| 本地/远程连接与 remoteSessionId | Window Host registry | Main 只转发控制与端口；不保存连接池 |
-| Source Server 与 Profile | Host 持久目录 + 远端 install.json | Renderer 只读快照和写意图 |
-| Provider Registry | Provider runtime / RegistryService | CLI 接收 revision 化镜像；secret 不进 snapshot |
-| Extension 静态声明 | Window Host extensions-service | Renderer/Extension Host 接收 revision 化快照 |
-| Extension 运行状态与动态插槽值 | Extension Host | Host/Renderer 保存最近快照，不另建权威副本 |
-| 预装工具安装状态 | Preinstalled Tools 进程及 installation.json | Main/UI 只读完整状态投影 |
-| 手机选中态、浏览器导航 | Mobile Web shell | Desktop/Main 不把它当作任务事实 |
+| 状态                                               | 权威 owner                                  | 其他层的合法持有                               |
+| -------------------------------------------------- | ------------------------------------------- | ---------------------------------------------- | -------------- | ------------------------------ |
+| conversation rows、phase、queue、interaction、goal | CLI runtime / ProductProjection             | UI 只读投影与短期 optimistic overlay           |
+| 已接受输入顺序                                     | CLI `CommandInbox` + runtime queue          | Host 只路由；Renderer 只保留 pending 对账      |
+| workspace 业务身份                                 | `workspaceIdentity?.trim()                  |                                                | workspacePath` | 物理 processKey 是独立分配结果 |
+| 项目、任务 membership、组织态                      | Window Host Controller + tasks-index        | CLI 提供活性摘要；UI join 两类事实             |
+| 本地/远程连接与 remoteSessionId                    | Window Host registry                        | Main 只转发控制与端口；不保存连接池            |
+| Source Server 与 Profile                           | Host 持久目录 + 远端 install.json           | Renderer 只读快照和写意图                      |
+| Provider Registry                                  | Provider runtime / RegistryService          | CLI 接收 revision 化镜像；secret 不进 snapshot |
+| Extension 静态声明                                 | Window Host extensions-service              | Renderer/Extension Host 接收 revision 化快照   |
+| Extension 运行状态与动态插槽值                     | Extension Host                              | Host/Renderer 保存最近快照，不另建权威副本     |
+| 预装工具安装状态                                   | Preinstalled Tools 进程及 installation.json | Main/UI 只读完整状态投影                       |
+| 手机选中态、浏览器导航                             | Mobile Web shell                            | Desktop/Main 不把它当作任务事实                |
 
 ## 7. Workspace 与 Source 身份
 

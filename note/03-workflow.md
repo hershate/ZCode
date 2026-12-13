@@ -26,40 +26,40 @@ flowchart TD
 
 ## 2. 日常开发入口
 
-| 目标 | 命令 | 说明 |
-| --- | --- | --- |
-| Desktop 生产配置 | `pnpm dev:desktop` | 准备本地资源、构建 Agent，再启动 Electron 与源码监听 |
-| Desktop 测试配置 | `pnpm dev:desktop:test` | 使用 test 产品环境 |
-| Agent 字节码试验 | `pnpm dev:desktop:bytecode` | 与 Electron Node/V8 绑定的 A/B 入口；不改变 stdio 协议 |
-| Web + Server | `pnpm dev:web` | 默认 Vite 5173、Server 3030；`/ws` 和 `/api` 代理 |
-| 手机远控 + Desktop | `pnpm dev:web-remote-control` | 先构建 Desktop Agent，再并行 Web 与 Desktop |
-| 分享页 | `pnpm dev:web-share:test` / `pnpm dev:web-share:mock` | 独立分享入口的 test/mock 环境 |
-| 开发文档站 | `pnpm dev:docs` | 协议、结构、stdio、能力和功能边界可视化 |
-| E2E 报告 | `pnpm dev:e2e-report` | 报告查看器默认 4173 |
-| CLI 源码 | `pnpm --filter @zcode/cli dev` | 直接执行 Agent CLI；无参数进入 TUI |
-| 发行包 Web | `zcode --web` | 由发行 runner 启动 Server 并注入 Agent 路径与 token 策略 |
-| 官方 MCP 开发 | `pnpm dev:official-mcp` | 独立官方 MCP server 开发入口 |
+| 目标               | 命令                                                  | 说明                                                     |
+| ------------------ | ----------------------------------------------------- | -------------------------------------------------------- |
+| Desktop 生产配置   | `pnpm dev:desktop`                                    | 准备本地资源、构建 Agent，再启动 Electron 与源码监听     |
+| Desktop 测试配置   | `pnpm dev:desktop:test`                               | 使用 test 产品环境                                       |
+| Agent 字节码试验   | `pnpm dev:desktop:bytecode`                           | 与 Electron Node/V8 绑定的 A/B 入口；不改变 stdio 协议   |
+| Web + Server       | `pnpm dev:web`                                        | 默认 Vite 5173、Server 3030；`/ws` 和 `/api` 代理        |
+| 手机远控 + Desktop | `pnpm dev:web-remote-control`                         | 先构建 Desktop Agent，再并行 Web 与 Desktop              |
+| 分享页             | `pnpm dev:web-share:test` / `pnpm dev:web-share:mock` | 独立分享入口的 test/mock 环境                            |
+| 开发文档站         | `pnpm dev:docs`                                       | 协议、结构、stdio、能力和功能边界可视化                  |
+| E2E 报告           | `pnpm dev:e2e-report`                                 | 报告查看器默认 4173                                      |
+| CLI 源码           | `pnpm --filter @zcode/cli dev`                        | 直接执行 Agent CLI；无参数进入 TUI                       |
+| 发行包 Web         | `zcode --web`                                         | 由发行 runner 启动 Server 并注入 Agent 路径与 token 策略 |
+| 官方 MCP 开发      | `pnpm dev:official-mcp`                               | 独立官方 MCP server 开发入口                             |
 
-Desktop 构建与字节码边界见[desktop-bundle.md](../docs/electron/desktop-bundle.md)，CLI 参数见[使用指南](../apps/zcode-cli/docs/usage/README.md)，远控静态发布见[remote-v4-static-deployment.md](../docs/web-remote-control/remote-v4-static-deployment.md)。
+Desktop 构建与字节码边界见[desktop-bundle.md](../docs/electron/desktop-bundle.md)，CLI 参数见[使用指南](../apps/zcode-cli/docs/usage/README.md)，远控静态发布见[web-remote-control-architecture.md](../docs/web-remote-control/web-remote-control-architecture.md)。
 
 ## 3. 测试体系
 
 ### 按归属选择入口
 
-| 范围 | 当前入口 | 边界 |
-| --- | --- | --- |
-| 工程 Vitest | `pnpm test:engineering <文件>` | 只运行 `scripts/engineering-test-files.json` 显式登记的工程测试 |
-| 工程增量 | `pnpm test:engineering:affected --scope push` | 使用真实 Git/push 基线与 Vitest 依赖图；零选择或全量跳过不写成通过 |
-| 架构与推送工具 | `pnpm test:architecture` | 架构、upstream admission、pre-push、source size 等 Node 测试 |
-| 工程执行工具 | `pnpm test:engineering-tools` | affected 选择器、worktree、remote targets 等 |
-| SQLite schema | `pnpm db:schema:check` | Node 工程测试 + CLI schema 检查；更新走显式 `db:schema:update` |
-| CLI | `pnpm --dir apps/zcode-cli test` | Turbo 调度各包 Vitest；目标包优先按自身 scripts 精确选择 |
-| CLI 类型/Lint | `pnpm --dir apps/zcode-cli typecheck`、`... lint` | CLI 公共配置或无法可靠确定影响范围时使用完整套件 |
-| session-control | `pnpm --filter @zcode/session-control test` | 独立 Vitest；可控端口、deadline 与 feed，无真实进程/网络 |
-| CUA | 根 Vitest 的 `packages/zcode-cua/vitest.config.ts` 项目 | 开源导出为 fail-closed 占位；当前包 manifest 只有 build 脚本 |
-| Desktop E2E | `pnpm test:e2e`、`test:e2e:all:coverage`、定向 WDIO | 真实 Electron/浏览器；正式与 pending 由覆盖矩阵和 artifact 区分 |
-| 浏览器/插件验收 | 对应包 scripts 与 `UI_PLUGIN.md` | 页面 SDK、沙箱、真实插件和桌面宿主的证据层级不同 |
-| 原生与发行 | `test:native-search:e2e`、`test:sea-runtime-tools:e2e` 等 | 需要目标二进制、平台和运行资源 |
+| 范围            | 当前入口                                                  | 边界                                                               |
+| --------------- | --------------------------------------------------------- | ------------------------------------------------------------------ |
+| 工程 Vitest     | `pnpm test:engineering <文件>`                            | 只运行 `scripts/engineering-test-files.json` 显式登记的工程测试    |
+| 工程增量        | `pnpm test:engineering:affected --scope push`             | 使用真实 Git/push 基线与 Vitest 依赖图；零选择或全量跳过不写成通过 |
+| 架构与推送工具  | `pnpm test:architecture`                                  | 架构、upstream admission、pre-push、source size 等 Node 测试       |
+| 工程执行工具    | `pnpm test:engineering-tools`                             | affected 选择器、worktree、remote targets 等                       |
+| SQLite schema   | `pnpm db:schema:check`                                    | Node 工程测试 + CLI schema 检查；更新走显式 `db:schema:update`     |
+| CLI             | `pnpm --dir apps/zcode-cli test`                          | Turbo 调度各包 Vitest；目标包优先按自身 scripts 精确选择           |
+| CLI 类型/Lint   | `pnpm --dir apps/zcode-cli typecheck`、`... lint`         | CLI 公共配置或无法可靠确定影响范围时使用完整套件                   |
+| session-control | `pnpm --filter @zcode/session-control test`               | 独立 Vitest；可控端口、deadline 与 feed，无真实进程/网络           |
+| CUA             | `pnpm exec vitest run --project cua-placeholder`          | 开源导出为 fail-closed 占位；当前包 manifest 只有 build 脚本       |
+| Desktop E2E     | `pnpm test:e2e`、`test:e2e:all:coverage`、定向 WDIO       | 真实 Electron/浏览器；正式与 pending 由覆盖矩阵和 artifact 区分    |
+| 浏览器/插件验收 | 对应包 scripts 与 `UI_PLUGIN.md`                          | 页面 SDK、沙箱、真实插件和桌面宿主的证据层级不同                   |
+| 原生与发行      | `test:native-search:e2e`、`test:sea-runtime-tools:e2e` 等 | 需要目标二进制、平台和运行资源                                     |
 
 [App 单测退役规格](../docs/testing/unit-test-quality.md)明确：不新增或恢复 App 业务 test/spec；保留 CLI、CUA、E2E、浏览器验收和工程测试。历史覆盖矩阵记录运行证据，不能用历史数字代替本次结果。
 
@@ -107,14 +107,14 @@ pnpm fmt:check
 
 ## 6. 构建、发行与许可
 
-| 目标 | 入口 | 关键产物/约束 |
-| --- | --- | --- |
-| 全 workspace | `pnpm build` | 递归执行包构建；包含各包资源准备 |
-| Desktop | `pnpm bundle:desktop -- --os <mac|win|linux> --arch <x64|arm64>` | Electron builder、运行依赖闭包、原生资源、sourcemap 清理和产物校验 |
-| 统一命令行包 | `pnpm build:zcode --base-url <url>` | TUI/Web/Server/Agent + install.sh + latest.json + tar.gz + SHA-256 |
-| SEA | `pnpm build:sea` | esbuild bundle + Node SEA blob + postject；插件、原生工具和许可资产 |
-| 第三方声明 | `node scripts/licenses.mjs notices && node scripts/licenses.mjs check` | 从冻结依赖图和材料清单生成并检查 |
-| 严格许可检查 | `node scripts/licenses.mjs check --strict` | 当前仍有 reviewRequired；未接入所有发布路径，不能用基础检查冒充材料闭环 |
+| 目标         | 入口                                                                   | 关键产物/约束                                                           |
+| ------------ | ---------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------ | ------- | ------------------------------------------------------------------ |
+| 全 workspace | `pnpm build`                                                           | 递归执行包构建；包含各包资源准备                                        |
+| Desktop      | `pnpm bundle:desktop -- --os <mac                                      | win                                                                     | linux> --arch <x64 | arm64>` | Electron builder、运行依赖闭包、原生资源、sourcemap 清理和产物校验 |
+| 统一命令行包 | `pnpm build:zcode --base-url <url>`                                    | TUI/Web/Server/Agent + install.sh + latest.json + tar.gz + SHA-256      |
+| SEA          | `pnpm build:sea`                                                       | esbuild bundle + Node SEA blob + postject；插件、原生工具和许可资产     |
+| 第三方声明   | `node scripts/licenses.mjs notices && node scripts/licenses.mjs check` | 从冻结依赖图和材料清单生成并检查                                        |
+| 严格许可检查 | `node scripts/licenses.mjs check --strict`                             | 当前仍有 reviewRequired；未接入所有发布路径，不能用基础检查冒充材料闭环 |
 
 生产 Desktop 需要清理旧 out、压缩 main/host/preload、关闭 sourcemap，并在 afterPack 再次清理 map 和 sourceMappingURL。[Desktop 打包](../docs/electron/desktop-bundle.md)
 
@@ -138,14 +138,14 @@ pnpm fmt:check
 - `pnpm install --frozen-lockfile` 完成，耗时约 4 分 53 秒。当前命令宿主为 Node 24.22.1，CLI manifest 对精确 24.14.0 给出 engine warning。
 - 可选原生依赖 `cpu-features` 与 `ssh2` 的 crypto binding 因本机 Visual Studio 检测失败未构建；pnpm 将 ssh2 binding 作为可选组件继续，根 prepare 与 CUA build 成功。
 
-最终检查在全部文档写完后执行并回填：
+全部文档写完后的实际结果：
 
-| 检查 | 结果 |
-| --- | --- |
-| Markdown 相对链接与源码锚点 | 待执行 |
-| Mermaid 语法解析 | 待执行 |
-| `git diff --check` | 待执行 |
-| `pnpm typecheck` | 待执行 |
-| `pnpm lint` | 待执行 |
-| `pnpm fmt:check` | 待执行 |
-| 工作区与临时产物检查 | 待执行 |
+| 检查                        | 结果                                                                                    |
+| --------------------------- | --------------------------------------------------------------------------------------- |
+| Markdown 相对链接与源码锚点 | 通过；全部 `note/**/*.md` 的本地目标均存在，0 个失效链接                                |
+| Mermaid 语法解析            | 通过；28 个代码块由仓库锁定的 Mermaid 版本解析，0 个失败                                |
+| `git diff --check`          | 通过；无空白错误                                                                        |
+| `pnpm typecheck`            | 通过；CLI workspace 另报告当前 Node 24.22.1 与精确 24.14.0 要求不一致的 engine warning  |
+| `pnpm lint`                 | 通过；0 errors、525 warnings，另有 session-control 与文档启动器检查通过                 |
+| `pnpm fmt:check`            | 失败；上游既有 9,910 个文件存在格式差异。`pnpm exec oxfmt --check note` 单独通过        |
+| 工作区与临时产物检查        | 通过；`note` 外无本次自行修改的产品代码，未创建临时验证脚本，CodeGraph 缓存位于忽略目录 |

@@ -2,16 +2,16 @@
 
 ## 1. 目录与职责
 
-| 目录 | 职责 |
-| --- | --- |
-| [src/main](../../packages/desktop/src/main/index.ts) | 窗口、原生操作、进程监督、更新、远控、浏览器、资源管理 |
-| [src/host](../../packages/desktop/src/host/index.ts) | 每窗口 Window Host、服务装配、连接注册表、attachment、任务派发 |
-| [src/renderer](../../packages/desktop/src/renderer/src/main.tsx) | React 入口、service port admission、Desktop platform、错误边界 |
-| [src/preload](../../packages/desktop/src/preload/index.ts) | contextBridge、受控 IPC、MessagePort 转发 |
-| [src/scheduler](../../packages/desktop/src/scheduler/index.ts) | cron/off-peak 认领与调度状态 |
-| [src/extension-host](../../packages/desktop/src/extension-host/index.ts) | App 级扩展进程入口与扩展运行时 |
-| [src/preinstalled-tools](../../packages/desktop/src/preinstalled-tools/index.ts) | 文档工具下载、安装、入口与状态 |
-| [src/app-control-navigation](../../packages/desktop/src/app-control-navigation/index.ts) | App 会话导航的 Host/Main/Renderer 适配 |
+| 目录                                                                                     | 职责                                                           |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| [src/main](../../packages/desktop/src/main/index.ts)                                     | 窗口、原生操作、进程监督、更新、远控、浏览器、资源管理         |
+| [src/host](../../packages/desktop/src/host/index.ts)                                     | 每窗口 Window Host、服务装配、连接注册表、attachment、任务派发 |
+| [src/renderer](../../packages/desktop/src/renderer/src/main.tsx)                         | React 入口、service port admission、Desktop platform、错误边界 |
+| [src/preload](../../packages/desktop/src/preload/index.ts)                               | contextBridge、受控 IPC、MessagePort 转发                      |
+| [src/scheduler](../../packages/desktop/src/scheduler/index.ts)                           | cron/off-peak 认领与调度状态                                   |
+| [src/extension-host](../../packages/desktop/src/extension-host/index.ts)                 | App 级扩展进程入口与扩展运行时                                 |
+| [src/preinstalled-tools](../../packages/desktop/src/preinstalled-tools/index.ts)         | 文档工具下载、安装、入口与状态                                 |
+| [src/app-control-navigation](../../packages/desktop/src/app-control-navigation/index.ts) | App 会话导航的 Host/Main/Renderer 适配                         |
 
 构建包含 main、host、preload、scheduler、extension-host、preinstalled-tools 和 Renderer bundle，具体入口以[tsup.config.ts](../../packages/desktop/tsup.config.ts)和[package.json](../../packages/desktop/package.json)为准。
 

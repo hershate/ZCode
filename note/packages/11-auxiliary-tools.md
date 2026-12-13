@@ -81,17 +81,16 @@ Desktop 的 E2E pretest 会先构建其 Node 部分，确保报告读取的是�
 
 ## 8. 顶层支撑目录
 
-| 目录 | 作用 |
-| --- | --- |
-| [scripts](../../scripts/) | bootstrap、构建、桌面/SEA/发行、远程资源、架构、依赖、许可、E2E 和工程检查 |
-| [config](../../config/) | 默认客户端配置与 Built-in Provider release 输入 |
-| [patches](../../patches/) | pnpm 对 AI SDK、Electron/WDIO、UI、渲染等依赖的固定补丁 |
-| [third-party](../../third-party/) | 第三方清单、许可原文、原生工具来源、复制组件与材料维护规则 |
-| [public](../../public/) | 应用图标与公开静态资源 |
-| [harness/remote](../../harness/remote/) | SSH 远程工作区手动联调容器材料 |
-| [.agents/skills](../../.agents/skills/) | 面向仓库开发任务的技能与检查流程，不等同于运行时安装插件 |
+| 目录                                                                        | 作用                                                                                |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [scripts](../../scripts/)                                                   | bootstrap、构建、桌面/SEA/发行、远程资源、架构、依赖、许可、E2E 和工程检查          |
+| [config](../../config/)                                                     | 默认客户端配置与 Built-in Provider release 输入                                     |
+| [patches](../../patches/)                                                   | pnpm 对 AI SDK、Electron/WDIO、UI、渲染等依赖的固定补丁                             |
+| [third-party](../../third-party/)                                           | 第三方清单、许可原文、原生工具来源、复制组件与材料维护规则                          |
+| [public](../../public/)                                                     | 应用图标与公开静态资源                                                              |
+| [.agents/skills](../../.agents/skills/)                                     | 面向仓库开发任务的技能与检查流程，不等同于运行时安装插件                            |
 | [docs](../../docs/) 与 [CLI v2 specs](../../apps/zcode-cli/docs/design/v2/) | 当前产品/运行/测试规格；历史 plan、working-memory 和 pending 状态需按日期与源码复核 |
-| [note](../../note/) | 本项目的结构化代码与架构理解文档 |
+| [note](../../note/)                                                         | 本项目的结构化代码与架构理解文档                                                    |
 
 ## 9. 工程阅读建议
 

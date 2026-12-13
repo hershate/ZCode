@@ -4,18 +4,18 @@
 
 ## 1. 数据目录与权威
 
-| 数据 | 默认位置或 owner | 说明 |
-| --- | --- | --- |
-| App 配置根 | `~/.zcode/v2/` | `getAppConfigDir()`；设置、凭据、tasks-index、Source/扩展等 Host 数据 |
-| 设置 | `~/.zcode/v2/setting.json` | 读写队列、代际与原子替换；损坏隔离后恢复默认 |
-| 凭据 | `~/.zcode/v2/credentials.json` 或显式分配文件 | 文件锁覆盖 read-modify-write；支持系统安全存储适配，损坏不静默覆盖 |
-| Host 任务索引 | `~/.zcode/v2/tasks-index.sqlite` | 任务/项目组织态、automation/off-peak、Source alias 与 migration ledger |
-| CLI 会话库 | 默认 `~/.zcode/cli/db/db.sqlite` | session/message/part、event、input、usage、workflow 等；可由配置覆盖 |
-| 官方插件 | `~/.zcode/cli/plugins/` | installed records、marketplaces、versioned cache、持久 data |
-| 扩展授权与审计 | `~/.zcode/v2/extensions/` | grants.json 与 audit；Window Host extensions-service 所有 |
-| Gen UI 输出 | 会话专用输出目录 | Agent 生成 HTML 与 widget state；不写项目 workspace |
-| 预装工具 | `~/.zcode/preinstalled-tools/<发布身份>/` | bin、tools/<toolId>/versions、installation.json、staging |
-| 日志与诊断 | `~/.zcode/cli/log`、`~/.zcode/cli/rollout`、feedback/export 目录 | 高频 debug 受运行形态限制；敏感字段脱敏 |
+| 数据           | 默认位置或 owner                                                 | 说明                                                                   |
+| -------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| App 配置根     | `~/.zcode/v2/`                                                   | `getAppConfigDir()`；设置、凭据、tasks-index、Source/扩展等 Host 数据  |
+| 设置           | `~/.zcode/v2/setting.json`                                       | 读写队列、代际与原子替换；损坏隔离后恢复默认                           |
+| 凭据           | `~/.zcode/v2/credentials.json` 或显式分配文件                    | 文件锁覆盖 read-modify-write；支持系统安全存储适配，损坏不静默覆盖     |
+| Host 任务索引  | `~/.zcode/v2/tasks-index.sqlite`                                 | 任务/项目组织态、automation/off-peak、Source alias 与 migration ledger |
+| CLI 会话库     | 默认 `~/.zcode/cli/db/db.sqlite`                                 | session/message/part、event、input、usage、workflow 等；可由配置覆盖   |
+| 官方插件       | `~/.zcode/cli/plugins/`                                          | installed records、marketplaces、versioned cache、持久 data            |
+| 扩展授权与审计 | `~/.zcode/v2/extensions/`                                        | grants.json 与 audit；Window Host extensions-service 所有              |
+| Gen UI 输出    | 会话专用输出目录                                                 | Agent 生成 HTML 与 widget state；不写项目 workspace                    |
+| 预装工具       | `~/.zcode/preinstalled-tools/<发布身份>/`                        | bin、tools/<toolId>/versions、installation.json、staging               |
+| 日志与诊断     | `~/.zcode/cli/log`、`~/.zcode/cli/rollout`、feedback/export 目录 | 高频 debug 受运行形态限制；敏感字段脱敏                                |
 
 路径解析集中在[services/paths.ts](../packages/services/src/paths.ts)、[CLI 会话存储路径](../apps/zcode-cli/packages/adapters/src/storage/session-store/paths.ts)和[预装工具规格](../docs/preinstalled-tools/README.md)。`ZCODE_DATA_BASE_DIR` 改变 App 数据根，不一定改变 CLI 对用户 HOME 指令文件的解析，二者不能混用。
 
@@ -99,16 +99,16 @@ Provider 由 Built-in、Account、Personal 和 Model rules 合成，最终只把
 
 ### V4 与 Relay 限额
 
-| 边界 | 当前限制 |
-| --- | --- |
-| V4 physical frame | 1 MiB，包含 envelope |
-| V4 logical assembly | 16 MiB / 1,024 片；32 并发、32 MiB staging、30 秒 |
-| Subscriber buffer | 500 ops / 1 MiB，超限 snapshot |
-| Relay raw logical message | 16 MiB / 64 片 |
-| Relay outer JSON | 每片不超过 1 MiB；解析前检查未压缩 UTF-8 |
-| Relay replay | 每 bridge/direction 32 MiB / 45 秒 |
-| commands/query | 每批最多 64 个 key |
-| pending-command registry | 24 小时；普通输入可保存重发材料，敏感 interaction 只存 digest |
+| 边界                      | 当前限制                                                      |
+| ------------------------- | ------------------------------------------------------------- |
+| V4 physical frame         | 1 MiB，包含 envelope                                          |
+| V4 logical assembly       | 16 MiB / 1,024 片；32 并发、32 MiB staging、30 秒             |
+| Subscriber buffer         | 500 ops / 1 MiB，超限 snapshot                                |
+| Relay raw logical message | 16 MiB / 64 片                                                |
+| Relay outer JSON          | 每片不超过 1 MiB；解析前检查未压缩 UTF-8                      |
+| Relay replay              | 每 bridge/direction 32 MiB / 45 秒                            |
+| commands/query            | 每批最多 64 个 key                                            |
+| pending-command registry  | 24 小时；普通输入可保存重发材料，敏感 interaction 只存 digest |
 
 V4 限额见[core.ts](../packages/shared/src/zcode-protocol-v4/core.ts)，Relay 限额与 ACK 语义见[远控架构](../docs/web-remote-control/web-remote-control-architecture.md)。
 
@@ -125,12 +125,12 @@ V4 限额见[core.ts](../packages/shared/src/zcode-protocol-v4/core.ts)，Relay 
 
 ### MCP Apps / Gen UI / Extension
 
-| 形态 | 执行位置与能力 | 主要边界 |
-| --- | --- | --- |
-| MCP Apps UI Plugin | 插件 MCP 服务 + 沙箱页面 | Desktop 本地工作区；页面经受审 API 调服务，业务数据归插件 |
-| Gen UI | Agent 生成 HTML，宿主沙箱展示 | 仅 widget state、追问和 Tweak；无 Node、任意文件或通用 MCP 调用 |
-| Extension Host | App 级唯一扩展进程 | 只经 Window Host 能力网关；不直连 Renderer/CLI，不支持远程 workspace |
-| design-runtime | 内置浏览器 guest 注入 + Host 源文件适配 | 页面事件全部限额校验；源文件只在路径/元素匹配与 expected-content 通过后改写 |
+| 形态               | 执行位置与能力                          | 主要边界                                                                    |
+| ------------------ | --------------------------------------- | --------------------------------------------------------------------------- |
+| MCP Apps UI Plugin | 插件 MCP 服务 + 沙箱页面                | Desktop 本地工作区；页面经受审 API 调服务，业务数据归插件                   |
+| Gen UI             | Agent 生成 HTML，宿主沙箱展示           | 仅 widget state、追问和 Tweak；无 Node、任意文件或通用 MCP 调用             |
+| Extension Host     | App 级唯一扩展进程                      | 只经 Window Host 能力网关；不直连 Renderer/CLI，不支持远程 workspace        |
+| design-runtime     | 内置浏览器 guest 注入 + Host 源文件适配 | 页面事件全部限额校验；源文件只在路径/元素匹配与 expected-content 通过后改写 |
 
 Extension 能力经过清单声明、用户授权、输入 schema、审计四道边界。Renderer 与 Window Host 只保存最近贡献快照，不获得扩展进程任意执行能力。[扩展规格](../docs/plugins/extension-host.md)、[design-runtime 契约](../packages/design-runtime/src/CONTRACT.md)。
 
