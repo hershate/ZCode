@@ -9,6 +9,7 @@ import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { withE2EDesktopBuildLock } from "./ensure-e2e-desktop-build.mjs";
 import { spawnCancellableStep } from "./e2e-step-process.mjs";
+import { resolveWindowsCMakeGenerator } from "../../../scripts/windows-cmake-generator.mjs";
 
 const exec = promisify(execFile);
 const desktopRoot = resolve(import.meta.dirname, "..");
@@ -141,7 +142,7 @@ async function build(outputDir, targetArch, source, deadline) {
         "-B",
         buildDir,
         "-G",
-        "Visual Studio 17 2022",
+        resolveWindowsCMakeGenerator(),
         "-A",
         targetArch === "arm64" ? "ARM64" : "x64",
         `-DZCODE_SHIM_OUTPUT_DIR=${builtDir.replaceAll("\\", "/")}`,

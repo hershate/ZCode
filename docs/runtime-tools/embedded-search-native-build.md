@@ -209,7 +209,7 @@ TODO：全部平台的 native build 与 E2E 接入完成后，将上述锁定源
   `libstdc++.so`、`libgcc_s.so`、`libc++.so` 或 `libc++abi.so`，避免构建参数回归后仍通过
   verifier，并把 GLIBCXX/CXXABI 兼容性风险带入发行包。
 - x64 `ugrep` 使用 baseline CPU 配置，禁用 AVX2/AVX512；arm64 使用目标编译器的 NEON 路径。
-- macOS 构建依赖 Xcode Command Line Tools、系统 `make`、`curl` 和 `tar`，不要求 Cargo/Rust 或 Homebrew library。Linux 构建依赖 binutils、`make`、`curl`、`file` 和 `tar`，同样不要求 Cargo/Rust；`CC` / `CXX` 可显式覆盖，但脚本必须分别执行实际 compiler 的版本探测，两个 major 都必须是 12。Windows producer 只构建 `ugrep.exe`，依赖 VS 2022 Build Tools、CMake、`curl` 和 `tar`；arm64 target 还要求对应的 MSVC ARM64 toolset。
+- macOS 构建依赖 Xcode Command Line Tools、系统 `make`、`curl` 和 `tar`，不要求 Cargo/Rust 或 Homebrew library。Linux 构建依赖 binutils、`make`、`curl`、`file` 和 `tar`，同样不要求 Cargo/Rust；`CC` / `CXX` 可显式覆盖，但脚本必须分别执行实际 compiler 的版本探测，两个 major 都必须是 12。Windows producer 只构建 `ugrep.exe`，默认依赖 VS 2022 Build Tools、CMake、`curl` 和 `tar`；已安装较新 Visual Studio 时可通过 [`ZCODE_WINDOWS_CMAKE_GENERATOR` 选择生成器](windows-cmake-generator.md)。arm64 target 还要求对应的 MSVC ARM64 toolset。
 - 默认输出位置沿用 desktop runtime asset 结构：
   - `packages/desktop/bundled-tools/darwin-<arch>/{bfs,ugrep,ripgrep}` 由 native search 预编译下载链路准备。
   - `packages/desktop/bundled-tools/linux-<arch>/{bfs,ugrep,ripgrep}` 由 native search 预编译下载链路准备。
