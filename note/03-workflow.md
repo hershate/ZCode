@@ -1,154 +1,151 @@
 # 03 · 开发与构建工作流
 
-> 仓库级工具链与交付管线（业务包内部见 packages/ 系列）。CI 配置未随开源发布，行为契约嵌在脚本注释与环境变量中。
+> 命令以当前根 [package.json](../package.json)、CLI [package.json](../apps/zcode-cli/package.json)和各包 manifest 为准。Node/pnpm 版本以 [mise.toml](../mise.toml) 为准：Node 24.14.0、pnpm 10.33.2。
 
-## 1. 环境与工具链入口
+## 1. 初始化与依赖
 
-| 项 | 值 | 证据 |
+```mermaid
+flowchart TD
+    A["克隆仓库"] --> B["pnpm bootstrap"]
+    B --> C["git submodule 幂等兼容命令<br/>当前 apps/zcode-cli 为普通目录"]
+    C --> D["清理需要重建的 hoisted patched dependencies"]
+    D --> E["pnpm install"]
+    E --> F["prepare:desktop-runtime"]
+    F --> G{"--with-remote?"}
+    G -- 默认否 --> H["build:bootstrap"]
+    G -- 是 --> I["串行构建指定包<br/>跳过 Desktop bundle"]
+    I --> J["@zcode/server-cli stage:remote-assets"]
+```
+
+- `pnpm install --frozen-lockfile` 用于按锁文件同步依赖；上游更新后必须先同步，再执行类型与测试命令。
+- `pnpm bootstrap` 默认跳过远程 Source Server archive；需要 R3/远程资源时使用 `pnpm bootstrap:with-remote`。
+- `prepare:remote-assets` 的当前入口是 `@zcode/server-cli stage:remote-assets`，不再沿用旧的散文件部署模型。
+- `prepare` 会执行 Husky 和 `@zcode/zcode-cua build`；Desktop 的 `postinstall` 按平台选择 node-pty rebuild 或已有 prebuild。
+
+实现：[bootstrap.mjs](../scripts/bootstrap.mjs)、[远程资源命令](../packages/zcode-server-cli/package.json)。
+
+## 2. 日常开发入口
+
+| 目标 | 命令 | 说明 |
 | --- | --- | --- |
-| Node | 24.14.0（mise 锁定；`.nvmrc`=24；engines ≥24） | `mise.toml:1-3`、`package.json:78-80` |
-| pnpm | 10.33.2，node-linker=hoisted | `package.json:81`、`.npmrc:1` |
-| mise tasks | install / bootstrap / dev（`ZCODE_DATA_BASE_DIR=~/.zcode-dev-home` 跑 test 环境）/ dev-desktop-prod / dev-web / typecheck / lint | `mise.toml:9-37` |
-| Node PATH 防抢跑 | `mise-run.mjs:14-20` 用 `withPinnedNodePath` 把启动器 Node 前置 | `scripts/mise-toolchain-env.mjs:11-26` |
-| Electron 镜像 | `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` | `mise.toml:7` |
-| 开工检查 | `node scripts/check-workspace-freshness.mjs`：落后 upstream 即失败；非特性分支落后 main>50 失败 | `check-workspace-freshness.mjs:9-78` |
+| Desktop 生产配置 | `pnpm dev:desktop` | 准备本地资源、构建 Agent，再启动 Electron 与源码监听 |
+| Desktop 测试配置 | `pnpm dev:desktop:test` | 使用 test 产品环境 |
+| Agent 字节码试验 | `pnpm dev:desktop:bytecode` | 与 Electron Node/V8 绑定的 A/B 入口；不改变 stdio 协议 |
+| Web + Server | `pnpm dev:web` | 默认 Vite 5173、Server 3030；`/ws` 和 `/api` 代理 |
+| 手机远控 + Desktop | `pnpm dev:web-remote-control` | 先构建 Desktop Agent，再并行 Web 与 Desktop |
+| 分享页 | `pnpm dev:web-share:test` / `pnpm dev:web-share:mock` | 独立分享入口的 test/mock 环境 |
+| 开发文档站 | `pnpm dev:docs` | 协议、结构、stdio、能力和功能边界可视化 |
+| E2E 报告 | `pnpm dev:e2e-report` | 报告查看器默认 4173 |
+| CLI 源码 | `pnpm --filter @zcode/cli dev` | 直接执行 Agent CLI；无参数进入 TUI |
+| 发行包 Web | `zcode --web` | 由发行 runner 启动 Server 并注入 Agent 路径与 token 策略 |
+| 官方 MCP 开发 | `pnpm dev:official-mcp` | 独立官方 MCP server 开发入口 |
 
-## 2. `pnpm bootstrap` 完整流程
+Desktop 构建与字节码边界见[desktop-bundle.md](../docs/electron/desktop-bundle.md)，CLI 参数见[使用指南](../apps/zcode-cli/docs/usage/README.md)，远控静态发布见[remote-v4-static-deployment.md](../docs/web-remote-control/remote-v4-static-deployment.md)。
 
-```mermaid
-flowchart TD
-    A["clone"] --> B["mise exec → pnpm install<br/>bootstrap.mjs:163"]
-    B --> C["prepare:desktop-runtime<br/>scripts/prepare-runtime-assets.mjs"]
-    C --> D{"ZCODE_SKIP_REMOTE_ASSETS?<br/>默认 1=跳过远端资源"}
-    D -- 跳过 --> E["prepare:agent-bundle<br/>cli/dist/zcode.cjs → bundled-agents/&lt;plat&gt;/glm"]
-    D -- with-remote --> F["prepare:remote-assets<br/>prepare-prebuilds.mjs 产出 mock-cdn"]
-    E --> G["prepare:native-search<br/>归档 sha256 预检→解压→校验 ELF/Mach-O"]
-    G --> H["build:bootstrap"]
-    F --> H
-    H --> I["pnpm -r --filter ./packages/* build<br/>(rpc→shared→…→ui→web→server 拓扑序)"]
-    I --> J["desktop build:no-runtime-assets<br/>build-meta + 清 out → 并行 tsup ×4 ‖ vite build"]
-```
+## 3. 测试体系
 
-要点：
+### 按归属选择入口
 
-- `git submodule update --init --recursive apps/zcode-cli`（`bootstrap.mjs:161`）是内部仓 submodule 时代的幂等遗留——开源检出中 zcode-cli 已是普通目录。
-- `bootstrap:with-remote` 变体为低内存环境改为串行构建并跳过桌面 bundle（`bootstrap.mjs:151-159`）。
-
-## 3. dev 工作流
-
-### 3.1 `pnpm dev:desktop`（= dev:desktop:prod）
-
-```mermaid
-flowchart TD
-    A["dev-desktop-env.mjs 注入 ZCODE_ENV"] --> B["desktop pre-dev<br/>ensure-local-runtime-assets + rm out"]
-    B --> C["build-desktop-agent-cli.mjs<br/>NODE_OPTIONS=--max-old-space-size=8192"]
-    C --> D["按有序清单串行构建 10 个 CLI 子包<br/>shared-types→contracts→dwf→…→bootstrap"]
-    D --> E["校验 2 个 MCP runtime 产物存在<br/>node-repl-host/dist/mcp/server.js 等"]
-    E --> F["cli build:desktop-agent(turbo 可选)"]
-    F --> G["stageAgentBundle 暂存 bundled-agents"]
-    G --> H["dev:runtime = concurrently 三进程:<br/>tsup --watch(含跨包源 watch) ‖ vite(5174) ‖ dev.mjs"]
-    H --> I["dev.mjs: 轮询 3 个 build-ready marker<br/>+ 探测 Vite 端口后启动 Electron"]
-    I --> J["SIGINT→SIGTERM→1.5s 强杀→5s 硬退"]
-```
-
-`--agent-bytecode` 变体走 `build-desktop-agent-bytecode.mjs`：`vm.Script.createCachedData()` 仅编译不执行，发布不可变 `zcode.bytecode-<sha>.jsc` + 等长空格源码 loader（指纹校验）。
-
-### 3.2 `pnpm dev:web`
-
-`concurrently` 两进程：`@zcode/server dev`（tsup watch + `node dist/entry-http.js`，默认 3030）与 `@zcode/web dev`（Vite 5173；`/ws` 与 `/api` 代理到本地后端，OAuth token 交换单独代理到产品服务）。
-
-### 3.3 其他
-
-`dev:desktop:remote-prod`（复现生产 CDN 远程资源链路）、`pnpm --filter @zcode/cli dev`（tsx 源码直跑）、`.vscode/{tasks,launch}.json`（attach 9231 main / 9229 renderer）。
-
-## 4. 架构治理（architecture:check 深读）
-
-策略：`architecture-policy.yaml` 14 模块、仅 `storage` managed、`global` 默认 maxFileLines=400 / maxContractLines=300 / maxPublicMethods=12 / forbidCycles / forbidDeepImports / managedOnly。
-
-检查算法（`scripts/architecture/index.mjs:81-308`，导入提取用 TS AST）：
-
-| 规则 | 算法 | 位置 |
+| 范围 | 当前入口 | 边界 |
 | --- | --- | --- |
-| maxFileLines / maxContractLines | 行数；contract 以 basename `contract.` 判定 | `index.mjs:130-156` |
-| maxPublicMethods | 仅 contract.ts：AST 数 MethodSignature/MethodDeclaration/CallSignature | `policy.mjs:105-123` |
-| domain-io | domain 层禁 `node:` 及 fs/path/http 等 specifier + 源码正则 `fetch(/setTimeout(` | `index.mjs:187-201,268-278` |
-| layer-direction | 同模块内 layerOrder 索引，importer<target 违规（domain→app→adapters 单向） | `index.mjs:207-224` |
-| module-dependency | 跨模块导入必须在本模块 `requires` 中 | `index.mjs:237-251` |
-| deep-import | 目标模块有 publicEntrypoints 时必须是入口路径 | `index.mjs:252-266` |
-| forbidCycles | 文件级边表 DFS 三色标记，栈内回边即环 | `index.mjs:36-71,281` |
-| disable-count | 源码含 lint-disable 注释计数 | `index.mjs:157-170` |
+| 工程 Vitest | `pnpm test:engineering <文件>` | 只运行 `scripts/engineering-test-files.json` 显式登记的工程测试 |
+| 工程增量 | `pnpm test:engineering:affected --scope push` | 使用真实 Git/push 基线与 Vitest 依赖图；零选择或全量跳过不写成通过 |
+| 架构与推送工具 | `pnpm test:architecture` | 架构、upstream admission、pre-push、source size 等 Node 测试 |
+| 工程执行工具 | `pnpm test:engineering-tools` | affected 选择器、worktree、remote targets 等 |
+| SQLite schema | `pnpm db:schema:check` | Node 工程测试 + CLI schema 检查；更新走显式 `db:schema:update` |
+| CLI | `pnpm --dir apps/zcode-cli test` | Turbo 调度各包 Vitest；目标包优先按自身 scripts 精确选择 |
+| CLI 类型/Lint | `pnpm --dir apps/zcode-cli typecheck`、`... lint` | CLI 公共配置或无法可靠确定影响范围时使用完整套件 |
+| session-control | `pnpm --filter @zcode/session-control test` | 独立 Vitest；可控端口、deadline 与 feed，无真实进程/网络 |
+| CUA | 根 Vitest 的 `packages/zcode-cua/vitest.config.ts` 项目 | 开源导出为 fail-closed 占位；当前包 manifest 只有 build 脚本 |
+| Desktop E2E | `pnpm test:e2e`、`test:e2e:all:coverage`、定向 WDIO | 真实 Electron/浏览器；正式与 pending 由覆盖矩阵和 artifact 区分 |
+| 浏览器/插件验收 | 对应包 scripts 与 `UI_PLUGIN.md` | 页面 SDK、沙箱、真实插件和桌面宿主的证据层级不同 |
+| 原生与发行 | `test:native-search:e2e`、`test:sea-runtime-tools:e2e` 等 | 需要目标二进制、平台和运行资源 |
+
+[App 单测退役规格](../docs/testing/unit-test-quality.md)明确：不新增或恢复 App 业务 test/spec；保留 CLI、CUA、E2E、浏览器验收和工程测试。历史覆盖矩阵记录运行证据，不能用历史数字代替本次结果。
+
+### E2E 生命周期
+
+- `manual-review/pending` 是候选状态，不是默认全量通过证明。
+- 正式化需要独立夹具与默认回放的实际产物；失败、环境阻塞、零收集、平台 skip 均不计通过。
+- 当前覆盖矩阵和 case catalog 是状态入口：[conversation-session coverage](../docs/testing/conversation-session-e2e-coverage-matrix.md)、[E2E 开发规则](../.agents/skills/e2e-case-lifecycle/SKILL.md)。
+- 生产 UI 与手机 replayable、Desktop continuous 需要各自验证；真实 SSH、实体手机、生产 Relay 和模型上游不能用普通 fixture 结果替代。
+
+## 4. Pre-push 与静态检查
 
 ```mermaid
-flowchart TD
-    A["pnpm architecture:check [-- --changed]"] --> B["loadPolicy(YAML 校验)<br/>discoverFiles(roots 遍历)"]
-    B --> C["逐文件: 行数/契约/公开方法/disable"]
-    C --> D["逐 import(TS AST): domain-io → 相对导入解析 → 边表"]
-    D --> E["layer-direction / ui-impl / module-dep / deep-import"]
-    E --> F["domain 源码正则 fetch、setTimeout 检查"]
-    F --> G["forbidCycles(DFS 三色)"]
-    G --> H{"--changed?"}
-    H -- 是 --> I["git diff HEAD + untracked<br/>→ 反向依赖 BFS 闭包扩集"]
-    H -- 否 --> J["全量 scope"]
-    I --> K["scope = global ∪ changed"]
-    J --> K
-    K --> L["对比 baseline 指纹<br/>sha256(rule\\0file\\0detail) 前 16hex"]
-    L --> M{"newViolations > 0?"}
-    M -- 是 --> N["exit 1(仅新违规阻塞)"]
-    M -- 否 --> O["通过(存量违规由 baseline 吸收)"]
+flowchart LR
+    A["check-push-worktree"] --> B["check:e2e-remote-targets"]
+    B --> C["oxlint + session-control boundary<br/>document python/libreoffice checks"]
+    C --> D["docs:stale-phrases:check"]
+    D --> E["db:schema:check"]
+    E --> F["test:architecture"]
+    F --> G["architecture:check --changed"]
+    G --> H["test:engineering:affected --scope push"]
 ```
 
-子命令：`report`（JSON/Markdown 汇总）、`baseline:update`（当前 scoped 违规写回 `.architecture-baseline.json`）、`context <module-id>`（输出模块 owner/requires/契约文件/依赖契约路径的「模块阅读包」，与 `.agents/skills/architecture-governance` 技能配套）。
+`pnpm verify:pre-push` 串联上述门禁；已暂存、未暂存和未跟踪修改都会阻止 push。架构与工程测试使用真实 ref/SHA 和 merge-base，不允许无效基线静默降级。[pre-push 说明](../docs/testing/pre-push-hook.md)。
 
-## 5. 质量工具链
+日常必须执行：
 
-| 工具 | 要点 |
+```bash
+pnpm typecheck
+pnpm lint
+pnpm fmt:check
+```
+
+根 `typecheck` 覆盖 shared、RPC、Provider、services、client、server、UI、Web、dev-docs、e2e-report、Desktop 多个 tsconfig、session-control、plugin-api 和 CUA。`lint` 除 Oxlint 外，还检查 session-control 边界及文档 Python/LibreOffice 规则。
+
+## 5. 架构治理工作流
+
+1. 修改代码前运行 `pnpm architecture:check --changed`，再按模块读取 `pnpm architecture:context <module-id>`。
+2. 先明确 spec、状态 owner、公开 contract、依赖方向、事件顺序、幂等和 Desktop/Mobile delivery 边界。
+3. 新源码必须属于 managed 模块；需要新模块时执行 `pnpm architecture:adopt <id> --root <dir>`。
+4. 补齐 `module.ts`、`contract.ts`、`contract.example.ts`、`CONTRACT.md`；不要生成已退役的 App `contract.test.ts`。
+5. 修改后重新运行架构检查。baseline 只能吸收已登记旧违规，不能用来接受新违规。
+
+当前默认源文件上限 800 行。CLI 对已确认存量超限文件采用精确告警登记，不为满足行数机械拆分职责。[治理技能](../.agents/skills/architecture-governance/SKILL.md)、[架构策略](../architecture-policy.yaml)。
+
+## 6. 构建、发行与许可
+
+| 目标 | 入口 | 关键产物/约束 |
+| --- | --- | --- |
+| 全 workspace | `pnpm build` | 递归执行包构建；包含各包资源准备 |
+| Desktop | `pnpm bundle:desktop -- --os <mac|win|linux> --arch <x64|arm64>` | Electron builder、运行依赖闭包、原生资源、sourcemap 清理和产物校验 |
+| 统一命令行包 | `pnpm build:zcode --base-url <url>` | TUI/Web/Server/Agent + install.sh + latest.json + tar.gz + SHA-256 |
+| SEA | `pnpm build:sea` | esbuild bundle + Node SEA blob + postject；插件、原生工具和许可资产 |
+| 第三方声明 | `node scripts/licenses.mjs notices && node scripts/licenses.mjs check` | 从冻结依赖图和材料清单生成并检查 |
+| 严格许可检查 | `node scripts/licenses.mjs check --strict` | 当前仍有 reviewRequired；未接入所有发布路径，不能用基础检查冒充材料闭环 |
+
+生产 Desktop 需要清理旧 out、压缩 main/host/preload、关闭 sourcemap，并在 afterPack 再次清理 map 和 sourceMappingURL。[Desktop 打包](../docs/electron/desktop-bundle.md)
+
+[third-party/README.md](../third-party/README.md) 是当前材料边界：基础新鲜度检查与严格材料完整性不同；最终安装包仍需实际核对，类型检查不构成许可义务证明。
+
+## 7. 配置与临时资源
+
+- `.env.example` 提供服务地址与构建变量示例；实际凭据不进入文档、日志或提交。
+- `ZCODE_DATA_BASE_DIR` 隔离 App 数据；`ZCODE_SERVER_WORKSPACE` 指定 Web workspace；`ZCODE_BUILTIN_PROVIDER_CONFIG_FILE` 覆盖内置 Provider 配置。
+- `ZCODE_ENV` 只表示 test/production 产品环境，不能代替 Node 开发/生产构建判据。
+- `ZCODE_PREINSTALLED_TOOLS_CDN_BASE_URL` 与远程资源 CDN 相互独立；非法显式配置不能静默回退到官方地址。
+- 验证产生的临时脚本、报告、E2E profile 和缓存按项目临时目录约定管理；复用缓存与一次性输出分开清理。
+
+## 8. 本次文档任务验证
+
+基线动作：
+
+- 已将 `upstream/main@82a618d4` 合并到当前文档分支，合并提交为 `9bd4116d`；`HEAD..upstream/main` 为 0。
+- `check-workspace-freshness.mjs --no-fetch` 通过。完整检查在 fetch fork `origin` 时遇到网络连接重置，upstream fetch 已成功，未把完整检查记为通过。
+- CodeGraph 初始化成功：9,591 个文件、199,551 个节点、626,724 条边；索引保存在 Git 忽略目录。
+- `pnpm install --frozen-lockfile` 完成，耗时约 4 分 53 秒。当前命令宿主为 Node 24.22.1，CLI manifest 对精确 24.14.0 给出 engine warning。
+- 可选原生依赖 `cpu-features` 与 `ssh2` 的 crypto binding 因本机 Visual Studio 检测失败未构建；pnpm 将 ssh2 binding 作为可选组件继续，根 prepare 与 CUA build 成功。
+
+最终检查在全部文档写完后执行并回填：
+
+| 检查 | 结果 |
 | --- | --- |
-| oxlint | 单规则 `max-lines: error 400`；测试/i18n 豁免；ignorePatterns 排除三方目录与 apps/zcode-cli（自带更新版） |
-| oxfmt | `.oxfmtrc.json` + `.prettierignore`（zcode-cli 整目录排除，防两版打架） |
-| knip | `tags:["-lintignore"]`，源码 `@lintignore` 注释可退出（如 `ui/src/v4/workspaceConnectionRegistry.ts:60`） |
-| typecheck | `tsc -b` 12 个项目引用；base 配置 composite + noUncheckedIndexedAccess + verbatimModuleSyntax |
-| pre-push | `verify:pre-push = pnpm lint && architecture:check --changed`；开源检出中根级 `.husky` 钩子未跟踪（仅 `apps/zcode-cli/.husky/pre-commit`），实际为文档化手动命令 |
-
-测试现状：仅 4 个 `node:test` 文件；E2E（WDIO）支撑面存在（`ZCODE_E2E_COVERAGE` 覆盖率构建、双开关 store bridge、test-ids 常量 400 行上限拆分）但配置未发布——与 AGENTS.md「不假定存在统一测试命令」一致。
-
-## 6. 打包与发布管线
-
-### 6.1 桌面打包（bundle:desktop）
-
-```mermaid
-flowchart TD
-    A["pnpm bundle:desktop -- --os mac --arch arm64"] --> B["prepare:runtime-assets<br/>agent bundle / native search"]
-    B --> C["pnpm build(全 workspace 拓扑)"]
-    C --> D["electron-builder(重试≤3, 30s 心跳)<br/>electron-builder.config.js(766 行)"]
-    D --> E["beforePack: 恢复目标平台 node-pty prebuild<br/>(win) 临时 patch NSIS"]
-    E --> F["afterExtract: stage Electron/Chromium 许可"]
-    F --> G["afterPack: asar 注入 hoisted 运行时闭包(13 模块)<br/>清 sourcemap 引用 + native 边界断言"]
-    G --> H["产物: dmg+zip / nsis / AppImage+deb+rpm+pacman<br/>身份分轴: ZCODE_ENV=test 一律 Preview, 文件名 _TEST"]
-    H --> I["verifyPackagedRuntimeDependencies<br/>asar list --is-pack + 模块闭包机械校验"]
-    I --> J["audit-bundle-size"]
-    J --> K["(mac) 独立公证 + doctor:macos-release<br/>codesign verify + spctl"]
-```
-
-### 6.2 发行包（build:zcode）与 SEA
-
-- `build:zcode`（`scripts/build-zcode.mjs`，需 `ZCODE_DIST_BASE_URL`）：staging `dist/zcode/<ver>/zcode/{bin/zcode.mjs, server/, web/, agent/zcode.cjs, node_modules 运行时闭包}` → tar.gz + sha256 + `latest.json` + `install.sh`（symlink current + `~/.local/bin/zcode`）。
-- `bin/zcode.mjs` 即 `scripts/zcode-distribution/runner.mjs`：`--web` 时 spawn server 注入 env（含 token 策略：非 loopback 默认生成 token）；否则 `argv[1]` 重指向 `agent/zcode.cjs` 直接 import（TUI 透传 TTY）。
-- SEA（`build:sea`）：esbuild 单文件 `zcode.cjs`（zod 去重插件）→ 6 平台 blob → postject 注入官方 Node 二进制（Windows 清 Authenticode、mac ad-hoc 签名）；资产五族（opentui 原生包/官方插件/bfs-rg-ugrep/playwright/provider config）。
-
-### 6.3 发布
-
-`pnpm release`（release-it：版本提交 + tag + changelog，npm/github 全关）、CLI release 仅 bump；license 门禁 `scripts/licenses.mjs check`（非 green 许可退出 1；THIRD-PARTY-NOTICES.md 与 `third-party/inventory.json` 哈希一致校验）。
-
-## 7. 环境变量（.env.example 全 12 项 + 关键脚本变量）
-
-`.env.example`：`ZCODE_BASE_URL`、`BIGMODEL_API_BASE_URL`、`ZAI_OAUTH_ORIGIN`、`ZAI_BUSINESS_BASE_URL`、`ZAI_OAUTH_CLIENT_ID`、`ZCODE_CDN_BASE_URL`、`ZCODE_CONVERSATION_SHARE_WEB_URL`、`ZCODE_REMOTE_ASSET_CDN_BASE_URL`、`ZCODE_BUILTIN_PROVIDER_CONFIG_FILE`、`ZCODE_DEPS_BASE_URL`、`INTRANET_MACHINE_HOST`、`ZCODE_DIST_BASE_URL`。产品环境由 `ZCODE_ENV`（test/production）单独注入。
-
-脚本链高频变量：`ZCODE_SKIP_REMOTE_ASSETS`、`ZCODE_BOOTSTRAP_WITH_REMOTE`、`ZCODE_DESKTOP_AGENT_BUILD_MODE=turbo`、`ZCODE_DESKTOP_AGENT_BYTECODE`、`ZCODE_DEV_REMOTE_ASSET_USE_CDN`、`ZCODE_TARGET_OS/ARCH`、`ZCODE_ENABLE_MAC_SIGN`+`APPLE_SIGNING_IDENTITY`、`ZCODE_E2E_COVERAGE`、`ZCODE_NODE_DIST_MIRROR`、`VITE_ZCODE_E2E_STORE_BRIDGE`+`ZCODE_E2E_RUN_ID`（双开关）。
-
-## 8. 辅助设施
-
-- `harness/remote/`：Ubuntu 22.04 + openssh-server Docker 容器，用于 SSH 远程工作区手动联调。
-- `config/provider/zcode-builtin.json`：内置 Provider/Model 静态事实（构建期 `decodeZCodeBuiltinRelease` 校验，`scripts/builtin-provider-config.mjs:43-67`）。
-- `patches/`：`@ai-sdk/anthropic`（video part）、`@ai-sdk/openai-compatible`（video_url part）、`@arms/rum-electron`（logger 多参 + 脱敏）。
-- `THIRD-PARTY-NOTICES.md`（1.9MB）：`generate-third-party-notices.mjs` 全自动生成（输入哈希指纹 + pnpm 生产图许可收集 + 去重拼装），`.gitattributes` 标记 linguist-generated。
-- `pnpm dep:graph` / `pnpm dep:refs`：workspace 依赖图与导出引用查询（配合 knip 删除决策）。
+| Markdown 相对链接与源码锚点 | 待执行 |
+| Mermaid 语法解析 | 待执行 |
+| `git diff --check` | 待执行 |
+| `pnpm typecheck` | 待执行 |
+| `pnpm lint` | 待执行 |
+| `pnpm fmt:check` | 待执行 |
+| 工作区与临时产物检查 | 待执行 |

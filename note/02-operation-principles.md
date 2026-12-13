@@ -1,312 +1,259 @@
 # 02 · 运行原理
 
-> 启动流程、核心数据流、状态机与错误处理链。所有流程均配 Mermaid 图；行号为当前检出源码。
+> 本文件按真实调用顺序解释启动、会话、远程连接、扩展和故障恢复。所有流程为当前源码的静态分析；验证范围见[工作流](03-workflow.md)。
 
-## 1. 桌面版启动流程
-
-阶段 0（模块加载期）→ 阶段 1（app.whenReady）→ 阶段 2（dom-ready 后 Host 拉起）。关键函数链：
-
-`app.whenReady`（`desktop/src/main/index.ts:1856`）→ `primaryWindowCoordinator.ensurePrimaryWindow("app-ready")`（`index.ts:885,2209`）→ `createWindowInstance`（`index.ts:1672`）→ `createWindow`（`desktopWindowLifecycle.ts:24`）→ `createBrowserWindow`（`desktopWindowChrome.ts:540`，注入 preload + contextIsolation）→ `loadWindow`（`desktopHostProcess.ts:109`）→ dom-ready → `spawnHostProcess`（`desktopHostProcess.ts:151`，`utilityProcess.fork` + `postMessage(InitLocal,[port2])`）→ `win.webContents.postMessage(ServicePort,[port1])`（`:568-574`）→ renderer `initializeBusinessRoot`（`renderer/src/main.tsx:303`）→ `@zcode/ui` Root 渲染；Host 侧并行执行 `InitLocal` → DB 启动协调 → base attachment。
+## 1. Desktop 启动到业务首帧
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant M as Electron Main
-    participant W as Renderer+Preload
-    participant H as Local Host(utilityProcess)
-    participant DB as tasks-index.sqlite
-    participant S as Cron Scheduler
-    participant R as ui Root
+    participant W as Renderer
+    participant H as Window Host
+    participant DB as Host/CLI SQLite
+    participant X as Extension Host
+    participant S as Scheduler
 
-    M->>M: app.whenReady: setting.json bootstrap<br/>托盘/菜单/三批 IPC/ARMS await/force-update gate
+    M->>M: app.whenReady<br/>设置、协议、IPC、遥测、更新门禁
     M->>W: createBrowserWindow + loadWindow
-    W->>M: dom-ready
-    M->>H: spawnHostProcess → utilityProcess.fork<br/>postMessage(InitLocal,[port2])
-    M->>W: postMessage(ServicePort,[port1])
-    H->>DB: prepareHostStorage(迁移) → prepareSessionStorage
-    H-->>W: DatabaseStartupState(loading→ready)
-    H->>H: initializeServices(createLocalServices)<br/>base attachment(exposeServicesOnMessagePort)
-    H-->>M: DB ready
-    M->>S: spawnCronScheduler(仅首个 Host DB ready 后)
-    W->>R: connectViaMessagePort(port)<br/>render(Root services platform)
-    R-->>W: 首帧(launch mark T5)
+    W-->>M: dom-ready
+    M->>H: utilityProcess.fork<br/>InitLocal + MessagePort
+    H->>DB: prepareHostStorage(tasks-index)
+    H->>DB: prepareSessionStorage(cwd)
+    H-->>W: DatabaseStartupState
+    H->>H: createLocalServices<br/>base attachment / warmup
+    M->>W: ServicePort + startupId
+    W->>W: 等 DB ready 与 port admission
+    W->>W: connectViaMessagePort + render Root
+    H-->>M: window-ready
+    M->>X: 首次启动或配对 Extension Host
+    X-->>H: extension-window / extension-host channels
+    M->>S: 首个本地 DB ready 后启动 scheduler
 ```
 
-细节（每步的证据）：见 [packages/05-desktop.md](packages/05-desktop.md) §2。
+关键点：
 
-## 2. 用户消息全链路（桌面形态，最重要数据流）
+- Host fork 发生在[desktopHostProcess.ts](../packages/desktop/src/main/desktopHostProcess.ts)，Renderer 与 Host 的业务数据走 MessagePort，Main 只转移端口。
+- 数据库准备顺序为 Host tasks-index、相关 cwd 的 CLI session storage、服务初始化；失败进入明确启动失败路径。[hostDatabaseStartup.ts](../packages/desktop/src/host/database-startup/hostDatabaseStartup.ts)
+- Renderer 在[main.tsx](../packages/desktop/src/renderer/src/main.tsx) 中完成 service registration、平台注入、错误边界和 `Root` 渲染。
+- 预装工具进程与 Extension Host 由 Main 独立监管；它们不属于某个 workspace，也不进入 Host shutdown 的业务所有权。
+
+## 2. 用户消息全链路
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant U as ui SessionPane
-    participant PR as ConversationProjectionStore
-    participant CC as ChannelClient(MessagePort)
-    participant H as Local Host
-    participant PM as ZCodeAgentProcessManager
-    participant AG as zcode-cli Agent
-    participant RT as AgentRuntime
-    participant MO as Model(@ai-sdk)
+    participant U as Composer / SessionPane
+    participant P as Projection + pending registry
+    participant H as Window Host attachment
+    participant I as CLI CommandInbox
+    participant R as AgentRuntime
+    participant M as Model / Tools
+    participant E as Event store + Projection
+    participant T as Topic publisher
 
-    U->>PR: markCommandPending(sendText envelope)
-    PR->>CC: sendCommand(v4/command sendText)
-    CC->>H: MessagePort 二进制帧
-    H->>PM: IZCodeTaskService → agentService.sendPrompt
-    PM->>AG: 复用或 spawn(workspaceKey 单飞)
-    AG->>RT: CommandInbox.handle 六态裁决
-    RT->>RT: admitPrompt → RuntimeCommandQueue 入队
-    RT->>MO: model.streamText(流式)
-    MO-->>RT: text_delta / tool_call 事件
-    RT->>RT: appendEvent(sqlite) + 投影 delta
-    RT-->>H: v4/conversation/frame(deltas, 30ms flush)
-    H-->>CC: onDynamicConversationFrame
-    CC-->>PR: handleFrame → applyConversationDeltas
-    PR-->>U: useSyncExternalStore 通知
-    U->>U: ConversationTimeline live-tail 渲染
-    RT-->>H: turn 终态 → ACK settled
-    PR->>PR: settleCommand(optimistic overlay 退役)
+    U->>U: 附件 begin/chunk/commit
+    U->>P: CommandEnvelope + optimistic pending
+    P->>H: v4/command sendText
+    H->>H: 注入 connection / clientMode / workspace
+    H->>I: NDJSON command
+    I->>I: keyGate → session FIFO gate<br/>schema / idempotency / CAS / guard
+    I->>R: accepted intent + admissionSeq
+    R->>R: startNow / queue / steer / guide
+    R->>M: model step ↔ tool step
+    M-->>R: text / reasoning / tool result
+    R->>E: appendEvent → durable part/projection
+    E-->>T: seq + delta
+    T-->>P: reserve physical wires → emit → commit
+    P->>P: continuous seq apply / pending 对账
+    I-->>P: settled ACK + optional result
 ```
 
-变量级变换（上行方向）：
+### 上行裁决
 
-| 步骤 | 变量/对象 | 类型 | 变化 |
-| --- | --- | --- | --- |
-| 输入框提交 | `text + attachments` | `string + AttachmentRef[]` | 附件先行上传（begin→384KiB chunk→commit，`ui/src/v4/attachmentUploadTransaction.ts:122-212`） |
-| 命令构造 | `CommandEnvelope` | `{commandId(uuidv7), clientId, sessionId, baseRevision, type:"sendText", payload}` | `shared/zcode-protocol-v4/command.ts:320` |
-| 协议 admission | `outcome` | `accepted/rejected/stale/duplicate/noop/failed` | `bootstrap command-inbox.ts:308-444` |
-| core admission | 返回值 | `{kind:"started", turnId}` 或 `{kind:"queued"/"steered"}` | `core prompt-admission.ts:20-126` |
-| 下行投影 | `deltas` | `row.appended/row.delta/state.updated` 等 5 操作 | `shared/zcode-protocol-v4/delta.ts:53` |
+- 当前 V4 有 **39 类命令**，schema 唯一入口为[command.ts](../packages/shared/src/zcode-protocol-v4/command.ts)。信封含 `commandId/clientId/sessionId/type/payload`，部分命令还要求 `baseRevision/baseLogEpoch`。
+- `CommandInbox` 先按 `(sessionId, commandId)` 做幂等，再按 session 串行 admission；不同 session 可并行。实现见[command-inbox.ts](../apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/command-inbox.ts)。
+- `sendText` 负责协议与输入校验，Core 负责 start/queue/steer 等运行裁决；队首编辑锁、Highspeed、附件和 intent 元数据在同一净荷上处理。[session-flow.ts](../apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/commands/handlers/session-flow.ts)
+- `executeTurn` 只创建 runtime command 并入队；实际执行经过 queue drain、turn loop、model step 和 tool step。[turn.ts](../apps/zcode-cli/packages/core/src/runtime/methods/turn.ts)、[turn-loop.ts](../apps/zcode-cli/packages/core/src/runtime/methods/turn-loop.ts)
 
-## 3. 握手流程（两条链路）
+### 下行持久化与投影
 
-### 3.1 远端 stdio 握手（zcode-hello）
+- `appendEvent` 的顺序为 event store append、durable event、usage、live sink；live 与 replay 使用同一补号后事件。[events.ts](../apps/zcode-cli/packages/core/src/runtime/methods/events.ts)
+- `ProductProjection` 产生 snapshot/delta。publisher 先 reserve，全部 physical wire 被 transport 接受后才 commit 水位，失败可重试同一逻辑帧。[conversation-topic-publisher.ts](../apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/conversation-topic-publisher.ts)
+- UI 的 `SessionDataLayer` 按 topic 租约共享 store；引用归零后默认 keep-warm 30 秒。`ConversationProjectionStore` 对 snapshot 整体替换，对 delta 仅在 `fromSeq === localSeq` 时应用。[sessionDataLayer.ts](../packages/ui/src/v4/sessionDataLayer.ts)、[conversationProjectionStore.ts](../packages/ui/src/v4/conversationProjectionStore.ts)
+- ACK 是裁决回执，不是最终渲染事实。pending command 在 queue/guide/transcript 等权威投影出现后退役；丢失 ACK 时通过 `commands/query` 对账。
+
+## 3. 两种 delivery profile 与恢复
+
+| 项 | Desktop continuous | Web / Mobile replayable |
+| --- | --- | --- |
+| clientMode | `desktop-continuous` | `web-remote-replayable` |
+| profile | `continuous` | `replayable` |
+| flush | 30ms | 150ms |
+| 流式路径 | text/inputText/output.text/summaryText | text；toolProgress=true |
+| desktopOnlyRows | true | false |
+| 恢复重点 | direct live；连接/订阅重建 | snapshot/gap/resume、raw RPC ACK replay、bridge recovery |
+| 业务 runtime | 同一 CLI owner | 同一 CLI owner |
+
+profile 常量见[core.ts](../packages/shared/src/zcode-protocol-v4/core.ts)，Host 在[connection scope](../packages/services/src/zcode-agent/zcodeAgentConnectionScope.ts) 中可信注入。UI 不能通过 subscribe 选择对方 profile。
+
+### 帧与订阅不变量
+
+- 每个 attachment 有独立 `connectionId`、subscription registry、buffer、assembly、flow 和 recovery lifecycle；关闭 port 只释放该 connection。
+- subscriber buffer 上限为 500 ops / 1 MiB；超限清 buffer 并要求 snapshot。物理 frame 连 envelope 不超过 1 MiB。
+- logical assembly 上限为 16 MiB / 1,024 片；每消费者最多 32 个并发、32 MiB staging、30 秒，checksum/schema 失败后整批丢弃。
+- snapshot 完整装配后整体替换；重复帧丢弃；gap 触发 same-sub recovery。resume 再次断档可在同一 flight 升级 `forceSnapshot`。
+- conversation、sessions-index、workspace-config 各有独立 seq/logEpoch 和 recovery，不能共享水位。
+
+详细合同：[Task Realtime Sync](../docs/web-remote-control/task-realtime-sync.md)、[wire codec](../packages/shared/src/zcode-protocol-v4/wire-codec.ts)、[wire assembler](../packages/shared/src/zcode-protocol-v4/wire-assembler.ts)。
+
+## 4. 权威队列、ACK 与重启
+
+```mermaid
+stateDiagram-v2
+    [*] --> admitted: schema + idempotency + CAS
+    admitted --> queued: busy / routing=enqueue
+    admitted --> guided: follow-up guide
+    admitted --> transcript: startNow / promotion committed
+    queued --> reserved: sendQueuedNow
+    reserved --> promoting: stop barrier passed
+    promoting --> transcript: start succeeded
+    reserved --> queued: timeout / failure release
+    admitted --> rejected: invalid / guard reject
+    admitted --> discarded: runtime restart before transcript
+    guided --> transcript: next model request
+```
+
+- QueueItem 与 user message 共用原 `sourceCommandId`；编辑、排序、立即发送不得换成操作命令 ID。
+- `sendQueuedNow` 按 reserve → stop barrier → start/promote → remove 执行；失败只 release reservation，原项保留。
+- 查询顺序包括 in-flight、live queue/guide、settled LRU、transcript/message anchor、timeline/fork fact、discarded ledger，最后才是 unknown。
+- 持久 `session_input` ledger 用于幂等与 promotion，不是重启后继续执行的持久队列。旧 runtime 中未进入 transcript/明确终态的输入在重启后转成 discarded；只有 startNow/unknown 向用户提供确认重发，绝不自动重放。
+
+证据：[输入队列规格](../docs/web-remote-control-task-command-queue.md)、[V4 协议](../docs/zcode-protocol.md)。
+
+## 5. R3 Source Server 连接
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant HS as Host(connectRemote)
-    participant SSH as SSH/WSL/Docker 通道
-    participant RS as 远端 zcode-server(entry-stdio)
+    participant H as Window Host
+    participant A as Transport Adapter
+    participant D as Remote Supervisor + Core
+    participant W as /ws/host + services
+    participant C as Remote Agent CLI
 
-    HS->>SSH: backend.exec(node zcode-server.cjs)
-    RS-->>SSH: stdout: {"type":"zcode-hello",version,platform,arch,pid}
-    SSH-->>HS: performHandshake 逐行读(跳过 SSH banner)
-    HS->>RS: stdin: {"type":"zcode-hello-ack",version,clientId}
-    RS->>RS: createStdioServices(role=trusted-host-relay)
-    HS->>HS: wrapStdioStream→SocketProtocol→ChannelClient→RemoteServiceAccess
+    H->>A: connect(profile / target)
+    A->>A: probe platform / install / version / status
+    opt 需要安装或升级
+        A->>D: installOrUpdate(release archive)
+    end
+    A->>D: serve --daemon --json --prepare-credentials
+    D-->>A: loopback port + service mode
+    A->>D: 读取 run/ingress-token
+    A->>D: HTTP server-info + compatibility
+    A->>D: POST /api/rpc-host-capability
+    A->>W: WebSocket + one-time capability
+    W->>W: create scoped ServiceCollection
+    W->>C: workspace 首次需要时启动 stdio Agent
+    W-->>H: Source services + remoteSessionId
 ```
 
-证据：`server/src/entry-stdio.ts:41-52,90-128`、`server/src/remote/handshake.ts:20-126`、类型 `shared/src/handshake.ts:1-13`。
+身份与权威：
 
-### 3.2 V4 能力握手（hello/clientHello）
+- `sourceServerId` 来自远端 `install.json.installationId`；Profile 只描述线路和凭据引用。
+- 控制端使用 `remote:server:<sourceServerId>:<path>`，与 IP、别名、传输方式解耦。
+- 远端 identity seam 将稳定 Source identity 与迁移期 canonical storage key 映射；V4 logical frame 必须先完整重组、映射，再重新编码，不能对 base64 分片做字符串替换。
+- Desktop 断开只释放 attachment/transport；daemon 与任务继续。Supervisor 不持有会话正文、queue 或 snapshot。
+
+实现：[transportAdapter.ts](../packages/server/src/source-server/transportAdapter.ts)、[serverRemoteConnection.ts](../packages/desktop/src/host/serverRemoteConnection.ts)、[R3 规格](../docs/architecture/r3-source-server-remote-architecture.md)。
+
+## 6. 手机 Relay V2 与 shared-host attachment
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant UI as Renderer/Desktop
-    participant HS as Host services(zcodeAgentConnectionScope)
-    participant AG as zcode-cli app-server
-
-    HS-->>UI: helloConversationV4(伪造可信 hello)<br/>connectionId/clientMode/deliveryProfile/capabilities
-    UI->>HS: initializeConversationV4(clientHello{clientId,capabilities})
-    HS->>HS: clientId 绑定(handshakeComplete)
-    UI->>HS: v4/conversation/subscribe(base={logEpoch,seq})
-    HS-->>UI: subscribeAck{subscriptionId,mode:snapshot|resume}
-    AG-->>UI: v4/conversation/frame(物理分片→装配→逻辑帧)
-```
-
-证据：`services/src/zcode-agent/zcodeAgentService.ts:4875-4911`、`zcodeAgentConnectionScope.ts:649-698`（clientId 不匹配抛 `fault.command.clientMismatch`）。注意：CLI 的 app-server 本身不发 `zcode-hello`（那是远端 server 专用）；它的握手是 V4 wire 层。
-
-## 4. V4 帧下行：编码 → 分片 → 装配 → 应用
-
-```mermaid
-flowchart TD
-    A["CLI 构造逻辑 TopicFrame<br/>snapshot 或 deltas"] --> B["encodeTopicWireFrames<br/>wire-codec.ts:169"]
-    B --> C{"envelope 字节 > 1MiB?<br/>三层计量 wire-codec.ts:25"}
-    C -- 否 --> D["kind=complete 内嵌帧"]
-    C -- 是 --> E["crc32 checksum + 二分求片<br/>findFragmentByteBudget"]
-    E --> F["N 个 kind=fragment 帧<br/>fragmentIndex/Count + dataBase64"]
-    D --> G["NDJSON / socket 传输"]
-    F --> G
-    G --> H["service 边界 outer 校验<br/>topicWireFrameCandidateSchema wire.ts:49<br/>只验路由键，frame 留 unknown"]
-    H --> I["ownership 路由后进入 Assembler<br/>wire-assembler.ts:143"]
-    I --> J["逐片 base64 解码 + 字节上限 + 重复片检测"]
-    J --> K["齐片: crc32 比对 + UTF-8 fatal 解码<br/>+ JSON.parse + frameSchema.safeParse"]
-    K -- "任一步失败" --> L["typed fault<br/>reasonCode=proto.frameAssembly*"]
-    K -- 成功 --> M["逻辑 TopicFrame"]
-    M --> N["客户端 store<br/>applyConversationDeltas apply.ts:125<br/>5 种封闭操作"]
-    N --> O["snapshot 整体替换 / delta 衔接应用<br/>(fromSeq===snapshot.seq 才 apply)"]
-```
-
-设计动机（代码注释佐证）：坏帧必须进入 owned assembler 产出 typed fault，不能在 service 边界 warn/drop 后让 store 永久等待（`wire.ts:54-62`）。
-
-## 5. 远程工作区连接（SSH/WSL/Docker 部署链路）
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant UI as Renderer
+    participant P as Mobile Web
+    participant R as External Relay V2
     participant M as Desktop Main
-    participant H as Local Host
-    participant BK as RemoteBackend(ssh2/wsl.exe/docker)
-    participant RM as 远端机 ~/.zcode/server
-    participant CDN as mock-cdn 或 CDN
+    participant H as Existing Window Host
+    participant C as CLI runtime
 
-    UI->>M: window.zcode.connectRemote(target)
-    M->>H: postMessage(ConnectRemoteWorkspace)
-    H->>BK: createRemoteBackend(target)
-    BK->>BK: detect() 平台/架构 + 支持断言
-    H->>RM: checkServerDeployDecision<br/>(node 存在? --version 比对? SHA256 marker?)
-    H->>RM: acquireRemoteDeployLock(mkdir 原子锁)
-    H->>CDN: 资源来源(mockCdnDir / ensureRemoteReleaseDirFromCdn)
-    CDN-->>RM: upload: node 运行时/zcode-server.cjs<br/>node-pty prebuild/glm agent/bfs-rg-ugrep
-    H->>RM: exec(SERVICE_AUTHORITY_MODE_ENV=desktop-attached-remote<br/>node zcode-server.cjs)
-    RM-->>H: zcode-hello → ack(见 §3.1)
-    H-->>M: RemoteWorkspaceConnected{descriptor}
-    M->>H: AttachServicePort(scope={kind:remote,remoteSessionId})
-    H-->>UI: ScopedServicePort(MessagePort)
-    UI->>UI: registerRemoteWorkspaceServicePort<br/>合并 base+remote services
+    P->>R: terminal token + auth_init + pair_status_query
+    M->>R: device token + auth_init + heartbeat
+    P->>M: workspace-bridge-open via data.payload
+    M->>H: AttachServicePort(web-remote-replayable)
+    H-->>M: scoped MessagePort attachment
+    M-->>P: workspace-bridge-ready
+    P->>M: rpc-frame fragments + cumulative ACK
+    M->>H: raw Channel message
+    H->>C: V4 command / subscribe
+    C-->>P: replayable snapshot / deltas<br/>经 Host + Main + Relay
 ```
 
-证据链：`desktop/src/host/index.ts:2537-2616`（ConnectRemoteWorkspace 分支）、`server/src/remote/deploy.ts:95-550`、`connect.ts:109-322`。手机远控复用同一 Host attachment，以 `clientMode:"web-remote-replayable"` 接入（`desktop/src/main/desktopRemoteSessions.ts:832-892`）。
+- Main 和 Relay 只负责鉴权、配对、心跳、payload 与 attachment 调度；手机不创建 Host、Agent 或新的物理远程连接。
+- `rpc-frame` 每片最终 outer JSON 不超过 1 MiB；单 logical raw message 上限 16 MiB / 64 片。每 bridge/direction 的未 ACK 外壳预算为 32 MiB / 45 秒。
+- raw cumulative ACK 只证明 transport 接收，不是 command ACK，也不携带 conversation 事实。
+- terminal fault/dispose 必须同步关闭 RPC client 并拒绝在途请求；恢复创建新 bridge，不自动重发用户命令。
+- flow high/low 经 owning attachment sideband 上行，只暂停对应 connection；Desktop sibling 继续。
 
-## 6. 手机 / Web 远控接入（web-remote-replayable）
+实现：[shared-host attachment](../packages/desktop/src/main/webRemoteControlSharedHostAttachments.ts)、[window attachment registry](../packages/desktop/src/host/windowHostAttachmentRegistry.ts)、[远控架构](../docs/web-remote-control/web-remote-control-architecture.md)。
+
+## 7. `session-control` 调用链
+
+```mermaid
+flowchart LR
+    T["模型工具或可信扩展"] --> S["session-control facade"]
+    S --> A["AccessPort.authorize<br/>trusted ctx + scope + fence"]
+    A --> Q["Query / Execution / Organization / Navigation port"]
+    Q --> O["CLI owner 或 Window Host owner"]
+    S --> W["WaitSessions<br/>snapshot + ordered updates"]
+    W --> O
+    O --> V["结果 schema + 授权范围复验"]
+```
+
+- CLI 提供 list/read/create/fork/send/wait/interrupt/rename 8 个方法；App 增加 listProjects/open/archive/pin 共 12 个。
+- 模型只看到 `sessionId` 与业务字段；完整 SessionRef、caller、allowedScopes、requestId 和 fence 由可信侧注入或解析。
+- `requestId` 由工具从 `retryOf ?? toolCallId` 生成，端口负责幂等。结果仍须按原 trusted context 复验，不能只信 owner 返回。
+- Wait 默认 30 秒、上限 300 秒；`timeoutMs=0` 只读初始快照。完成、interrupted、failed、needs_attention 是满足条件的状态；取消观察不会停止目标执行。
+
+详见[session-control 分包](packages/09-session-control.md)和[包契约](../packages/session-control/src/CONTRACT.md)。
+
+## 8. Extension Host 启动与数据流
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant PH as 手机浏览器
-    participant SV as server(/ws)
-    participant SC as ZCodeAgentConnectionScope
-    participant AG as Agent runtime
+    participant M as Main Supervisor
+    participant X as Extension Host
+    participant H as Window Host extensions-service
+    participant R as Renderer extension-slots
 
-    PH->>SV: GET /?token= → Set-Cookie zcode_lite_token
-    PH->>SV: fetch /api/server-info
-    PH->>SV: WebSocket /ws(clientMode 强制 web-remote-replayable)
-    SV->>SC: setupChannelServer(role=terminal-client)
-    SC-->>PH: helloConversationV4(deliveryProfile=replayable)
-    PH->>SC: initializeConversationV4(clientHello)
-    SC->>SC: clientId 绑定 + Provisioning stub 化(越权防护)
-    PH->>SC: subscribeConversationV4
-    SC->>SC: pending ownership staging(早到帧缓存 ≤1024/32MB)
-    AG-->>PH: workspace 级 fan-out 帧(150ms flush)
-    Note over PH,SC: 断网: WS close → scope.dispose →<br/>flow closed → allSettled(unsubscribe)
-    PH->>SC: 重连后 resyncConversationV4 补帧
+    M->>X: fork + init(gen) + 网络白名单
+    X-->>M: ready(gen)
+    M->>H: pair(gen) + MessagePort
+    M->>X: attach-window(gen) + MessagePort
+    H->>X: 合法静态声明 + 清单 revision
+    X-->>H: 运行快照 + 插槽动态值
+    H-->>R: 静态表 / 运行快照 / 增量
+    R->>H: workbench / env 报告或视图意图
+    H->>X: capability.call / subscribe<br/>查表、schema、授权、审计
 ```
 
-证据：`server/src/http.ts:322-343`（强制 clientMode）、`zcodeAgentConnectionScope.ts:164-166,429-445,590-602`。
+Main 只监管进程和日志；业务面是 Window Host ↔ Extension Host 直连。Renderer 不连接扩展进程，扩展也不直连 CLI。状态按 `gen/rev` 整体替换，动态值按 revision 合并，旧代际和旧 revision 被丢弃。[扩展架构](../docs/plugins/extension-host.md)、[监管实现](../packages/desktop/src/main/extensionHostSupervisor.ts)。
 
-## 7. 核心状态机汇总
+## 9. 故障与释放边界
 
-### 7.1 会话 phase（V4）
+| 故障 | 权威处理 |
+| --- | --- |
+| Agent 启动失败/崩溃 | 绑定 runtime generation 失效；只有真实 spawn 后发布 restart；清理旧树后才允许新分配，不自动重发输入 |
+| Windows CLI/后代回收 | Job Object 是唯一归属证据；根 exit 不等于树清空，未确认前保留 binding |
+| RPC client dispose | 所有 pending 请求 fail-closed reject，避免 Promise 永久悬挂 |
+| subscriber 断档/溢出 | 只影响 owning connection；重订阅或 snapshot，不清空其他连接/Topic |
+| CLI restart 前未提交输入 | 写 discarded ledger；客户端查询后决定提示重发，不自动恢复执行 |
+| Remote Source 断线 | 保留最后可信投影并标 offline；mutation fail-closed，禁止回落本地；新 Source snapshot 原子替换 |
+| Host 关闭 | 先关 attachment/远端 registry，再释放本地 services；手机断开不触发 Host shutdown |
+| Extension 卡死 | Main 活性探测达到预算后终止并按 crash budget 重启；旧 gen 的贡献和连接失效 |
+| 设置文件损坏 | 设置走隔离/默认恢复，凭据损坏拒绝静默覆盖；写操作使用锁与原子替换 |
+| 预装失败 | 安装记录发布前失败保留旧版本；发布后入口失败标 `entryOutOfSync`，不回滚已发布资源 |
 
-```mermaid
-stateDiagram-v2
-    [*] --> draft
-    draft --> prewarming: firstInput
-    prewarming --> running
-    running --> completedSuccess
-    running --> completedInterrupted: stop
-    running --> error
-    completedSuccess --> [*]
-    completedInterrupted --> [*]
-    error --> [*]
-```
-
-`shared/src/zcode-protocol-v4/snapshot.ts:28`（draft 纯内存，重启即失）。
-
-### 7.2 Agent turn 状态机（core）
-
-```mermaid
-stateDiagram-v2
-    [*] --> idle
-    idle --> processing_input
-    processing_input --> awaiting_model_response
-    awaiting_model_response --> streaming
-    streaming --> scheduling_tools
-    scheduling_tools --> executing_tools
-    executing_tools --> awaiting_permission
-    awaiting_permission --> executing_tools
-    executing_tools --> awaiting_model_response: 有工具结果继续
-    awaiting_model_response --> aggregating_results
-    aggregating_results --> awaiting_model_response
-    aggregating_results --> completing
-    completing --> error: error_max_turns/budget/tool_calls/execution
-    completing --> [*]
-```
-
-`apps/zcode-cli/packages/core/src/agent/turn-state.ts:25-38,230-263`（`TurnPhase` + 合法转移表 `canTransitionTo`）。
-
-### 7.3 工具调用行（V4 投影）
-
-```mermaid
-stateDiagram-v2
-    [*] --> inputStreamting
-    inputStreamting --> pendingApproval
-    pendingApproval --> running
-    running --> success
-    running --> error
-    running --> cancelled
-    pendingApproval --> cancelled
-```
-
-`shared/src/zcode-protocol-v4/rows.ts:198`。
-
-### 7.4 Workspace hook 信任状态
-
-```mermaid
-stateDiagram-v2
-    [*] --> not_applicable
-    not_applicable --> pending_trust: 发现未信任 hook
-    pending_trust --> trusted_persistent: 用户 trust_selected
-    pending_trust --> blocked_untrusted
-    pending_trust --> blocked_policy
-    trusted_persistent --> revoked: 用户撤销
-    trusted_persistent --> stale_digest: bundle 变化
-```
-
-`shared/src/zcode-protocol-v4/workspace-hook-review.ts:9`；trust store 非法即整体 fail-closed（`workspace-hook-trust-store-file.ts:6-14`）。
-
-### 7.5 其余关键状态枚举
-
-| 领域 | 枚举 | 位置 |
-| --- | --- | --- |
-| 任务持久状态 | `running / completed / error`（终态保护，旧终态不被晚到非终态覆盖） | `taskIndexRepo.ts:173-184` |
-| UI TaskRuntime | `notReady / idle / creating / restoring / ready / streaming / completed / failed` | `shared/zcode-task-types-core.ts:163` |
-| 停止 | stopState `idle/stoppable/stopping` | `snapshot.ts:133` |
-| 输入路由 | `startNow / enqueue / guide / reject / choice` | `snapshot.ts:163` |
-| 队列项 | `admitted→queued→reserved→promoting→drained` | `v4/input-intent.ts:34` |
-| goal | `active⇄paused→verifying→verified/notSatisfied/failed` | `snapshot.ts:418-427` |
-| workflow run | `pending/running→completed/errored/stopped`；stopReason 6 值 | `workflow-runs.ts:310` |
-| MCP server | `connecting/connected/disconnected/failed/disabled/untrusted` | `zcode-protocol/index.ts:655` |
-| 模型切换（UI） | `idle→settingModel→…→persistingWorkspace` 8 阶段 | `zcodeSessionStoreTypes.ts:115-122` |
-| 附件上传 | `waitingSession→queued→uploading→committing→ready/failed` | `composerAttachmentUploadStore.ts:8-15` |
-| 投影连接 | `connecting→live→error(retry)→closed` | `conversationProjectionStore.ts:85-93` |
-| Supervisor（server-cli） | `starting→ready→stopping→stopped`；crash 退避重启 | `supervisor/contracts.ts:9-20` |
-
-## 8. 错误处理与恢复链
-
-| 故障点 | 处理 | 证据 |
-| --- | --- | --- |
-| Agent 进程崩溃（exit 非预期） | stderr drain → 遥测 → 删 pool entry → 按进程组幂等回收（SIGTERM→SIGKILL）；UI 仅在 spawn 事件后收 `onRuntimeRestarted`（防自激风暴） | `zcodeAgentProcessManager.ts:1276-1336,1137-1145` |
-| Agent 请求超时 | 看门狗：协议链路不可信即整树回收（watchdog_recycle） | `zcodeAgentProcessManager.ts:1276-1311` |
-| Host（utilityProcess）崩溃 | main exit handler 清全部注册表；renderer reload 发现旧 Host 已死则 respawn | `desktopHostProcess.ts:597-614`、`desktopWindowLifecycle.ts:167-179` |
-| RPC 连接终结 | `ChannelClient.dispose` 把所有 pendingRejections fail-closed reject（防 in-flight Promise 永久占用 workspace key） | `packages/rpc/src/channelClient.ts:249-274` |
-| RPC 无 ACK 20s | PersistentProtocol `onSocketClose` → RemoteAgentConnection 重连（延迟表 0/5/5/10…30s），重放未 ACK 消息；越界（8MB/45s）则 abandonSession 走 subscribe(base) 恢复 | `persistent-protocol.ts:240-275`、`remote.ts:247-322` |
-| V4 断档 | 客户端不猜：携带水位 `{logEpoch,seq}` 重订阅，服务端裁决 resume/snapshot | `conversationProjectionStore.ts:2-7,866-876` |
-| runtime 换代 | 旧 ACK 迟到拒收，不向新 runtime 反向 unsubscribe | `zcodeAgentConnectionScope.ts:604-646` |
-| sqlite 迁移竞争 | `BEGIN IMMEDIATE` + 60min 锁等待 + checksum 账本（不匹配抛 `checksum_mismatch`） | `tasksDatabase/migrations.ts:44-138` |
-| setting.json 损坏 | 短重试 3×300ms → 隔离为 `.corrupt-{ts}` → 回默认 | `settingService.ts:72-94` |
-| credentials.json 损坏 | 备份后拒绝自动覆盖 | `credentialService.ts:62-72` |
-| 上下文超窗 | reactive compact（恢复模型步）+ autoCompact + microcompact 三层 | `core turn-model-step.ts:429-441,742-803` |
-| 流中断恢复 | `streaming-recovery.ts` 断流重发 + Start-Plan busy 短重试 | `core/src/runtime/methods/streaming-recovery.ts` |
-| 更新安装前进程占用（Windows） | 扫描持有安装资源句柄的进程并 `taskkill /T /F` | `desktop/src/main/index.ts:1252-1304` |
-| app 退出屏障 | `before-quit` preventDefault → `prepareAppQuit`（遥测 flush 2s、cron dispose、全部 Host disposeAndWait，强杀延迟 ≥3.5s 防 agent 孤儿）→ 再 re-quit | `index.ts:1097-1304`、`desktopHostProcess.ts:644-656` |
-
-## 9. 关键调用链索引（≥3 层，详见各包报告）
-
-1. 会话创建：`zcodeSessionService.createSession` → `agentService.getClient` → `processManager.startClient(spawn)` → `client.request(session/create)` → syncer 广播（`services` §链1）。
-2. 插件安装：`pluginManagementService` → `agentService.getPluginManagementClient`（专用控制面进程）→ `plugins/install` → agent 落盘 `~/.zcode/plugins`（`services` §链2）。
-3. 设置写入：`observableSettingService.update` → 两段队列（updateQueue + writeQueueGeneration）→ `atomicWriteText` → onDidUpdate 派发（`services` §链3）。
-4. RPC 单次调用：Proxy 拦截 → `ChannelClient.requestPromise` → serialize → `protocol.send` → 对端 `ChannelServer.onPromise` → 回包 resolve（`rpc` §链A）。
-5. Agent turn：`executeTurn` 入队 → `runRegularTurnLoop` → `runModelBackedTurnStep` → `executeToolCallsForModelStep`（`zcode-cli` §1）。
+进程释放规格：[Agent Server](../apps/zcode-cli/docs/design/v2/zcode-protocol-agent-server.md)、[共享 CLI](../docs/shared-task-cli.md)、[预装工具](../docs/preinstalled-tools/README.md)。
