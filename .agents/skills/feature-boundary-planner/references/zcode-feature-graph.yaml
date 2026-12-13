@@ -17,6 +17,23 @@ rules:
     - "evidence-only"
 
 nodes:
+  - id: "capability.third-party-product-identity"
+    kind: "capability"
+    label: "ZCode-Modefied third-party open-source branch identity"
+    aliases: ["第三方开源分支", "ZCode-Modefied", "产品品牌", "product identity"]
+    docs: ["docs/branding/zcode-modefied-third-party-branch.md"]
+    codeSeeds:
+      - file: "packages/desktop/scripts/desktop-product-identity.mjs"
+        symbol: "resolveDesktopProductIdentity"
+      - file: "packages/desktop/src/main/desktopRuntimeEnv.ts"
+        symbol: "runtimeApplicationName"
+      - file: "apps/zcode-cli/packages/core/src/context/sections/cli-prefix.ts"
+      - file: "scripts/zcode-distribution/installer.mjs"
+        symbol: "installScriptSource"
+    invariants:
+      - "Current product surfaces use ZCode-Modefied; upstream attribution, copyright and third-party notices remain complete."
+      - "Protocol names, package scopes, ZCODE_ variables, zcode://, plugin IDs and ~/.zcode remain compatibility identifiers."
+      - "Desktop app identity changes without introducing business state ownership, session migration or remote-delivery changes."
   - id: "capability.desktop-crash-restart"
     kind: "capability"
     label: "Manual restart after a desktop renderer crash"
