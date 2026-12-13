@@ -177,7 +177,7 @@ function createFileLockTimeoutError(
   cause?: unknown,
 ): NodeJS.ErrnoException {
   const error = new Error(
-    `Timed out after ${waitedMs}ms waiting for the ZCode file lock: ${lockFile}`,
+    `Timed out after ${waitedMs}ms waiting for the ZCode-Modefied file lock: ${lockFile}`,
   ) as NodeJS.ErrnoException & { cause?: unknown };
   error.code = ZCODE_FILE_LOCK_TIMEOUT_ERROR_CODE;
   error.path = filePath;
@@ -225,9 +225,12 @@ export async function acquireFileLock(
         currentOwners.length !== 1 ||
         currentOwners[0] !== `owner-${token}.json`
       ) {
-        throw Object.assign(new Error("ZCode file lock ownership changed during acquire"), {
-          code: "EEXIST",
-        });
+        throw Object.assign(
+          new Error("ZCode-Modefied file lock ownership changed during acquire"),
+          {
+            code: "EEXIST",
+          },
+        );
       }
       return async () => {
         // 只删除本 writer 的唯一 owner 文件；锁已被接管时不会碰到后来 writer 的 token。

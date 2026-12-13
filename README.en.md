@@ -92,28 +92,28 @@ After changing Agent source code, run `pnpm --filter @zcode/cli... build` and re
 
 ### ZCode-Modefied CLI distribution
 
-The command-line distribution includes the TUI, Web client, and Agent behind one `zcode` command. With no arguments it starts the TUI; a leading `--web` starts Web mode; all other arguments go to the existing Agent CLI. Both modes run locally without Electron.
+The command-line distribution includes the TUI, Web client, and Agent behind the recommended `zcode-modefied` command. With no arguments it starts the TUI; a leading `--web` starts Web mode; all other arguments go to the existing Agent CLI. The `zcode` compatibility alias invokes the same implementation. Both modes run locally without Electron.
 
 ```bash
 # Start the terminal UI by default
-zcode
+zcode-modefied
 
 # Start the Web interface
-zcode --web
+zcode-modefied --web
 
 # Set the project and port without opening a browser automatically
-zcode --web --workspace /path/to/project --port 3030 --no-open
+zcode-modefied --web --workspace /path/to/project --port 3030 --no-open
 
 # Show CLI or Web options
-zcode --help
-zcode --web --help
+zcode-modefied --help
+zcode-modefied --web --help
 ```
 
 In Web mode, it uses the current directory as the workspace, listens on `127.0.0.1` without token authentication by default, selects an available port, and opens a browser. Use the URL printed in the terminal and press `Ctrl+C` to stop the service. For LAN access, use `--host 0.0.0.0`; listening on a non-local address generates an access token by default. Use the token-bearing URL printed in the terminal. Set a token with `--token`, or disable token authentication with `--no-token`.
 
 When starting the general Web service's HTTP entry directly, configure API/WebSocket authentication with `ZCODE_SERVER_AUTH_TOKEN`. When creating the service programmatically, use the `authToken` option.
 
-See Packaging below for build instructions. `pnpm build:zcode` only creates the distribution; it does not replace an existing `zcode` on `PATH`. If the command still points to an older installation or another checkout, check it with `command -v zcode` on macOS / Linux or `where.exe zcode` on Windows.
+See Packaging below for build instructions. `pnpm build:zcode` only creates the distribution; it does not replace an existing `zcode-modefied` or `zcode` on `PATH`. If the command still points to an older installation or another checkout, check it with `command -v zcode-modefied` on macOS / Linux or `where.exe zcode-modefied` on Windows.
 
 ### CLI Source Development
 
@@ -127,10 +127,10 @@ pnpm --filter @zcode/cli dev
 
 # Build the CLI and its workspace dependencies
 pnpm --filter @zcode/cli... build
-node apps/zcode-cli/packages/cli/dist/zcode.cjs --help
+node apps/zcode-cli/packages/cli/dist/zcode-modefied.cjs --help
 ```
 
-This entry runs the Agent CLI directly and does not handle the distribution's `--web` switch. Use `pnpm dev:web` for Web development, or the extracted `bin/zcode.mjs` shown below to test the unified command.
+This entry runs the Agent CLI directly and does not handle the distribution's `--web` switch. Use `pnpm dev:web` for Web development, or the extracted `bin/zcode.mjs` shown below to test the unified `zcode-modefied` command.
 
 ### UI Plugin development
 
@@ -187,28 +187,28 @@ pnpm build:zcode --skip-build
 pnpm build:zcode --help
 ```
 
-The version defaults to the root `package.json` version. Output is written to `dist/zcode/`:
+The version defaults to the root `package.json` version. Output is written to `dist/zcode-modefied/`:
 
-- `releases/<version>/zcode-<version>.tar.gz`: runtime package.
+- `releases/<version>/zcode-modefied-<version>.tar.gz`: runtime package.
 - `releases/<version>/sha256.txt`: checksum file.
 - `latest.json` and `install.sh`: version index and installer.
 
-Upload the entire directory to the configured download base URL. The installer downloads the runtime package from that URL, installs it to `~/.zcode/runtime` by default, and creates the `zcode` command in `~/.local/bin`. Override these directories with `ZCODE_DIST_HOME` and `ZCODE_DIST_BIN_DIR`, respectively.
+Upload the entire directory to the configured download base URL. The installer downloads the runtime package from that URL, installs it to `~/.zcode/runtime` by default, and creates the `zcode-modefied` command and `zcode` compatibility alias in `~/.local/bin`. Override these directories with `ZCODE_DIST_HOME` and `ZCODE_DIST_BIN_DIR`, respectively.
 
 Existing Lite users should switch to the new build command, environment variables, and installer. Installation does not remove old Lite directories or migrate/delete session data.
 
 To test a packaged build locally, extract and run it directly without uploading or installing it:
 
 ```bash
-zcode_version=$(node -p "require('./dist/zcode/latest.json').version")
-mkdir -p dist/zcode/debug
-tar -xzf "dist/zcode/releases/$zcode_version/zcode-$zcode_version.tar.gz" \
-  -C dist/zcode/debug
+zcode_version=$(node -p "require('./dist/zcode-modefied/latest.json').version")
+mkdir -p dist/zcode-modefied/debug
+tar -xzf "dist/zcode-modefied/releases/$zcode_version/zcode-modefied-$zcode_version.tar.gz" \
+  -C dist/zcode-modefied/debug
 # Start the TUI by default
-node dist/zcode/debug/zcode/bin/zcode.mjs
+node dist/zcode-modefied/debug/zcode-modefied/bin/zcode.mjs
 
 # Start Web mode
-node dist/zcode/debug/zcode/bin/zcode.mjs --web \
+node dist/zcode-modefied/debug/zcode-modefied/bin/zcode.mjs --web \
   --workspace "$PWD" --port 3030 --no-open
 ```
 

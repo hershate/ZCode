@@ -71,7 +71,7 @@ function getSidebarProfileName(user?: UserInfo | null): string {
     return username;
   }
 
-  return "ZCode";
+  return "ZCode-Modefied";
 }
 
 function getSidebarProfileBadge(

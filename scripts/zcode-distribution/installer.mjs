@@ -1,4 +1,4 @@
-const packageDirName = "zcode";
+const packageDirName = "zcode-modefied";
 
 export function installScriptSource(baseUrl) {
   return `#!/usr/bin/env sh
@@ -42,14 +42,17 @@ mv "$TARGET.new/${packageDirName}" "$TARGET"
 rm -rf "$TARGET.new"
 ln -sfn "$TARGET" "$INSTALL_DIR/current"
 
-cat > "$BIN_DIR/zcode" <<SH
+for COMMAND_NAME in zcode-modefied zcode; do
+  cat > "$BIN_DIR/$COMMAND_NAME" <<SH
 #!/usr/bin/env sh
 exec node "$INSTALL_DIR/current/bin/zcode.mjs" "\\$@"
 SH
-chmod +x "$BIN_DIR/zcode"
+  chmod +x "$BIN_DIR/$COMMAND_NAME"
+done
 
-echo "ZCode $VERSION installed."
-echo "Run: zcode (TUI) or zcode --web (Web)"
+echo "ZCode-Modefied $VERSION installed."
+echo "Run: zcode-modefied (TUI) or zcode-modefied --web (Web)"
+echo "Compatibility command: zcode"
 case ":$PATH:" in
   *":$BIN_DIR:"*) ;;
   *) echo "Note: $BIN_DIR is not in PATH." ;;

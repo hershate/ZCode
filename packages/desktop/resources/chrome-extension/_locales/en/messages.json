@@ -1,18 +1,34 @@
 {
-  "extensionName": { "message": "ZCode Browser Bridge" },
-  "extensionDescription": {
-    "message": "Lets the ZCode desktop app control the Chrome tabs it opens, using this Chrome profile's sign-ins."
+  "extensionName": {
+    "message": "ZCode-Modefied Browser Bridge"
   },
-  "popupTitle": { "message": "ZCode Browser Bridge" },
-  "statusConnected": { "message": "Connected to ZCode" },
-  "statusDisconnected": { "message": "ZCode is not running" },
-  "statusConnecting": { "message": "Looking for ZCode…" },
+  "extensionDescription": {
+    "message": "Lets the ZCode-Modefied desktop app control the Chrome tabs it opens, using this Chrome profile's sign-ins."
+  },
+  "popupTitle": {
+    "message": "ZCode-Modefied Browser Bridge"
+  },
+  "statusConnected": {
+    "message": "Connected to ZCode-Modefied"
+  },
+  "statusDisconnected": {
+    "message": "ZCode-Modefied is not running"
+  },
+  "statusConnecting": {
+    "message": "Looking for ZCode-Modefied…"
+  },
   "controlledTabs": {
-    "message": "Tabs controlled by ZCode: $COUNT$",
-    "placeholders": { "count": { "content": "$1" } }
+    "message": "Tabs controlled by ZCode-Modefied: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "popupHint": {
-    "message": "ZCode opens its tabs in a \"ZCode\" tab group. Chrome shows a debugging bar while ZCode controls a tab; click Cancel there to stop it."
+    "message": "ZCode-Modefied opens its tabs in a \"ZCode-Modefied\" tab group. Chrome shows a debugging bar while ZCode-Modefied controls a tab; click Cancel there to stop it."
   },
-  "reconnect": { "message": "Reconnect" }
+  "reconnect": {
+    "message": "Reconnect"
+  }
 }

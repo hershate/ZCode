@@ -1,5 +1,5 @@
 Unicode true
-Name "ZCode preserve-files smoke"
+Name "ZCode-Modefied preserve-files smoke"
 OutFile "${OUTPUT_FILE}"
 InstallDir "$TEMP\zcode-preserve-files-smoke"
 RequestExecutionLevel user
@@ -10,8 +10,8 @@ SilentInstall silent
 !addplugindir /x86-unicode "${NSIS_PLUGIN_DIR}"
 !include "LogicLib.nsh"
 
-!define APP_FILENAME "ZCode"
-!define APP_EXECUTABLE_FILENAME "ZCode.exe"
+!define APP_FILENAME "ZCode-Modefied"
+!define APP_EXECUTABLE_FILENAME "ZCode-Modefied.exe"
 !define APP_ID "dev.zcode.preserve-files-smoke"
 !define UNINSTALL_REGISTRY_KEY "Software\\ZCode\\InstallerPreserveFilesSmoke"
 !define isUpdated `1 == 1`
@@ -41,11 +41,11 @@ Var appExe
 
 Section
   SetOutPath "$INSTDIR"
-  File /oname=ZCode.exe "${FIXTURE_EXE}"
-  StrCpy $appExe "$INSTDIR\ZCode.exe"
+  File /oname=ZCode-Modefied.exe "${FIXTURE_EXE}"
+  StrCpy $appExe "$INSTDIR\ZCode-Modefied.exe"
   !ifndef OMIT_MANIFEST
     FileOpen $0 "$INSTDIR\.zcode-install-manifest" w
-    FileWrite $0 "ZCode.exe$\r$\n"
+    FileWrite $0 "ZCode-Modefied.exe$\r$\n"
     FileWrite $0 "owned-by-zcode.txt$\r$\n"
     !ifdef SELF_MANIFEST
       FileWrite $0 ".zcode-install-manifest$\r$\n"
@@ -69,7 +69,7 @@ Section
   FileWrite $0 "keep me"
   FileClose $0
   !ifdef RECOVERY_TEST
-    FileOpen $0 "$INSTDIR\ZCode.exe" w
+    FileOpen $0 "$INSTDIR\ZCode-Modefied.exe" w
     FileWrite $0 "old application payload"
     FileClose $0
     InitPluginsDir
@@ -95,7 +95,7 @@ Section
     !endif
     !ifdef RESTORE_FAILURE
       ; 同名目录阻止恢复主程序，必须保留备份，不能误报恢复成功。
-      CreateDirectory "$INSTDIR\ZCode.exe"
+      CreateDirectory "$INSTDIR\ZCode-Modefied.exe"
     !endif
     !ifdef BACKUP_DELETE_FAILURE
       ; 句柄保持打开，阻止安装器删除备份目录；关闭会让 RMDir 成功，场景失效。
@@ -112,7 +112,7 @@ Section
   !endif
   ; 成功清理后模拟新版本文件落盘；失败路径必须在此前返回。
   SetOutPath "$INSTDIR"
-  File /oname=ZCode.exe "${FIXTURE_EXE}"
+  File /oname=ZCode-Modefied.exe "${FIXTURE_EXE}"
   IfFileExists "$INSTDIR\owned-by-zcode.txt" 0 zcodeOwnedRemoved
     StrCpy $1 "present"
     Goto zcodeWriteMarker

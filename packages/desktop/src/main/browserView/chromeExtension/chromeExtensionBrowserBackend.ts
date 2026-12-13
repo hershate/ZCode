@@ -219,7 +219,7 @@ export class ChromeExtensionBrowserBackend {
           code: "backend_unavailable",
           message: browser
             ? `Chrome backend '${context.browserId}' generation ${context.browserGeneration} is stale; list browsers again`
-            : "The ZCode Chrome extension is not connected. Ask the user to open Chrome with the ZCode extension enabled.",
+            : "The ZCode-Modefied Chrome extension is not connected. Ask the user to open Chrome with the ZCode-Modefied extension enabled.",
           sideEffect: "none",
         },
       });
@@ -540,7 +540,7 @@ export class ChromeExtensionBrowserBackend {
     if (target.userCancelled) {
       throw new ExtensionCommandError(
         "backend_unavailable",
-        "The user stopped ZCode from controlling this Chrome tab (Cancel on Chrome's debugging bar). Ask the user before trying again.",
+        "The user stopped ZCode-Modefied from controlling this Chrome tab (Cancel on Chrome's debugging bar). Ask the user before trying again.",
       );
     }
     try {
@@ -589,7 +589,7 @@ export class ChromeExtensionBrowserBackend {
     if (owner && owner !== session) {
       throw new ExtensionCommandError(
         "backend_unavailable",
-        `Chrome tab '${tabId}' is already controlled by another ZCode task`,
+        `Chrome tab '${tabId}' is already controlled by another ZCode-Modefied task`,
       );
     }
     const existing = session.tabs.get(tabId);

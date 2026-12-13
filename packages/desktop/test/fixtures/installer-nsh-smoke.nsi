@@ -1,5 +1,5 @@
 Unicode true
-Name "ZCode installer.nsh smoke"
+Name "ZCode-Modefied installer.nsh smoke"
 OutFile "${OUTPUT_FILE}"
 InstallDir "$TEMP\zcode-installer-nsh-smoke"
 RequestExecutionLevel user
@@ -14,9 +14,9 @@ SilentInstall silent
   !include "StrContains.nsh"
 !endif
 
-!define APP_DESCRIPTION "ZCode NSIS smoke fixture"
-!define APP_FILENAME "ZCode"
-!define APP_EXECUTABLE_FILENAME "ZCode.exe"
+!define APP_DESCRIPTION "ZCode-Modefied NSIS smoke fixture"
+!define APP_FILENAME "ZCode-Modefied"
+!define APP_EXECUTABLE_FILENAME "ZCode-Modefied.exe"
 !define APP_ID "dev.zcode.installer-nsh-smoke"
 !define UNINSTALL_REGISTRY_KEY "Software\\ZCodeInstallerSmoke\\{7C2A992D-72BB-4F8C-8DF0-0EA8A7B1F1C3}"
 ; This fixture invokes the cleanup macro from a normal section; electron-builder's real uninstaller uses un.*.
@@ -58,8 +58,8 @@ Var keepShortcuts
 
 Section
   SetOutPath "$INSTDIR"
-  File /oname=ZCode.exe "${FIXTURE_EXE}"
-  StrCpy $appExe "$INSTDIR\ZCode.exe"
+  File /oname=ZCode-Modefied.exe "${FIXTURE_EXE}"
+  StrCpy $appExe "$INSTDIR\ZCode-Modefied.exe"
   StrCpy $launchLink "$INSTDIR\stale-target.exe"
   StrCpy $newStartMenuLink "$INSTDIR\start-menu.lnk"
   StrCpy $newDesktopLink "$INSTDIR\desktop.lnk"
@@ -105,7 +105,7 @@ Section
   ; Expand cleanup diagnostics in the uninstaller smoke fixture so /WX checks the reference.
   !ifdef BUILD_UNINSTALLER
     FileOpen $0 "$INSTDIR\.zcode-install-manifest" w
-    FileWrite $0 "ZCode.exe$\r$\nlaunch-link.txt$\r$\n"
+    FileWrite $0 "ZCode-Modefied.exe$\r$\nlaunch-link.txt$\r$\n"
     FileClose $0
     !insertmacro customRemoveFiles
   !endif

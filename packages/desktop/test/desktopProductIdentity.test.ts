@@ -12,6 +12,7 @@ import {
 } from "../scripts/desktop-product-identity.mjs";
 import { formatAboutAttribution } from "../src/main/about.js";
 import { createCustomAboutDialogHtml } from "../src/main/aboutWindow.js";
+import { installScriptSource } from "../../../scripts/zcode-distribution/installer.mjs";
 
 describe("desktop product identity", () => {
   it("根锁文件的发布版本与构建版本一致", () => {
@@ -40,6 +41,22 @@ describe("desktop product identity", () => {
       expect(html).toContain("ZCode-Modefied Desktop App");
       expect(html).toContain("https://github.com/zai-org/ZCode");
     }
+  });
+
+  it("CLI 和 Source Server 提供新品牌命令及旧命令兼容别名", () => {
+    for (const manifestPath of [
+      "apps/zcode-cli/packages/cli/package.json",
+      "packages/zcode-server-cli/package.json",
+    ]) {
+      const manifest = JSON.parse(
+        readFileSync(resolve(import.meta.dirname, "../../..", manifestPath), "utf8"),
+      );
+      expect(manifest.bin["zcode-modefied"]).toBe(manifest.bin.zcode);
+    }
+    const installer = installScriptSource("https://downloads.example.com/zcode/");
+    expect(installer).toContain("for COMMAND_NAME in zcode-modefied zcode");
+    expect(installer).toContain('mv "$TARGET.new/zcode-modefied" "$TARGET"');
+    expect(installer).toContain('echo "ZCode-Modefied $VERSION installed."');
   });
 
   it("ZCODE_ENV=test 使用可与生产版并排安装的 Preview 身份", () => {

@@ -380,7 +380,7 @@ if (process.platform !== "win32") {
       if (!existsSync(join(installDir, "user-data.txt"))) {
         throw new Error(`${scenario}: unrelated file was removed`);
       }
-      if (readFileSync(join(installDir, "ZCode.exe")).length === 0) {
+      if (readFileSync(join(installDir, "ZCode-Modefied.exe")).length === 0) {
         throw new Error(`${scenario}: application payload was not installed`);
       }
     }
@@ -433,7 +433,7 @@ if (process.platform !== "win32") {
       throw new Error(`uninstaller log is missing a positive PID: ${failureLog}`);
     }
 
-    if (existsSync(join(failureInstallDir, "ZCode.exe"))) {
+    if (existsSync(join(failureInstallDir, "ZCode-Modefied.exe"))) {
       throw new Error("old cleanup fixture did not reproduce the deleted application");
     }
     // 真正运行旧清理进程，分别验证完整恢复、可选备份失败和成功后的新载荷写入。
@@ -508,7 +508,7 @@ if (process.platform !== "win32") {
       }
       if (
         scenario === "restore-failure" &&
-        readFileSync(join(backupDir, "ZCode.exe"), "utf8") !== "old application payload"
+        readFileSync(join(backupDir, "ZCode-Modefied.exe"), "utf8") !== "old application payload"
       ) {
         throw new Error(`${scenario}: recoverable application backup was lost`);
       }
@@ -542,32 +542,35 @@ if (process.platform !== "win32") {
       }
       if (installSucceeds) {
         if (
-          !readFileSync(join(recoveryInstallDir, "ZCode.exe")).equals(readFileSync(fixturePath)) ||
+          !readFileSync(join(recoveryInstallDir, "ZCode-Modefied.exe")).equals(
+            readFileSync(fixturePath),
+          ) ||
           readFileSync(installMarker, "utf8") !== "removed"
         ) {
           throw new Error(`${scenario}: new application payload was not installed after cleanup`);
         }
       } else if (scenario === "backup-and-uninstall-failure") {
-        if (existsSync(join(recoveryInstallDir, "ZCode.exe"))) {
+        if (existsSync(join(recoveryInstallDir, "ZCode-Modefied.exe"))) {
           throw new Error(`${scenario}: partial backup was incorrectly restored`);
         }
       } else if (
         scenario !== "restore-failure" &&
-        readFileSync(join(recoveryInstallDir, "ZCode.exe"), "utf8") !== "old application payload"
+        readFileSync(join(recoveryInstallDir, "ZCode-Modefied.exe"), "utf8") !==
+          "old application payload"
       ) {
         throw new Error(`${scenario}: original application bytes were lost`);
       }
       if (
         scenario === "self-manifest-recovery" &&
         readFileSync(join(recoveryInstallDir, ".zcode-install-manifest"), "utf8") !==
-          "ZCode.exe\r\nowned-by-zcode.txt\r\n.zcode-install-manifest\r\n"
+          "ZCode-Modefied.exe\r\nowned-by-zcode.txt\r\n.zcode-install-manifest\r\n"
       ) {
         throw new Error("self-manifest-recovery: original manifest bytes changed");
       }
       if (malformed) {
         assert.equal(
           readFileSync(join(recoveryInstallDir, ".zcode-install-manifest"), "utf8"),
-          "ZCode.exe\r\nowned-by-zcode.txt\r\n.zcode-install-manifest\r\nfixture.exe\r\nxx",
+          "ZCode-Modefied.exe\r\nowned-by-zcode.txt\r\n.zcode-install-manifest\r\nfixture.exe\r\nxx",
         );
         assert.equal(
           readFileSync(join(recoveryInstallDir, "owned-by-zcode.txt"), "utf8"),

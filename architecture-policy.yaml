@@ -2108,6 +2108,17 @@ global:
   acceptedUpstreamSnapshot: scripts/architecture/upstream-snapshot.json
 
 exceptions:
+  - id: third-party-brand-existing-files-edit
+    rule: unmanaged-new-file
+    paths:
+      - apps/zcode-cli/packages/cli/src/tui-prompt-handler-runtime.ts
+      - apps/zcode-cli/packages/core/src/system-reminder/incoming-message.ts
+      - packages/desktop/src/main/desktopZCodeDataSizeTelemetry.ts
+      - packages/desktop/src/main/windowsCuaOperationIndicatorContent.ts
+      - packages/desktop/src/main/zcodeDataSizeTelemetryState.ts
+      - packages/desktop/src/main/zcodeDataSizeWorkerClient.ts
+      - packages/ui/src/v4/officeSuggestedPrompts.ts
+    reason: 已准入的存量文件仅同步 ZCode-Modefied 第三方分支名称、界面文案与提示词（docs/branding/zcode-modefied-third-party-branch.md）；接口、状态所有者、协议与模块边界不变，不为纯品牌修改接管整个 legacy 包。
   - id: official-glm54-model-id-catalog-edit
     rule: unmanaged-new-file
     paths: [packages/shared/src/official-glm-model-id.ts]

@@ -571,7 +571,7 @@ export function ConversationShareManageLoader({
     >
       <header className="sticky top-0 z-20 border-b border-border bg-background">
         <div className="mx-auto flex h-16 w-full max-w-4xl items-center gap-4 px-4 sm:px-8">
-          {/* 与分享落地页同一套品牌组合（图标 + 字标，16px 后接标题），不再用纯文字「ZCode /」。 */}
+          {/* 与分享落地页同一套品牌组合（图标 + 字标，16px 后接标题），不再用纯文字「ZCode-Modefied /」。 */}
           <div
             data-share-manage-brand="true"
             className="flex shrink-0 items-center gap-2 text-foreground"

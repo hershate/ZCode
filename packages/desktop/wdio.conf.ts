@@ -473,7 +473,7 @@ const codingPlanDefaultDataPlaneResponse = createCodingPlanDataPlaneResponse(nul
 const E2E_AUTH_PROVIDER_ID = "zai";
 const E2E_AUTH_TOKEN = "e2e-oauth-token";
 const E2E_USER_PROFILE = {
-  displayName: "ZCode E2E",
+  displayName: "ZCode-Modefied E2E",
   id: "zcode-e2e-user",
   username: "zcode-e2e-user",
 };
@@ -705,7 +705,7 @@ process.env.USERPROFILE = E2E_HOME_DIR;
 process.env.ZCODE_E2E_HOME_DIR = E2E_HOME_DIR;
 process.env.ZCODE_E2E_RUN_ID = E2E_RUN_ID;
 process.env.ZCODE_DATA_BASE_DIR = E2E_HOME_DIR;
-process.env.ZCODE_DESKTOP_APPLICATION_NAME = "ZCode E2E";
+process.env.ZCODE_DESKTOP_APPLICATION_NAME = "ZCode-Modefied E2E";
 process.env.ZCODE_DESKTOP_HOME_DIR = E2E_HOME_DIR;
 process.env.ZCODE_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA = "1";
 // 修复原因：从 ZCode 客户端拉起的 shell 里带有应用自身环境（ZCODE_ENV=production、
@@ -1291,7 +1291,7 @@ function prepareZCodeAgentServer(): boolean {
     // 会并发覆盖同一 dist 目录。跳过时仍校验入口，避免旧或缺失产物静默启动。
     console.log("[e2e] ZCODE_E2E_SKIP_AGENT_BUILD=1, skipping agent build");
     if (!existsSync(ZCODE_CLI_ENTRYPOINT)) {
-      throw new Error(`ZCode CLI entrypoint not found: ${ZCODE_CLI_ENTRYPOINT}`);
+      throw new Error(`ZCode-Modefied CLI entrypoint not found: ${ZCODE_CLI_ENTRYPOINT}`);
     }
     configureZCodeAgentServerEnv();
     return false;
@@ -1308,7 +1308,7 @@ function prepareZCodeAgentServer(): boolean {
   });
 
   if (!existsSync(ZCODE_CLI_ENTRYPOINT)) {
-    throw new Error(`ZCode CLI entrypoint not found: ${ZCODE_CLI_ENTRYPOINT}`);
+    throw new Error(`ZCode-Modefied CLI entrypoint not found: ${ZCODE_CLI_ENTRYPOINT}`);
   }
 
   configureZCodeAgentServerEnv();
@@ -2992,7 +2992,7 @@ async function materializeOffPeakMockZCodeBuiltinProviderConfig(
       (rule) => rule.providerId === providerId,
     )?.config;
     if (!offPeakProvider?.api) {
-      throw new Error(`ZCode Built-in Config 缺少 ${providerId}.api`);
+      throw new Error(`ZCode-Modefied Built-in Config 缺少 ${providerId}.api`);
     }
     offPeakProvider.api.baseUrl = `http://127.0.0.1:${port}/api/v1/off-peak/anthropic`;
     // 原闲时 fixture 的单模型白名单应迁到当前 Built-in 输入，不能继续依赖已退役的
@@ -3139,7 +3139,7 @@ async function armCurrentElectronAppQuit(stage: string) {
     const result = (await browser.electron.execute((electron) => {
       const currentAppPid = process.pid;
       const appName = electron.app.getName();
-      if (appName !== "ZCode E2E") {
+      if (appName !== "ZCode-Modefied E2E") {
         return {
           appName,
           appPid: currentAppPid,
@@ -3823,7 +3823,7 @@ function seedE2EGitCommitDialogWorkspace(specs: string[] = []) {
   writeFileSync(resolve(workspacePath, "README.md"), "Git commit dialog E2E workspace\n", "utf-8");
   runGitE2ECommand(workspacePath, ["init"]);
   runGitE2ECommand(workspacePath, ["checkout", "-B", "main"]);
-  runGitE2ECommand(workspacePath, ["config", "user.name", "ZCode E2E"]);
+  runGitE2ECommand(workspacePath, ["config", "user.name", "ZCode-Modefied E2E"]);
   runGitE2ECommand(workspacePath, ["config", "user.email", "zcode-e2e@example.com"]);
   runGitE2ECommand(workspacePath, ["add", "README.md"]);
   runGitE2ECommand(workspacePath, ["commit", "-m", "chore: seed git commit dialog e2e"]);
@@ -5309,7 +5309,7 @@ export const config: WebdriverIO.Config = {
     ZCODE_DATA_BASE_DIR: E2E_HOME_DIR,
     ZCODE_BUILTIN_PROVIDER_CONFIG_FILE:
       INITIAL_ZCODE_BUILTIN_PROVIDER_CONFIG_FILE ?? E2E_DEFAULT_ZCODE_BUILTIN_PROVIDER_CONFIG_FILE,
-    ZCODE_DESKTOP_APPLICATION_NAME: "ZCode E2E",
+    ZCODE_DESKTOP_APPLICATION_NAME: "ZCode-Modefied E2E",
     ZCODE_DESKTOP_HOME_DIR: E2E_HOME_DIR,
     ZCODE_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA: "1",
     ZCODE_DISABLE_FIXED_REMOTE_DEBUGGING_PORT: "1",
