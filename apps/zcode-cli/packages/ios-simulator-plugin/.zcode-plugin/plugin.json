@@ -1,8 +1,10 @@
 {
   "name": "ios-simulator",
   "version": "0.1.0",
-  "description": "Provides iOS development workflows and simulator automation for ZCode.",
-  "author": { "name": "Z.ai" },
+  "description": "Provides iOS development workflows and simulator automation for ZCode-Modefied.",
+  "author": {
+    "name": "Z.ai"
+  },
   "license": "MIT",
   "skills": "skills",
   "commands": "commands",

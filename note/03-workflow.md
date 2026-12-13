@@ -37,7 +37,7 @@ flowchart TD
 | 开发文档站         | `pnpm dev:docs`                                       | 协议、结构、stdio、能力和功能边界可视化                  |
 | E2E 报告           | `pnpm dev:e2e-report`                                 | 报告查看器默认 4173                                      |
 | CLI 源码           | `pnpm --filter @zcode/cli dev`                        | 直接执行 Agent CLI；无参数进入 TUI                       |
-| 发行包 Web         | `zcode --web`                                         | 由发行 runner 启动 Server 并注入 Agent 路径与 token 策略 |
+| 发行包 Web         | `zcode-modefied --web`（`zcode --web` 为兼容别名）                                         | 由发行 runner 启动 Server 并注入 Agent 路径与 token 策略 |
 | 官方 MCP 开发      | `pnpm dev:official-mcp`                               | 独立官方 MCP server 开发入口                             |
 
 Desktop 构建与字节码边界见[desktop-bundle.md](../docs/electron/desktop-bundle.md)，CLI 参数见[使用指南](../apps/zcode-cli/docs/usage/README.md)，远控静态发布见[web-remote-control-architecture.md](../docs/web-remote-control/web-remote-control-architecture.md)。

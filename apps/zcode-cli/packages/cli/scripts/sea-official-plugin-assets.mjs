@@ -26,7 +26,7 @@ const officeInvocationPaths = [
   "scripts/libreoffice-profile/user/basic/dialog.xlc",
   "scripts/libreoffice-profile/user/basic/Standard/script.xlb",
   "scripts/libreoffice-profile/user/basic/Standard/dialog.xlb",
-  "scripts/libreoffice-profile/user/basic/Standard/ZCode.xba",
+  "scripts/libreoffice-profile/user/basic/Standard/ZCode-Modefied.xba",
 ];
 
 const officeViewerRuntimePaths = ["dist/server.mjs", "dist/ui/assets.json", "dist/ui/panel.html"];
@@ -335,7 +335,10 @@ export const collectSeaOfficialPluginAssets = async ({
       if (shouldIncludePluginFile(relativePath)) pluginSources.push({ relativePath, sourcePath });
     }
     for (const file of runtimeFiles) {
-      pluginSources.push({ relativePath: file.path.split("/").join(sep), sourcePath: file.sourcePath });
+      pluginSources.push({
+        relativePath: file.path.split("/").join(sep),
+        sourcePath: file.sourcePath,
+      });
     }
     for (const { relativePath, sourcePath } of pluginSources) {
       const bytes = await readFile(sourcePath);

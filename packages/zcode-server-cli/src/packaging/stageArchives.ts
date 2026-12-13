@@ -30,6 +30,7 @@ export async function runPackagingCommand(
             .replace(/^(?:\.\/|zcode-server-[^/]+\/)/u, "");
           const executable =
             path === "bin/zcode" ||
+            path === "bin/zcode-modefied" ||
             path === "runtime/node" ||
             /^runtime\/tools\/(?:bfs\/bfs|ripgrep\/rg|ugrep\/ugrep)$/u.test(path) ||
             /^runtime\/node_modules\/node-pty\/prebuilds\/[^/]+\/spawn-helper$/u.test(path);

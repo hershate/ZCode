@@ -1,6 +1,8 @@
-# ZCode CLI
+# ZCode-Modefied CLI
 
-ZCode's Agent CLI provides an interactive terminal and non-interactive task execution. It is part of this pnpm workspace; build it from the repository root with the Node and pnpm versions in [mise.toml](../../mise.toml).
+ZCode-Modefied is a third-party open-source fork of [ZCode (zai-org/ZCode)](https://github.com/zai-org/ZCode), not an official Z.ai product. It is modified under the Apache License 2.0 and retains the original copyright and third-party notices. The upstream project does not endorse or warrant this fork.
+
+ZCode-Modefied's Agent CLI provides an interactive terminal and non-interactive task execution. It is part of this pnpm workspace; build it from the repository root with the Node and pnpm versions in [mise.toml](../../mise.toml).
 
 ```sh
 pnpm install --frozen-lockfile

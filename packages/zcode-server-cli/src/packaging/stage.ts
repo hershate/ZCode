@@ -322,16 +322,15 @@ export async function stageRelease(options: StageOptions): Promise<StagedRelease
     join(runtimeDir, "packages"),
   );
 
-  const launcherPath = join(
-    releaseDir,
-    "bin",
-    options.target.startsWith("win32-") ? "zcode.cmd" : "zcode",
-  );
-  await writeFile(launcherPath, POSIX_LAUNCHER, "utf8");
-  if (options.target.startsWith("win32-")) {
-    await writeFile(launcherPath, WINDOWS_LAUNCHER, "utf8");
-  } else {
-    await chmod(launcherPath, 0o755);
+  const isWindows = options.target.startsWith("win32-");
+  const launcherNames = isWindows
+    ? ["zcode-modefied.cmd", "zcode.cmd"]
+    : ["zcode-modefied", "zcode"];
+  const launcherContent = isWindows ? WINDOWS_LAUNCHER : POSIX_LAUNCHER;
+  for (const launcherName of launcherNames) {
+    const launcherPath = join(releaseDir, "bin", launcherName);
+    await writeFile(launcherPath, launcherContent, "utf8");
+    if (!isWindows) await chmod(launcherPath, 0o755);
   }
 
   const componentSpecs = [

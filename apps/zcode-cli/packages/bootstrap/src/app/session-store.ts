@@ -92,7 +92,7 @@ export async function openStartupSessionStore(
   startupTimer: StartupTimer,
 ): Promise<SqliteSessionStore> {
   const dbPath = getSessionDbPath(configResult);
-  startupTimer.start("ZCode SQLite migration started", {
+  startupTimer.start("ZCode-Modefied SQLite migration started", {
     context: { dbPath },
     event: "bootstrap.app.startup.sqlite_migration.started",
     stage: "migrate_session_db",
@@ -109,7 +109,7 @@ export async function openStartupSessionStore(
       },
     },
   );
-  startupTimer.mark("ZCode SQLite migration completed", {
+  startupTimer.mark("ZCode-Modefied SQLite migration completed", {
     context: { dbPath },
     event: "bootstrap.app.startup.sqlite_migration.completed",
     stage: "migrate_session_db",

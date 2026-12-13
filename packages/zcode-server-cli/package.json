@@ -2,7 +2,8 @@
   "name": "@zcode/server-cli",
   "private": true,
   "bin": {
-    "zcode": "./dist/server-cli.js"
+    "zcode": "./dist/server-cli.js",
+    "zcode-modefied": "./dist/server-cli.js"
   },
   "type": "module",
   "exports": {

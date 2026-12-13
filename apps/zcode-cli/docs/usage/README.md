@@ -1,4 +1,6 @@
-# ZCode CLI 使用指南
+# ZCode-Modefied CLI 使用指南
+
+ZCode-Modefied 是 [ZCode（zai-org/ZCode）](https://github.com/zai-org/ZCode) 的第三方开源分支，不是 Z.ai 官方产品。基于 Apache License 2.0 修改，保留原版权及第三方声明；上游不对本分支提供背书或担保。推荐使用 `zcode-modefied` 命令，`zcode` 保留为兼容别名；示例中的内部包名和 `ZCODE_` 环境变量不变。
 
 本指南面向从开源仓库构建 CLI 的使用者，重点介绍非交互调用、扩展配置和任务评测。无参数启动的 TUI 也可用于交互操作。本文随源码维护；不要仅凭 `0.16.x` 版本号判断两个构建的能力相同。
 
@@ -20,7 +22,7 @@
 
 ## 版本与验证
 
-每次运行至少保存 `zcode --version`、`zcode doctor --json`、构建提交号或二进制 SHA-256。记录插件版本、模型 ID、模型配置和任务工作区。模型目录或插件市场可能独立更新，因此相同 CLI 版本不等于相同运行条件。
+每次运行至少保存 `zcode-modefied --version`、`zcode-modefied doctor --json`、构建提交号或二进制 SHA-256。记录插件版本、模型 ID、模型配置和任务工作区。模型目录或插件市场可能独立更新，因此相同 CLI 版本不等于相同运行条件。
 
 本指南描述当前源码接口。旧构建可能缺少 `--workflow-mode`，或仍使用旧模型配置。先用对应章节的小型自检确定能力；`--help` 可能没有展示解析器支持的全部参数，不能只靠帮助文本判定。
 

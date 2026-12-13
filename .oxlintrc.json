@@ -131,6 +131,8 @@
         "**/apps/zcode-cli/packages/adapters/src/model/runner-stream.ts",
         "**/apps/zcode-cli/packages/bootstrap/src/plugins.ts",
         "**/apps/zcode-cli/packages/adapters/src/storage/session-store/migrations.ts",
+        // 调试台沿用上游存量页面，本次仅替换产品名；不为品牌文案机械拆分只读视图。
+        "**/apps/zcode-cli/packages/debug/src/App.tsx",
         "**/apps/zcode-cli/packages/adapters/src/storage/session-store/sqlite-session-store.ts",
         "**/apps/zcode-cli/packages/bootstrap/src/app/create-app.ts",
         "**/apps/zcode-cli/packages/bootstrap/src/app/session-facade.ts",

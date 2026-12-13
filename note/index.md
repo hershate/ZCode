@@ -26,10 +26,10 @@
 | 形态          | 启动入口                                           | 进程与权威                                                                                                 |
 | ------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | Desktop       | `pnpm dev:desktop`                                 | Electron Main + Renderer + 每窗口 Window Host + App 级 Scheduler、Extension Host、预装工具进程 + Agent CLI |
-| Web 工作台    | `pnpm dev:web` 或发行包 `zcode --web`              | Hono HTTP/WS + 浏览器共享 UI + 本机 Agent CLI                                                              |
-| 终端 Agent    | `zcode` / `pnpm --filter @zcode/cli dev`           | OpenTUI + React；可直接连接同一 core，也可经 app-server 驱动                                               |
+| Web 工作台    | `pnpm dev:web` 或发行包 `zcode-modefied --web`              | Hono HTTP/WS + 浏览器共享 UI + 本机 Agent CLI                                                              |
+| 终端 Agent    | `zcode-modefied`（`zcode` 为兼容别名）/ `pnpm --filter @zcode/cli dev`           | OpenTUI + React；可直接连接同一 core，也可经 app-server 驱动                                               |
 | 手机远控      | `pnpm dev:web-remote-control`，页面 `/remote/v4`   | 外部 Relay V2 + Desktop shared-host attachment；复用桌面已有 Host 和 runtime                               |
-| Source Server | `zcode serve` / `zcode serve --daemon`             | Supervisor + Server Core + Workspace Agent；SSH/WSL/Docker 经 R3 Transport 接入                            |
+| Source Server | `zcode-modefied serve` / `zcode-modefied serve --daemon`             | Supervisor + Server Core + Workspace Agent；SSH/WSL/Docker 经 R3 Transport 接入                            |
 | 分享页        | `pnpm build:web-share` / `pnpm dev:web-share:test` | 独立 `web-share` 入口，复用只读时间线和分享管理 UI                                                         |
 | 开发者文档站  | `pnpm dev:docs`                                    | 协议、结构、stdio 流量、能力图和功能边界可视化                                                             |
 

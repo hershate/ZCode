@@ -236,7 +236,9 @@ describe("protocol slash command surface", () => {
       });
 
       expect(prompt).not.toContain("```!");
-      expect(prompt).toContain(`the /ralph-loop command file (user/plugin), not from ZCode.`);
+      expect(prompt).toContain(
+        `the /ralph-loop command file (user/plugin), not from ZCode-Modefied.`,
+      );
       // 命令文本自带 "/scripts/..."，期望值不能用 join() 拼平台分隔符；工作区变量由 Bash 环境提供，保持原文。
       // Windows 上插件路径改写成正斜杠，期望值按同一规则换算；POSIX 路径不受影响。
       expect(prompt).toContain(
@@ -254,9 +256,12 @@ describe("protocol slash command surface", () => {
     try {
       await mkdir(commands, { recursive: true });
       for (const variable of ["CLAUDE_SESSION_ID", "CLAUDE_SKILL_DIR"]) {
-        await writeCommand(commands, "runtime-context", "Runtime context", [
-          "```!", `echo \"$${variable}\"`, "```",
-        ].join("\n"));
+        await writeCommand(
+          commands,
+          "runtime-context",
+          "Runtime context",
+          ["```!", `echo \"$${variable}\"`, "```"].join("\n"),
+        );
         const prompt = await resolveZCodeCustomCommandPrompt("/runtime-context", {
           env: { ZCODE_ENV: "test", ZCODE_STORAGE_DIR: join(tempRoot, "storage") },
           homeDirectory: home,

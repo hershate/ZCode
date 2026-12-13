@@ -13,20 +13,20 @@ import {
 import { installScriptSource } from "./zcode-distribution/installer.mjs";
 
 const root = resolve(import.meta.dirname, "..");
-const defaultOutDir = resolve(root, "dist", "zcode");
+const defaultOutDir = resolve(root, "dist", "zcode-modefied");
 const defaultBaseUrl = (await loadEndpointEnv()).ZCODE_DIST_BASE_URL?.trim() || "";
-const packageDirName = "zcode";
+const packageDirName = "zcode-modefied";
 const usage = `Usage:
   pnpm build:zcode
   node scripts/build-zcode.mjs --skip-build
   node scripts/build-zcode.mjs --version 3.3.3-dev.1
-  node scripts/build-zcode.mjs --out-dir dist/zcode
+  node scripts/build-zcode.mjs --out-dir dist/zcode-modefied
   node scripts/build-zcode.mjs --base-url http://host/zcode/deps/zcode/
 
 Options:
   --skip-build        Reuse existing web/server/agent build outputs.
   --version <text>    Release version. Defaults to root package.json version.
-  --out-dir <path>    Output directory. Defaults to dist/zcode.
+  --out-dir <path>    Output directory. Defaults to dist/zcode-modefied.
   --base-url <url>    Default install.sh download base URL.
   --help, -h          Show this help.
 `;
@@ -190,6 +190,8 @@ async function stageZCodePackage({ packageRoot, version }) {
     resolve(root, "apps/zcode-cli/packages/cli/dist/THIRD-PARTY-NOTICES.md"),
     resolve(packageRoot, "agent/THIRD-PARTY-NOTICES.md"),
   );
+  await cp(resolve(root, "LICENSE"), resolve(packageRoot, "LICENSE"));
+  await cp(resolve(root, "NOTICE.md"), resolve(packageRoot, "NOTICE.md"));
   await chmod(resolve(packageRoot, "agent", "zcode.cjs"), 0o755);
 
   await stageTuiRuntime(packageRoot);
@@ -207,7 +209,7 @@ async function stageZCodePackage({ packageRoot, version }) {
     resolve(packageRoot, "package.json"),
     JSON.stringify(
       {
-        name: "zcode-runtime",
+        name: "zcode-modefied-runtime",
         private: true,
         type: "module",
         version,
@@ -242,7 +244,7 @@ async function main() {
   const rootPackageJson = await readJson(resolve(root, "package.json"));
   const version = options.version ?? rootPackageJson.version;
   if (!version || typeof version !== "string") {
-    throw new Error("Unable to resolve ZCode version.");
+    throw new Error("Unable to resolve ZCode-Modefied version.");
   }
 
   await buildOutputs(options.skipBuild);
@@ -276,7 +278,7 @@ async function main() {
       {
         baseUrl: options.baseUrl,
         createdAt: new Date().toISOString(),
-        name: "zcode",
+        name: "zcode-modefied",
         sha256,
         tarball: tarballName,
         version,

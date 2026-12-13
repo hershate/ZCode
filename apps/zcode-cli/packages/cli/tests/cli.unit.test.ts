@@ -1358,7 +1358,7 @@ test("TUI custom command expansion hands shell blocks to the model like the app 
     },
   });
 
-  assert.match(prompt, /the \/probe command file \(user\/plugin\), not from ZCode\./);
+  assert.match(prompt, /the \/probe command file \(user\/plugin\), not from ZCode-Modefied\./);
   // 代码块结束后原文另起一行；插件变量换成真实路径，工作区变量留给 Bash 环境；参数原样进入。
   assert.ok(prompt.includes("```bash\ngit status\n```\n, then report."));
   assert.ok(
@@ -3196,7 +3196,7 @@ test("command center resolves plugin labels from listings by stable plugin id", 
   );
   assert.equal(
     items.find((item) => item.id === "zcode-cua@unlisted-marketplace")?.primary,
-    "○ ZCode Cua",
+    "○ ZCode-Modefied Cua",
   );
 });
 
@@ -4285,7 +4285,7 @@ export async function main() {
     assert.equal(exitCode, 1);
     assert.match(
       ctx.stderr.output(),
-      /Captured ZCode CUA broker credentials may only launch the trusted shared node_repl host/,
+      /Captured ZCode-Modefied CUA broker credentials may only launch the trusted shared node_repl host/,
     );
     await assert.rejects(readFile(outputPath, "utf8"), { code: "ENOENT" });
   } finally {
@@ -4458,7 +4458,7 @@ export async function main() {
     assert.equal(await run(ctx), 1);
     assert.match(
       ctx.stderr.output(),
-      /Captured ZCode CUA broker credentials may only launch the trusted shared node_repl host/,
+      /Captured ZCode-Modefied CUA broker credentials may only launch the trusted shared node_repl host/,
     );
     await assert.rejects(readFile(outputPath, "utf8"), { code: "ENOENT" });
   } finally {

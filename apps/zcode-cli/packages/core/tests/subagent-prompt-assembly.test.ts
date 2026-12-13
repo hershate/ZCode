@@ -167,7 +167,7 @@ function expectNoInjectedAgentsMd(request: any): void {
 }
 
 describe("subagent provider-visible prompt assembly", () => {
-  it("assembles Explore child system messages with ZCode prefix, agent prompt, notes, and environment context", async () => {
+  it("assembles Explore child system messages with ZCode-Modefied prefix, agent prompt, notes, and environment context", async () => {
     const sessionId = createSessionId("subagent-prompt-explore");
     const contextSourcePort = createParentContextSourcePort();
     const resolveContext = vi.spyOn(contextSourcePort, "resolveContextSources");
@@ -247,8 +247,8 @@ describe("subagent provider-visible prompt assembly", () => {
     expectSystemMessagesCached(childRequests[0]);
     const systems = systemContents(childRequests[0]);
     expect(systems.map((content) => content.endsWith("\n"))).toEqual([false, false]);
-    expect(systems[0]).toBe("You are ZCode, an interactive agent");
-    expect(systems[1]).toMatch(/^\nYou are ZCode Explore/u);
+    expect(systems[0]).toBe("You are ZCode-Modefied, an interactive agent");
+    expect(systems[1]).toMatch(/^\nYou are ZCode-Modefied Explore/u);
     expect(systems[1]).toContain("READ-ONLY MODE");
     expect(systems[1]).toContain("\n\nNotes:");
     expect(systems[1]).toContain("Agent threads always have their cwd reset between bash calls");
@@ -363,8 +363,8 @@ describe("subagent provider-visible prompt assembly", () => {
     expectSystemMessagesCached(childRequests[0]);
     const systems = systemContents(childRequests[0]);
     expect(systems).toHaveLength(2);
-    expect(systems[0]).toBe("You are ZCode, an interactive agent");
-    expect(systems[1]).toContain("You are an agent for ZCode CLI");
+    expect(systems[0]).toBe("You are ZCode-Modefied, an interactive agent");
+    expect(systems[1]).toContain("You are an agent for ZCode-Modefied CLI");
     expect(systems[1]).toContain("Complete the task fully—don't gold-plate");
     expect(systems[1]).toContain("the caller will relay this to the user");
     expect(systems[1]).not.toContain("fully--don't gold-plate");
@@ -472,7 +472,7 @@ describe("subagent provider-visible prompt assembly", () => {
       expectSystemMessagesCached(childRequests[0]);
       const systems = systemContents(childRequests[0]);
       expect(systems).toHaveLength(2);
-      expect(systems[0]).toBe("You are ZCode, an interactive agent");
+      expect(systems[0]).toBe("You are ZCode-Modefied, an interactive agent");
       expect(systems[1]).toMatch(
         /^\nYou are a focused code researcher\. Return concise findings\.\n\nMessages from the agent that launched you — .+\n\nNotes:/u,
       );
@@ -521,7 +521,7 @@ describe("subagent provider-visible prompt assembly", () => {
     expectSystemMessagesCached({ messages: result.systemMessages });
     const systems = systemContents({ messages: result.systemMessages });
     expect(systems).toHaveLength(2);
-    expect(systems[0]).toBe("You are ZCode, an interactive agent");
+    expect(systems[0]).toBe("You are ZCode-Modefied, an interactive agent");
     expect(systems[1]).toMatch(/^\n\nMessages from the agent that launched you — .+\n\nNotes:/u);
     expect(systems[1]).not.toContain("<env>");
     // 主会话的 Finishing work 与 memory notes 两段不进子代理。
@@ -746,7 +746,7 @@ describe("subagent provider-visible prompt assembly", () => {
       expectSystemMessagesCached(request);
       const systems = systemContents(request);
       expect(systems).toHaveLength(2);
-      expect(systems[0]).toBe("You are ZCode, an interactive agent");
+      expect(systems[0]).toBe("You are ZCode-Modefied, an interactive agent");
       expect(systems[1]).toMatch(
         /^\nYou are a focused child agent\. Keep the result concise\.\n\nMessages from the agent that launched you — .+\n\nNotes:/u,
       );
@@ -758,7 +758,7 @@ describe("subagent provider-visible prompt assembly", () => {
       expect(allMessageText(request)).not.toContain(
         "You help the user with software engineering work in the current workspace.",
       );
-      expect(allMessageText(request)).not.toContain("# ZCode Desktop Context");
+      expect(allMessageText(request)).not.toContain("# ZCode-Modefied Desktop Context");
     }
   });
 });

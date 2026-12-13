@@ -20,6 +20,7 @@ import {
 } from "../src/packaging/stageDependencies.js";
 import { resolveHostTarCommand } from "../src/packaging/tarCommand.js";
 import { runPackagingCommand } from "../src/packaging/stageArchives.js";
+import { writeStableLauncher } from "../src/runtime/stableLauncher.js";
 
 const execFileAsync = promisify(execFile);
 async function runTar(args: string[]): Promise<void> {
@@ -37,6 +38,7 @@ describe("POSIX archive executable modes", () => {
       const archivePath = join(await makeTempDir(), "release.tar.gz");
       const executables = [
         "bin/zcode",
+        "bin/zcode-modefied",
         "runtime/node",
         "runtime/tools/bfs/bfs",
         "runtime/tools/ripgrep/rg",
@@ -326,6 +328,7 @@ describe("stageRelease", () => {
     const launcher = await readFile(join(releaseDir, "bin", "zcode"), "utf8");
     expect(launcher).toContain('"$DIR/runtime/node"');
     expect(launcher).toContain('"$DIR/runtime/server-cli.js"');
+    expect(await readFile(join(releaseDir, "bin", "zcode-modefied"), "utf8")).toBe(launcher);
     const launcherStat = await stat(join(releaseDir, "bin", "zcode"));
     // Bugfix: NTFS 不保留 POSIX exec 位（Windows 上 stat.mode 恒无 0o111 位），
     // 可执行性断言只在 POSIX 宿主上生效；Windows 宿主仍验证文件存在与内容。
@@ -506,9 +509,11 @@ describe("stageRelease", () => {
       ).paths,
     ).not.toContain("runtime/tools");
     expect(staged.archivePath).toMatch(/\.zip$/u);
-    expect(await readFile(join(staged.releaseDir, "bin", "zcode.cmd"), "utf8")).toContain(
-      "node.exe",
-    );
+    for (const launcherName of ["zcode-modefied.cmd", "zcode.cmd"]) {
+      expect(await readFile(join(staged.releaseDir, "bin", launcherName), "utf8")).toContain(
+        "node.exe",
+      );
+    }
     await expect(stat(join(staged.releaseDir, "runtime", "node.exe"))).resolves.toBeTruthy();
     await expect(
       stat(join(staged.releaseDir, "runtime", "tools", "ripgrep", "rg.exe")),
@@ -1009,6 +1014,22 @@ describe("stageRelease", () => {
         await readFile(fixture.agentBundlePath),
       );
     },
+  );
+});
+
+it("writes branded and compatibility stable launchers with identical content", async () => {
+  const bin = join(await makeTempDir(), "bin");
+  const platform = process.platform === "win32" ? "win32" : "linux";
+  const legacyLauncher = await writeStableLauncher(
+    { stableBinDir: bin } as Parameters<typeof writeStableLauncher>[0],
+    platform,
+    { command: process.execPath, entry: "server-cli.js" },
+  );
+  const [brandedName, legacyName] =
+    platform === "win32" ? ["zcode-modefied.cmd", "zcode.cmd"] : ["zcode-modefied", "zcode"];
+  expect(legacyLauncher).toBe(join(bin, legacyName));
+  expect(await readFile(join(bin, brandedName), "utf8")).toBe(
+    await readFile(join(bin, legacyName), "utf8"),
   );
 });
 

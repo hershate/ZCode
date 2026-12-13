@@ -2583,7 +2583,7 @@ describe("session persistence", () => {
         "user",
       ]);
       expect(capturedMessages.map((message) => message.content)).toEqual([
-        expect.stringContaining("You are ZCode"),
+        expect.stringContaining("You are ZCode-Modefied"),
         expect.stringContaining("# Harness"),
         // 环境、模型与日期是历史中的动态公告，按宣告顺序排在首个 prompt 之前。
         expect.stringContaining("# Context management"),
@@ -2680,7 +2680,7 @@ describe("session persistence", () => {
       expect(resume.appliedMessageCount).toBe(8);
       expect(result.response).toBe("second answer");
       expect(capturedMessages.map((message) => message.content)).toEqual([
-        expect.stringContaining("You are ZCode"),
+        expect.stringContaining("You are ZCode-Modefied"),
         expect.stringContaining("# Harness"),
         expect.stringContaining("# Context management"),
         expect.stringContaining("SessionStart hook additional context: "),
@@ -2953,7 +2953,7 @@ describe("session persistence", () => {
       isGitRepository: true,
       gitBranch: "feature/original",
       gitMainBranch: "main",
-      gitUser: "ZCode Tester <tester@example.com>",
+      gitUser: "ZCode-Modefied Tester <tester@example.com>",
       gitStatus: "dirty",
       gitStatusLines: [" M first.ts"],
       recentCommits: ["abc123 first commit"],
