@@ -19,6 +19,9 @@
 | [协议规范](07-protocol-specification.md) | NDJSON、二进制 Channel、V4 的 40 个 RPC 方法与 39 种命令、topic、附件、旧协议、交互和偏斜恢复 | 814 行 |
 | [远程设备详卷](08-remote-devices.md) | Relay V2、二维码/账号/设备、手机 owner 与 bridge、raw ACK/replay、Source 握手/安装/换代 | 497 行 |
 | [功能专题](09-feature-flows.md) | Service Channel 全集、Provider、worktree、插件/MCP、Browser、Office、自动化、分享、数据治理、终端/语音/CUA | 555 行 |
+| [协议数据字典](10-protocol-data-dictionary.md) | 行模型、输入 intent、交互、Workflow、App Control、MCP Apps、Browser 与共享嵌套字段 | 466 行 |
+| [远程进程控制](11-remote-process-control.md) | Supervisor JSONL、Core 活性、release 更新回滚、Source Directory、attachment ready 与 Provider Provisioning | 373 行 |
+| [工具与外部功能](12-tool-and-external-feature-flows.md) | 59 个工具候选名、工具全生命周期、32 种 Bot 解析结果、Web/stdio、SSH/WSL/Docker、文件/Git/记忆/分享 | 601 行 |
 
 按用户指定范围，本次没有 AI 工作流替代报告或 Skill Blueprint，也没有对应 `blueprints/` 目录。
 
@@ -40,6 +43,9 @@
 | 查询协议字段与命令 | [协议分层](07-protocol-specification.md#1-五层协议栈与数据方向)、[39 种命令](07-protocol-specification.md#7-v4command39-种命令的完整参数面)、[40 个 RPC 方法](07-protocol-specification.md#8-v4-全部-40-个-rpc-方法及查询载荷) | `packages/shared/src/zcode-protocol-v4/command.ts:88-489`、`packages/shared/src/zcode-protocol-v4/transport.ts:349-417` |
 | 追踪每个控制分支 | [命令准入](06-control-flows.md#2-命令准入的完整控制链)、[权限优先级](06-control-flows.md#5-权限控制的精确优先级)、[V4 恢复](06-control-flows.md#11-v4-订阅断档与恢复控制) | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/command-inbox.ts:182-293`、`apps/zcode-cli/packages/core/src/permission/service.ts:112-313` |
 | 查询具体功能的真实执行路径 | [功能总路由](09-feature-flows.md#01-全部用户交互的总分派)、[远程之外的功能专题](09-feature-flows.md#2-登录provider-与模型执行材料) | `packages/services/src/model-provider/providerRuntime.ts:65-140`、`packages/client/src/remoteServiceAccess.ts:77-171` |
+| 展开协议嵌套字段 | [输入 intent](10-protocol-data-dictionary.md#3-v4-输入-intent-与提交解析)、[行模型](10-protocol-data-dictionary.md#4-v4-conversationrow-逐字段字典)、[App Control](10-protocol-data-dictionary.md#8-app-control--session-control-的完整参数和结果) | `packages/shared/src/zcode-protocol-v4/rows.ts:16-535`、`packages/shared/src/zcode-protocol-v4/input-intent.ts:19-130` |
+| 追踪远端进程与换代 | [Supervisor 协议](11-remote-process-control.md#2-supervisor-控制协议)、[远程会话创建与 attachment](11-remote-process-control.md#5-远程会话从创建到可用) | `packages/zcode-server-cli/src/contracts.ts:118-182`、`packages/zcode-server-cli/src/supervisor/supervisor.ts:498-542` |
+| 追踪工具、Bot 与外部服务 | [工具注册](12-tool-and-external-feature-flows.md#1-工具注册与模型投影)、[Bot 全链](12-tool-and-external-feature-flows.md#4-bot第三方消息到同一任务运行时)、[远端后端](12-tool-and-external-feature-flows.md#6-ssh--wsl--docker-后端的真实传输) | `apps/zcode-cli/packages/core/src/tool/executor/call-runner.ts:84-905`、`packages/services/src/bots/botsService.ts:8960-9907` |
 | 既有项目说明 | [note 项目理解索引](../../../note/index.md) | 已有架构、数据安全和分包文档 |
 
 ## 3. 主要结论
@@ -69,6 +75,9 @@
 - V4 的 40 个 RPC 方法名、39 种命令 payload、全部旧方法词表、旧 session event、生产与 Controller topic、附件事务和版本/错误边界。
 - Relay V2 的 HTTP/WS 字段、二维码与账号设备身份、手机页面 owner、workspace bridge、raw RPC 分片/ACK/重放、Source Server 的 probe/install/daemon/握手/恢复。
 - Service Channel 完整词汇，以及 Provider、OAuth、worktree、插件/技能/MCP、Browser、Office、Automation、OffPeak、Share、设置/凭据、终端/语音/CUA 和数据删除的真实功能链。
+- Legacy/V4 行与 part、输入 intent、WorkflowRun、权限与插件交互、App/Session Control、MCP Apps、Browser、delta 合并及 ACK 前有界队列的嵌套字段。
+- Supervisor 控制帧、Core 活性与崩溃预算、不可变 release/更新事务、Source 身份目录、attachment ready 和 Provider Provisioning 回滚。
+- 工具注册/调度/校验/Hook/权限/超时/结果预算、Tool Search/MCP 动态投影、Bot 命令与游标、Web/stdio、远端 backend、文件/Git/记忆及分享 HTTP 客户端。
 
 ### 4.2 明确限制
 
@@ -86,7 +95,10 @@
 | Markdown 校验器 | `C:/Users/Z/.kimi-code/skills/codebase-analyzer/scripts/validate-markdown.py`，使用本机已有 Python 标准库 |
 | 校验范围 | 本目录全部 `.md`，递归检查代码围栏、表格、Mermaid、相对链接与 frontmatter |
 | 首次结果 | 主体 3 份报告仅缺少尚未创建的 `index.md` 链接；无其他 ERROR/WARN |
-| 最终结果 | 本目录全部 10 个 Markdown 文件与 `note/index.md` 均为 0 ERROR、0 WARN；1,128 处带行号源码引用均通过文件存在性与范围复核 |
-| 运行时验证 | 本次未执行，静态分析结论与运行时通过证明分开记录 |
+| 最终结果 | 本目录全部 13 个 Markdown 文件与 `note/index.md` 均为 0 ERROR、0 WARN；1,443 处带行号源码引用均通过文件存在性与范围复核 |
+| `pnpm typecheck` | 通过；本机 Node 24.22.1 高于声明的 24.14.0，pnpm 输出 engine 提示，无类型错误 |
+| `pnpm lint` | 通过；现有源码 525 条 warning、0 error，session-control 边界、LibreOffice 启动器和 Python 解释器检查通过 |
+| CodeGraph | `codegraph sync` 完成；随后 `codegraph status` 显示 9,592 files、199,564 nodes、626,757 edges，索引为 up to date |
+| 运行时验证 | 本次未启动应用、模型、真实远端或第三方 Bot，静态分析结论与运行时通过证明分开记录 |
 
 所有路径引用均指向当前检出源码。报告生成后的 Git 提交属于文档变化，不改变上述源码基线。

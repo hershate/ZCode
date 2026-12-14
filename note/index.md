@@ -72,6 +72,9 @@
 - [协议规范](../codebase-analyzer/reports/ZCode-Modefied-20261214-195343/07-protocol-specification.md)：字段、序列化、全部 V4 方法/命令、旧协议、订阅、附件和错误恢复。
 - [远程设备运行原理](../codebase-analyzer/reports/ZCode-Modefied-20261214-195343/08-remote-devices.md)：手机配对、共享 Host、raw ACK/replay、SSH/WSL/Docker Source Server 与换代。
 - [功能数据面与控制流](../codebase-analyzer/reports/ZCode-Modefied-20261214-195343/09-feature-flows.md)：Provider、worktree、插件/MCP、Browser、Office、自动化、分享、数据治理和本机能力。
+- [协议数据字典](../codebase-analyzer/reports/ZCode-Modefied-20261214-195343/10-protocol-data-dictionary.md)：行模型、输入 intent、Workflow、App Control、MCP Apps、Browser 与共享嵌套字段。
+- [远程进程控制](../codebase-analyzer/reports/ZCode-Modefied-20261214-195343/11-remote-process-control.md)：Supervisor、control JSONL、Core 活性、release 更新回滚、attachment 和 Provider Provisioning 事务。
+- [工具与外部功能详卷](../codebase-analyzer/reports/ZCode-Modefied-20261214-195343/12-tool-and-external-feature-flows.md)：工具注册/调度/权限/结果、Bot 命令与游标、Web/stdio、SSH/WSL/Docker、文件/Git/记忆/分享。
 - 本次为静态采样与核心链路深读；运行验证边界和各报告的证据范围记录在上述索引中。
 
 ## 4. 核心结论
