@@ -37,7 +37,7 @@ flowchart TD
 | 开发文档站         | `pnpm dev:docs`                                       | 协议、结构、stdio、能力和功能边界可视化                  |
 | E2E 报告           | `pnpm dev:e2e-report`                                 | 报告查看器默认 4173                                      |
 | CLI 源码           | `pnpm --filter @zcode/cli dev`                        | 直接执行 Agent CLI；无参数进入 TUI                       |
-| 发行包 Web         | `zcode-modefied --web`（`zcode --web` 为兼容别名）                                         | 由发行 runner 启动 Server 并注入 Agent 路径与 token 策略 |
+| 发行包 Web         | `zcode-modefied --web`（`zcode --web` 为兼容别名）    | 由发行 runner 启动 Server 并注入 Agent 路径与 token 策略 |
 | 官方 MCP 开发      | `pnpm dev:official-mcp`                               | 独立官方 MCP server 开发入口                             |
 
 Desktop 构建与字节码边界见[desktop-bundle.md](../docs/electron/desktop-bundle.md)，CLI 参数见[使用指南](../apps/zcode-cli/docs/usage/README.md)，远控静态发布见[web-remote-control-architecture.md](../docs/web-remote-control/web-remote-control-architecture.md)。
@@ -149,3 +149,66 @@ pnpm fmt:check
 | `pnpm lint`                 | 通过；0 errors、525 warnings，另有 session-control 与文档启动器检查通过                 |
 | `pnpm fmt:check`            | 失败；上游既有 9,910 个文件存在格式差异。`pnpm exec oxfmt --check note` 单独通过        |
 | 工作区与临时产物检查        | 通过；`note` 外无本次自行修改的产品代码，未创建临时验证脚本，CodeGraph 缓存位于忽略目录 |
+
+## 9. ZCode-Modefied 分支与 Windows x64 验收
+
+### 分支与兼容边界
+
+- 当前产品名为 `ZCode-Modefied`，Preview 为 `ZCode-Modefied Preview`；上游项目为 [zai-org/ZCode](https://github.com/zai-org/ZCode)，第三方分支声明及归属见[品牌规格](../docs/branding/zcode-modefied-third-party-branch.md)。
+- 桌面 AppId 为 `dev.zcode-modefied.app` / `dev.zcode-modefied.app.preview`；开发态 Windows AUMID 为 `cn.aminer.zcode-modefied`。
+- `zcode-modefied` 为 CLI、统一发行包及 Source Server 的新命令别名，`zcode` 继续指向同一入口。CLI 默认 `~/.zcode` 数据约定、`zcode://` 协议、`@zcode/*` 包名和 `ZCODE_` 环境变量保持兼容。
+- 上游 `ZCode Sites`、Z.ai/Coding Plan、协议名、历史发行 URL 和版权文本按来源保留；不得将本分支表述为 Z.ai 官方产品。
+- 对本次涉及的上游存量未受管文件采用 `third-party-brand-existing-files-edit` 精确路径例外，不新增模块所有者或改变业务依赖。
+
+### 工具链
+
+| 组件             | 实际使用版本                                             |
+| ---------------- | -------------------------------------------------------- |
+| Node.js          | 24.22.1；CLI manifest 的精确 24.14.0 产生 engine warning |
+| pnpm             | 10.33.2                                                  |
+| Visual Studio    | 2026，MSBuild 18.12.3                                    |
+| MSVC             | 19.52.37029.0                                            |
+| CMake            | 4.3.1-msvc1，使用 `Visual Studio 18 2026` 生成器         |
+| electron-builder | 26.17.0，Electron 44.7.0                                 |
+
+从根工作区完成依赖同步，使用项目 `node_modules` 内已有 Turbo、tsx 和工具链链接；未安装全局工具。CLI 子工作区缺少根 workspace 包，不能独立安装，因此以根安装和项目内链接为准。
+
+### 静态检查与定向测试
+
+| 检查                                  | 实际结果                                                                  |
+| ------------------------------------- | ------------------------------------------------------------------------- |
+| `pnpm typecheck`                      | 通过                                                                      |
+| `pnpm lint`                           | 0 errors、525 warnings；session-control 与文档检查通过                    |
+| `pnpm --dir apps/zcode-cli typecheck` | 34 个 Turbo 任务通过                                                      |
+| `pnpm --dir apps/zcode-cli lint`      | 0 errors、89 warnings；调试台存量行数在根 `.oxlintrc.json` 精确登记为告警 |
+| `pnpm architecture:check --changed`   | 0 violations / baseline / new                                             |
+| 桌面身份与上游归属                    | 12 项通过                                                                 |
+| Source Server 打包                    | 36 项通过，1 项按平台跳过                                                 |
+| CLI 提示词与自定义子代理              | 111 项通过；11 个 Memory 用例未纳入该定向过滤                             |
+| 后台停止品牌文案                      | 2 项通过                                                                  |
+| TUI                                   | 43 项通过                                                                 |
+| CLI 品牌相关用例                      | 5 项通过                                                                  |
+| contracts / bootstrap / adapters      | 分别为 7、6、6 项通过                                                     |
+| 浏览器插件本地边界                    | 2 项通过                                                                  |
+| 安装器双命令别名                      | 1 项通过，两个命令均执行同一 fixture 入口                                 |
+| NSIS 安装器与文件保留                 | 两个真实编译/安装夹具通过                                                 |
+
+### Windows 发行产物
+
+- 安装包：`packages/desktop/dist/ZCode-Modefied Preview-4.2.0-win-x64_TEST.exe`。
+- 大小：204,057,115 字节，约 194.6 MiB；SHA-256：`def739972d82e825cdcb80c29f63cbfadd599932cc58cfd8e5356de0fe0aef3c`。
+- 包内 `buildCommitId=9d73a35a`，版本为 4.2.0；可执行文件的产品名和公司名均为 `ZCode-Modefied Preview` / `ZCode-Modefied`。
+- `LICENSE`、`NOTICE.md`、`THIRD-PARTY-NOTICES.md` 与仓库当前字节一致，并包含完整上游链接。
+- 校验了 12 个应用及原生 PE 文件，机器类型均为 x64；随包 Agent 提示词、浏览器桥接文档和配置指南使用新品牌。
+- 实际启动解包应用，页面标题为 `ZCode-Modefied`，输入区显示新品牌，Host 日志出现 `local services ready, all channels registered`。截图仅作为临时验收证据，验收后删除。
+- 发行压缩包 `zcode-modefied-4.2.0.tar.gz` 已在临时目录生成并解压执行；`--version` 返回 4.2.0，`--web --help` 使用 `zcode-modefied`。
+- 烟测产生的右键菜单与 `zcode://` 注册项按实际可执行文件路径清理；项目 `TEMP` 在验收完成后清理。
+
+### 验证边界
+
+- 本次只生成和验证 Windows x64；没有生成或验收 Linux、macOS 发行包。
+- `pnpm fmt:check` 仍有上游既有格式差异，当前全量报告为 9,772 个文件；本次变更文件按所属工作区单独处理，没有用全量格式化改写基线。
+- 全量 CLI 套件未声明通过。过程中观察到与品牌无关的 Memory 夹具 CRLF、POSIX 路径/信号和 Windows ESM URL 断言失败；这些失败未计入通过项，也没有借本次改名改写其业务逻辑。
+- 烟测环境调整过程中曾出现既有项目记录，因此不把这些运行环境当作完整的数据隔离证明。本文不记录真实项目内容；运行验收结论只覆盖新品牌、窗口和 Host 启动链路。
+
+CodeGraph 在分支源码修改完成后执行同步；中断造成的引用待解析状态已消除，最终状态以清理临时验收脚本后的索引检查为准。
