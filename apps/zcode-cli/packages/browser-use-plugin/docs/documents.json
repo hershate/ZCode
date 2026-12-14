@@ -76,7 +76,7 @@
     },
     {
       "path": "chrome-extension.md",
-      "title": "Chrome (ZCode Browser Bridge)",
+      "title": "Chrome (ZCode-Modefied Browser Bridge)",
       "name": "chrome-extension",
       "mode": "included",
       "when": {
