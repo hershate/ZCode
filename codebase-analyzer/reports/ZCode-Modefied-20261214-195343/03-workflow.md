@@ -360,7 +360,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Bundle["pnpm --filter @zcode/desktop bundle<br/>scripts/bundle.mjs:744-796"] --> Args["解析 os / arch / skipPrepare / skipBuild / dryRun"]
+  Bundle["pnpm --filter @zcode/desktop bundle<br/>packages/desktop/scripts/bundle.mjs:744-796"] --> Args["解析 os / arch / skipPrepare / skipBuild / dryRun"]
   Args --> Env["分离构建环境与 Builder 镜像环境<br/>bundle.mjs:216-234"]
   Env --> Prepare["prepare:runtime-assets"]
   Prepare --> Build["desktop build"]

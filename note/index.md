@@ -68,7 +68,10 @@
 - [代码库深度分析索引](../codebase-analyzer/reports/ZCode-Modefied-20261214-195343/index.md)：含完整 workspace 归类、核心函数调用链、用户交互总路由和流程图。
 - [项目架构](../codebase-analyzer/reports/ZCode-Modefied-20261214-195343/01-architecture.md)：进程、协议、状态所有者、双 SQLite、模块边界与依赖方向。
 - [运行原理](../codebase-analyzer/reports/ZCode-Modefied-20261214-195343/02-operation-principles.md)：启动、对话、工具权限、`/workflow`、MCP、远程恢复和异常路径。
-- [工作流与交互命令](../codebase-analyzer/reports/ZCode-Modefied-20261214-195343/03-workflow.md)：20 个内建斜杠命令、40 个 V4 操作、插件命令及开发交付流程。
+- [工作流与交互命令](../codebase-analyzer/reports/ZCode-Modefied-20261214-195343/03-workflow.md)：20 个内建斜杠命令、39 个 V4 命令类型、插件命令及开发交付流程。
+- [协议规范](../codebase-analyzer/reports/ZCode-Modefied-20261214-195343/07-protocol-specification.md)：字段、序列化、全部 V4 方法/命令、旧协议、订阅、附件和错误恢复。
+- [远程设备运行原理](../codebase-analyzer/reports/ZCode-Modefied-20261214-195343/08-remote-devices.md)：手机配对、共享 Host、raw ACK/replay、SSH/WSL/Docker Source Server 与换代。
+- [功能数据面与控制流](../codebase-analyzer/reports/ZCode-Modefied-20261214-195343/09-feature-flows.md)：Provider、worktree、插件/MCP、Browser、Office、自动化、分享、数据治理和本机能力。
 - 本次为静态采样与核心链路深读；运行验证边界和各报告的证据范围记录在上述索引中。
 
 ## 4. 核心结论

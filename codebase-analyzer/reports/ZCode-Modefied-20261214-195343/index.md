@@ -12,10 +12,13 @@
 | --- | --- | ---: |
 | [项目架构](01-architecture.md) | 技术栈、57 个 workspace manifest 归类、进程/依赖/协议拓扑、状态所有权、双 SQLite、函数级调用链 | 346 行 |
 | [运行原理](02-operation-principles.md) | Desktop/CLI/Web 启动、普通对话、工具权限、`/workflow` 时序、会话维护、MCP、远控、恢复、错误矩阵 | 660 行 |
-| [工作流分析](03-workflow.md) | 20 个内建斜杠命令、40 个 V4 操作类型、用户/插件命令、工作流、开发测试、Windows 打包与发布 | 414 行 |
+| [工作流分析](03-workflow.md) | 20 个内建斜杠命令、39 个 V4 命令类型、用户/插件命令、工作流、开发测试、Windows 打包与发布 | 414 行 |
 | [运行方式详卷](04-runtime-surfaces.md) | 全部启动形态、CLI 参数与位置命令、Agent 命令选择、Desktop/Server 进程和关闭传递 | 306 行 |
 | [数据流详卷](05-data-flows.md) | 输入、附件、模型、工具、事件、V4 分片、RPC、远程身份、SQLite 与遥测的逐段转换 | 464 行 |
 | [控制流详卷](06-control-flows.md) | CAS/幂等、队列、权限、模型恢复、会话、DWF、MCP、订阅恢复和 Supervisor 状态机 | 549 行 |
+| [协议规范](07-protocol-specification.md) | NDJSON、二进制 Channel、V4 的 40 个 RPC 方法与 39 种命令、topic、附件、旧协议、交互和偏斜恢复 | 814 行 |
+| [远程设备详卷](08-remote-devices.md) | Relay V2、二维码/账号/设备、手机 owner 与 bridge、raw ACK/replay、Source 握手/安装/换代 | 497 行 |
+| [功能专题](09-feature-flows.md) | Service Channel 全集、Provider、worktree、插件/MCP、Browser、Office、自动化、分享、数据治理、终端/语音/CUA | 555 行 |
 
 按用户指定范围，本次没有 AI 工作流替代报告或 Skill Blueprint，也没有对应 `blueprints/` 目录。
 
@@ -30,11 +33,13 @@
 | 查找桌面操作 | [V4 用户操作全集](03-workflow.md#6-v4-用户操作全集) | `packages/shared/src/zcode-protocol-v4/command.ts:88` |
 | 理解权限 | [权限决策树](02-operation-principles.md#42-权限决策树) | `apps/zcode-cli/packages/core/src/permission/service.ts:112`、`tool/executor/permission-flow.ts:132` |
 | 理解插件和自定义命令 | [插件、命令与技能](02-operation-principles.md#10-插件命令与技能)、[自定义命令工作流](03-workflow.md#4-用户插件自定义命令) | `apps/zcode-cli/packages/adapters/src/plugins/index.ts:185`、`apps/zcode-cli/packages/adapters/src/commands/index.ts:41` |
-| 理解手机/远程恢复 | [远程工作区与手机远控](02-operation-principles.md#13-远程工作区与手机远控) | `packages/services/src/zcode-agent/zcodeAgentConnectionScope.ts:264`、`packages/web/src/main.tsx:1443` |
+| 理解手机/远程恢复 | [手机配对与设备连接](08-remote-devices.md#1-身份二维码与设备列表)、[Source Server](08-remote-devices.md#9-sshwsldocker-source-server设备与目录模型)、[恢复矩阵](08-remote-devices.md#11-断线重连与换代的完整矩阵) | `packages/desktop/src/main/webRemoteControlManager.ts:1820-2045`、`packages/desktop/src/host/serverRemoteConnection.ts:372-437` |
 | 开发、测试和构建 | [开发工作流](03-workflow.md#8-开发工作流)、[构建打包](03-workflow.md#9-构建与打包工作流) | `package.json:15-95`、`packages/desktop/scripts/bundle.mjs:744` |
 | 枚举全部运行方式 | [运行形态总表](04-runtime-surfaces.md#1-运行形态总表)、[CLI 参数全集](04-runtime-surfaces.md#22-全部已注册全局参数) | `apps/zcode-cli/packages/cli/src/arguments.ts:3-118`、`packages/zcode-server-cli/src/cli.ts:118-272` |
 | 追踪数据形态与序列化 | [核心数据载体](05-data-flows.md#1-核心数据载体总表)、[附件转换](05-data-flows.md#3-附件与媒体的全部转换路径)、[RPC 与网络传递](05-data-flows.md#7-rpc-与网络传递) | `packages/shared/src/zcode-protocol-v4/attachment-ref.ts:4-15`、`packages/rpc/src/protocol.ts:184-230` |
+| 查询协议字段与命令 | [协议分层](07-protocol-specification.md#1-五层协议栈与数据方向)、[39 种命令](07-protocol-specification.md#7-v4command39-种命令的完整参数面)、[40 个 RPC 方法](07-protocol-specification.md#8-v4-全部-40-个-rpc-方法及查询载荷) | `packages/shared/src/zcode-protocol-v4/command.ts:88-489`、`packages/shared/src/zcode-protocol-v4/transport.ts:349-417` |
 | 追踪每个控制分支 | [命令准入](06-control-flows.md#2-命令准入的完整控制链)、[权限优先级](06-control-flows.md#5-权限控制的精确优先级)、[V4 恢复](06-control-flows.md#11-v4-订阅断档与恢复控制) | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/command-inbox.ts:182-293`、`apps/zcode-cli/packages/core/src/permission/service.ts:112-313` |
+| 查询具体功能的真实执行路径 | [功能总路由](09-feature-flows.md#01-全部用户交互的总分派)、[远程之外的功能专题](09-feature-flows.md#2-登录provider-与模型执行材料) | `packages/services/src/model-provider/providerRuntime.ts:65-140`、`packages/client/src/remoteServiceAccess.ts:77-171` |
 | 既有项目说明 | [note 项目理解索引](../../../note/index.md) | 已有架构、数据安全和分包文档 |
 
 ## 3. 主要结论
@@ -61,6 +66,9 @@
 - 全部 CLI 全局参数和位置命令、Source Server CLI/control 命令、进程/Worker 入口与关闭路径。
 - 所有核心数据载体、事件族、V4/兼容协议方法族、两类数据库表族及遥测/日志分流。
 - 命令 CAS/幂等、输入队列、编辑/重试/fork、权限优先级、模型恢复、MCP 状态、V4 订阅恢复和 Supervisor 状态转换。
+- V4 的 40 个 RPC 方法名、39 种命令 payload、全部旧方法词表、旧 session event、生产与 Controller topic、附件事务和版本/错误边界。
+- Relay V2 的 HTTP/WS 字段、二维码与账号设备身份、手机页面 owner、workspace bridge、raw RPC 分片/ACK/重放、Source Server 的 probe/install/daemon/握手/恢复。
+- Service Channel 完整词汇，以及 Provider、OAuth、worktree、插件/技能/MCP、Browser、Office、Automation、OffPeak、Share、设置/凭据、终端/语音/CUA 和数据删除的真实功能链。
 
 ### 4.2 明确限制
 
@@ -78,7 +86,7 @@
 | Markdown 校验器 | `C:/Users/Z/.kimi-code/skills/codebase-analyzer/scripts/validate-markdown.py`，使用本机已有 Python 标准库 |
 | 校验范围 | 本目录全部 `.md`，递归检查代码围栏、表格、Mermaid、相对链接与 frontmatter |
 | 首次结果 | 主体 3 份报告仅缺少尚未创建的 `index.md` 链接；无其他 ERROR/WARN |
-| 最终结果 | 本目录 7 个文件与 `note/index.md` 均为 0 ERROR、0 WARN；带行号源码引用另经文件存在性与范围复核 |
+| 最终结果 | 本目录全部 10 个 Markdown 文件与 `note/index.md` 均为 0 ERROR、0 WARN；1,128 处带行号源码引用均通过文件存在性与范围复核 |
 | 运行时验证 | 本次未执行，静态分析结论与运行时通过证明分开记录 |
 
 所有路径引用均指向当前检出源码。报告生成后的 Git 提交属于文档变化，不改变上述源码基线。
