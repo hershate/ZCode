@@ -205,7 +205,7 @@ Resume 重跑相同脚本，用 journal 的站点序号和 hash 防止误配；�
 
 ## 6. V4 用户操作全集
 
-`commandPayloadSchemas` 是命令类型的权威清单（`packages/shared/src/zcode-protocol-v4/command.ts:88-389`）。下表按对象声明顺序完整归类 40 个类型；重复行表示同一 UI 领域的不同业务操作。通用 schema 会按 type 二次校验 payload（同文件 `461-489`）。
+`commandPayloadSchemas` 是命令类型的权威清单（`packages/shared/src/zcode-protocol-v4/command.ts:88-389`）。下表按对象声明顺序完整归类 39 个类型；重复行表示同一 UI 领域的不同业务操作。通用 schema 会按 type 二次校验 payload（同文件 `461-489`）。
 
 | 类型 | 用户动作与路由 | 证据 |
 | --- | --- | --- |
@@ -408,7 +408,7 @@ flowchart LR
 
 - 架构与进程：见[项目架构报告](01-architecture.md)。
 - 每条核心运行流程、错误传播与恢复：见[运行原理报告](02-operation-principles.md)。
-- 本报告逐项覆盖 20 个内建斜杠命令及别名、40 个 V4 命令类型、用户/插件命令、技能、后台业务流和开发交付流程。
+- 本报告逐项覆盖 20 个内建斜杠命令及别名、39 个 V4 命令类型、用户/插件命令、技能、后台业务流和开发交付流程。
 - 静态分析未覆盖每个模型供应商的真实网络响应、每个第三方插件的内部代码、每个 UI 控件的所有视觉状态。非核心文件按目录归类，未把采样写成逐文件阅读。
 - 未执行真实模型、MCP OAuth、远程 SSH/WSL/Docker、手机连接、安装更新或发布操作；没有新增测试通过结论。
 - 按用户要求，本次不生成 AI 替代建议、AI 工作流替代报告或 Skill Blueprint。
