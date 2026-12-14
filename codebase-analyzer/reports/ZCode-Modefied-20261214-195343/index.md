@@ -13,6 +13,9 @@
 | [项目架构](01-architecture.md) | 技术栈、57 个 workspace manifest 归类、进程/依赖/协议拓扑、状态所有权、双 SQLite、函数级调用链 | 346 行 |
 | [运行原理](02-operation-principles.md) | Desktop/CLI/Web 启动、普通对话、工具权限、`/workflow` 时序、会话维护、MCP、远控、恢复、错误矩阵 | 660 行 |
 | [工作流分析](03-workflow.md) | 20 个内建斜杠命令、40 个 V4 操作类型、用户/插件命令、工作流、开发测试、Windows 打包与发布 | 414 行 |
+| [运行方式详卷](04-runtime-surfaces.md) | 全部启动形态、CLI 参数与位置命令、Agent 命令选择、Desktop/Server 进程和关闭传递 | 306 行 |
+| [数据流详卷](05-data-flows.md) | 输入、附件、模型、工具、事件、V4 分片、RPC、远程身份、SQLite 与遥测的逐段转换 | 464 行 |
+| [控制流详卷](06-control-flows.md) | CAS/幂等、队列、权限、模型恢复、会话、DWF、MCP、订阅恢复和 Supervisor 状态机 | 549 行 |
 
 按用户指定范围，本次没有 AI 工作流替代报告或 Skill Blueprint，也没有对应 `blueprints/` 目录。
 
@@ -29,6 +32,9 @@
 | 理解插件和自定义命令 | [插件、命令与技能](02-operation-principles.md#10-插件命令与技能)、[自定义命令工作流](03-workflow.md#4-用户插件自定义命令) | `apps/zcode-cli/packages/adapters/src/plugins/index.ts:185`、`apps/zcode-cli/packages/adapters/src/commands/index.ts:41` |
 | 理解手机/远程恢复 | [远程工作区与手机远控](02-operation-principles.md#13-远程工作区与手机远控) | `packages/services/src/zcode-agent/zcodeAgentConnectionScope.ts:264`、`packages/web/src/main.tsx:1443` |
 | 开发、测试和构建 | [开发工作流](03-workflow.md#8-开发工作流)、[构建打包](03-workflow.md#9-构建与打包工作流) | `package.json:15-95`、`packages/desktop/scripts/bundle.mjs:744` |
+| 枚举全部运行方式 | [运行形态总表](04-runtime-surfaces.md#1-运行形态总表)、[CLI 参数全集](04-runtime-surfaces.md#22-全部已注册全局参数) | `apps/zcode-cli/packages/cli/src/arguments.ts:3-118`、`packages/zcode-server-cli/src/cli.ts:118-272` |
+| 追踪数据形态与序列化 | [核心数据载体](05-data-flows.md#1-核心数据载体总表)、[附件转换](05-data-flows.md#3-附件与媒体的全部转换路径)、[RPC 与网络传递](05-data-flows.md#7-rpc-与网络传递) | `packages/shared/src/zcode-protocol-v4/attachment-ref.ts:4-15`、`packages/rpc/src/protocol.ts:184-230` |
+| 追踪每个控制分支 | [命令准入](06-control-flows.md#2-命令准入的完整控制链)、[权限优先级](06-control-flows.md#5-权限控制的精确优先级)、[V4 恢复](06-control-flows.md#11-v4-订阅断档与恢复控制) | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/command-inbox.ts:182-293`、`apps/zcode-cli/packages/core/src/permission/service.ts:112-313` |
 | 既有项目说明 | [note 项目理解索引](../../../note/index.md) | 已有架构、数据安全和分包文档 |
 
 ## 3. 主要结论
@@ -52,6 +58,9 @@
 - 插件安装/启停/发现、用户与插件命令、技能加载、MCP 状态和 OAuth、Browser Use、REPL、插件 UI、分享接口。
 - 远程 Source Server、手机配对、shared-host attachment、V4 snapshot/delta/resume/resync。
 - 开发检查、测试入口、Windows Desktop 打包、CLI/Web/Server 发行包和 release-it 配置。
+- 全部 CLI 全局参数和位置命令、Source Server CLI/control 命令、进程/Worker 入口与关闭路径。
+- 所有核心数据载体、事件族、V4/兼容协议方法族、两类数据库表族及遥测/日志分流。
+- 命令 CAS/幂等、输入队列、编辑/重试/fork、权限优先级、模型恢复、MCP 状态、V4 订阅恢复和 Supervisor 状态转换。
 
 ### 4.2 明确限制
 
@@ -69,7 +78,7 @@
 | Markdown 校验器 | `C:/Users/Z/.kimi-code/skills/codebase-analyzer/scripts/validate-markdown.py`，使用本机已有 Python 标准库 |
 | 校验范围 | 本目录全部 `.md`，递归检查代码围栏、表格、Mermaid、相对链接与 frontmatter |
 | 首次结果 | 主体 3 份报告仅缺少尚未创建的 `index.md` 链接；无其他 ERROR/WARN |
-| 最终结果 | 4 份报告均为 0 ERROR、0 WARN；`note/index.md` 纳入同一校验器复核 |
+| 最终结果 | 本目录 7 个文件与 `note/index.md` 均为 0 ERROR、0 WARN；带行号源码引用另经文件存在性与范围复核 |
 | 运行时验证 | 本次未执行，静态分析结论与运行时通过证明分开记录 |
 
 所有路径引用均指向当前检出源码。报告生成后的 Git 提交属于文档变化，不改变上述源码基线。
