@@ -1,0 +1,75 @@
+# ZCode-Modefied 代码库深度分析索引
+
+**分析时间**：2026-12-14 19:53:43（Asia/Shanghai）  
+**分析根目录**：`F:/Github/repo/ZCode`  
+**源码基线**：`b10127cf3fd048c11b3bb442ef43864a24ce4da7`  
+**分析模式**：全 workspace 归类 + 核心链路逐函数追踪 + 其余目录代表性采样。  
+**工作方式**：主会话静态分析，使用 Read/Grep/Glob 与已同步的 CodeGraph；未派发子 Agent，未修改产品源码。
+
+## 1. 报告目录
+
+| 报告 | 内容 | 篇幅 |
+| --- | --- | ---: |
+| [项目架构](01-architecture.md) | 技术栈、57 个 workspace manifest 归类、进程/依赖/协议拓扑、状态所有权、双 SQLite、函数级调用链 | 346 行 |
+| [运行原理](02-operation-principles.md) | Desktop/CLI/Web 启动、普通对话、工具权限、`/workflow` 时序、会话维护、MCP、远控、恢复、错误矩阵 | 660 行 |
+| [工作流分析](03-workflow.md) | 20 个内建斜杠命令、40 个 V4 操作类型、用户/插件命令、工作流、开发测试、Windows 打包与发布 | 414 行 |
+
+按用户指定范围，本次没有 AI 工作流替代报告或 Skill Blueprint，也没有对应 `blueprints/` 目录。
+
+## 2. 核心阅读入口
+
+| 目标 | 报告位置 | 主要源码入口 |
+| --- | --- | --- |
+| 建立整体结构 | [技术栈与目录](01-architecture.md#2-技术栈与运行形态)、[总体进程拓扑](01-architecture.md#4-总体进程与依赖拓扑) | `packages/desktop/src/main/index.ts:2630`、`apps/zcode-cli/packages/cli/src/main.ts:18` |
+| 理解普通聊天 | [正常对话完整执行链](02-operation-principles.md#3-正常对话的完整执行链) | `apps/zcode-cli/packages/core/src/runtime/methods/prompt-admission.ts:21`、`turn-loop.ts:68` |
+| 理解 `/workflow` | [完整时序](02-operation-principles.md#6-workflow-的完整运行时序)、[业务步骤](03-workflow.md#5-workflow-端到端业务工作流) | `apps/zcode-cli/packages/bootstrap/src/builtin-workflow-command.ts:32`、`apps/zcode-cli/packages/core/src/tool/handlers/create-workflow.ts:86` |
+| 查找内建命令 | [20 个内建命令表](03-workflow.md#3-20-个内建斜杠命令逐项路由) | `packages/shared/src/zcode-slash-command-help.ts:9`、`apps/zcode-cli/packages/cli/src/command-center/create.ts:39` |
+| 查找桌面操作 | [V4 用户操作全集](03-workflow.md#6-v4-用户操作全集) | `packages/shared/src/zcode-protocol-v4/command.ts:88` |
+| 理解权限 | [权限决策树](02-operation-principles.md#42-权限决策树) | `apps/zcode-cli/packages/core/src/permission/service.ts:112`、`tool/executor/permission-flow.ts:132` |
+| 理解插件和自定义命令 | [插件、命令与技能](02-operation-principles.md#10-插件命令与技能)、[自定义命令工作流](03-workflow.md#4-用户插件自定义命令) | `apps/zcode-cli/packages/adapters/src/plugins/index.ts:185`、`apps/zcode-cli/packages/adapters/src/commands/index.ts:41` |
+| 理解手机/远程恢复 | [远程工作区与手机远控](02-operation-principles.md#13-远程工作区与手机远控) | `packages/services/src/zcode-agent/zcodeAgentConnectionScope.ts:264`、`packages/web/src/main.tsx:1443` |
+| 开发、测试和构建 | [开发工作流](03-workflow.md#8-开发工作流)、[构建打包](03-workflow.md#9-构建与打包工作流) | `package.json:15-95`、`packages/desktop/scripts/bundle.mjs:744` |
+| 既有项目说明 | [note 项目理解索引](../../../note/index.md) | 已有架构、数据安全和分包文档 |
+
+## 3. 主要结论
+
+1. **Desktop 是多进程宿主，Agent 才是会话权威。** Main 管理窗口、原生能力和进程；每窗口 Host 管理服务与连接；CLI/Core 持有会话正文、输入队列、工具与权限；Renderer 持有草稿和展示投影。证据链见 `packages/desktop/src/host/index.ts:9-20`、`apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/command-inbox.ts:182-293`。
+2. **正常聊天是可持续的事件驱动循环。** 输入先完成 V4/Core 准入，再按“准备上下文 → 模型步骤 → 工具批次 → 结果结算”循环；事件与投影来自同一运行时。见 `apps/zcode-cli/packages/core/src/runtime/methods/turn-loop.ts:68-284`。
+3. **`/workflow` 是“内建提示词 + 技能 + 工具 + 可恢复执行引擎”。** 它先展开提示词，模型加载 dynamic-workflows 技能并调用 CreateWorkflow；通过编译、因果分析和用户确认后，才创建后台 run。见 `apps/zcode-cli/packages/bootstrap/src/builtin-workflow-command.ts:31-65`、`apps/zcode-cli/packages/core/src/tool/handlers/create-workflow.ts:351-441`。
+4. **命令支持范围按客户端区分。** TUI 的 CommandCenter 有完整本地管理命令；V4 将普通文本、compact、goal 和副会话输入映射为协议命令；App 的默认内建目录只展示 goal/workflow/compact/init。见 `apps/zcode-cli/packages/bootstrap/src/slash-command-surface.ts:8-23`、`packages/shared/src/zcode-protocol-v4/submission.ts:84-97`。
+5. **插件与自定义命令最终进入普通 Agent/权限链。** 命令正文不会绕过工具生命周期；shell 块只改写成模型执行指令，实际 Bash 调用仍需权限裁决。见 `apps/zcode-cli/packages/contracts/src/commands/index.ts:150-216`。
+6. **桌面 continuous 与手机 replayable 共用 Host 和 runtime，但交付语义不同。** 连接、订阅、代际、分片与恢复均有独立边界；冷恢复和断档使用明确的结构化路径。见 `packages/services/src/zcode-agent/zcodeAgentConnectionScope.ts:222-315`、`apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/cold-session-resume.ts:59-133`。
+
+## 4. 覆盖范围与采样边界
+
+### 4.1 已覆盖
+
+- 根 manifest、workspace 配置、Node/pnpm 工具链、构建和发布入口。
+- 21 个外层包、32 个 CLI 子包、3 个 CLI 工具包和文档应用的完整名称归类；非核心插件的内部实现未展开。
+- Desktop Main/Host/Preload/Renderer、Scheduler、Extension Host、预装工具进程的代表性入口。
+- CLI 参数、headless/TUI、Core turn、工具调度、权限、会话库、目标、compact/fork/rewind/resume。
+- `/workflow` 从用户输入到命令展开、Skill、CreateWorkflow、审批、编译、降阶、沙箱、journal、终态、恢复和修订。
+- 插件安装/启停/发现、用户与插件命令、技能加载、MCP 状态和 OAuth、Browser Use、REPL、插件 UI、分享接口。
+- 远程 Source Server、手机配对、shared-host attachment、V4 snapshot/delta/resume/resync。
+- 开发检查、测试入口、Windows Desktop 打包、CLI/Web/Server 发行包和 release-it 配置。
+
+### 4.2 明确限制
+
+- 仓库有 8,806 个 `.ts/.tsx` 文件，约 216 万行；本次采用采样与核心链路深读，未逐文件阅读全部生产代码和测试。
+- Desktop E2E 的 854 个测试文件中，`manual-review/pending` 有 126 个；这些数量不构成通过率证据。
+- 本次未启动 Electron、TUI、Web、Provider、MCP、SSH/WSL/Docker 或手机连接；未执行模型调用、构建、E2E、更新安装或真实发布。
+- 未逐项展开每个设置控件、每个视觉状态、每种 Provider 错误响应以及每个第三方插件的内部实现。
+- 当前检出中未找到 `.github/workflows/*` 或 `.gitlab-ci.yml`；报告只记录仓库内的本地检查与发布入口，不推断远端平台配置。
+- 代码注释中记录的历史事故与修复说明仅用于定位当前分支；最终行为以当前函数与 schema 为准。
+
+## 5. 校验与交付
+
+| 项目 | 结果 |
+| --- | --- |
+| Markdown 校验器 | `C:/Users/Z/.kimi-code/skills/codebase-analyzer/scripts/validate-markdown.py`，使用本机已有 Python 标准库 |
+| 校验范围 | 本目录全部 `.md`，递归检查代码围栏、表格、Mermaid、相对链接与 frontmatter |
+| 首次结果 | 主体 3 份报告仅缺少尚未创建的 `index.md` 链接；无其他 ERROR/WARN |
+| 最终结果 | 4 份报告均为 0 ERROR、0 WARN；`note/index.md` 纳入同一校验器复核 |
+| 运行时验证 | 本次未执行，静态分析结论与运行时通过证明分开记录 |
+
+所有路径引用均指向当前检出源码。报告生成后的 Git 提交属于文档变化，不改变上述源码基线。

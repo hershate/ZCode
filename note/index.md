@@ -63,6 +63,14 @@
 | [10 · 插件与文档平台](packages/10-plugin-platform.md)          | plugin-api、design-runtime、office-runtime、17 个官方插件与 Gen UI/MCP Apps                |
 | [11 · 辅助应用与工具](packages/11-auxiliary-tools.md)          | dev-docs、stream-animate、e2e-report、prompt-trajectory、provider-regression、共享 TS 配置 |
 
+### 函数级深度分析（2026-12-14）
+
+- [代码库深度分析索引](../codebase-analyzer/reports/ZCode-Modefied-20261214-195343/index.md)：含完整 workspace 归类、核心函数调用链、用户交互总路由和流程图。
+- [项目架构](../codebase-analyzer/reports/ZCode-Modefied-20261214-195343/01-architecture.md)：进程、协议、状态所有者、双 SQLite、模块边界与依赖方向。
+- [运行原理](../codebase-analyzer/reports/ZCode-Modefied-20261214-195343/02-operation-principles.md)：启动、对话、工具权限、`/workflow`、MCP、远程恢复和异常路径。
+- [工作流与交互命令](../codebase-analyzer/reports/ZCode-Modefied-20261214-195343/03-workflow.md)：20 个内建斜杠命令、40 个 V4 操作、插件命令及开发交付流程。
+- 本次为静态采样与核心链路深读；运行验证边界和各报告的证据范围记录在上述索引中。
+
 ## 4. 核心结论
 
 1. **会话事实在 CLI，不在界面。** V4 以 `ConversationSnapshot`、连续增量和 `sourceCommandId` 形成权威投影。Renderer 的 optimistic overlay 只覆盖等待回流的短暂区间。[协议事实](../docs/zcode-protocol.md)
