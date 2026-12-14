@@ -195,13 +195,13 @@ pnpm fmt:check
 
 ### Windows 发行产物
 
-- 安装包：`packages/desktop/dist/ZCode-Modefied Preview-4.2.0-win-x64_TEST.exe`。
+- 安装包：`dist/ZCode-Modefied Preview-4.2.0-win-x64_TEST.exe`。
 - 大小：204,057,115 字节，约 194.6 MiB；SHA-256：`def739972d82e825cdcb80c29f63cbfadd599932cc58cfd8e5356de0fe0aef3c`。
 - 包内 `buildCommitId=9d73a35a`，版本为 4.2.0；可执行文件的产品名和公司名均为 `ZCode-Modefied Preview` / `ZCode-Modefied`。
 - `LICENSE`、`NOTICE.md`、`THIRD-PARTY-NOTICES.md` 与仓库当前字节一致，并包含完整上游链接。
 - 校验了 12 个应用及原生 PE 文件，机器类型均为 x64；随包 Agent 提示词、浏览器桥接文档和配置指南使用新品牌。
 - 实际启动解包应用，页面标题为 `ZCode-Modefied`，输入区显示新品牌，Host 日志出现 `local services ready, all channels registered`。截图仅作为临时验收证据，验收后删除。
-- 发行压缩包 `zcode-modefied-4.2.0.tar.gz` 已在临时目录生成并解压执行；`--version` 返回 4.2.0，`--web --help` 使用 `zcode-modefied`。
+- 发行压缩包位于 `dist/releases/4.2.0/zcode-modefied-4.2.0.tar.gz`，SHA-256 为 `90b3c777ee03615d70c96dcc54ac1cb8c9ab348cb6477a973b8e7cd10466a973`；`dist/latest.json` 与 `dist/install.sh` 位于同一根产物目录。解压执行后，`--version` 返回 4.2.0，`--web --help` 使用 `zcode-modefied`。
 - 烟测产生的右键菜单与 `zcode://` 注册项按实际可执行文件路径清理；项目 `TEMP` 在验收完成后清理。
 
 ### 验证边界
