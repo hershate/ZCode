@@ -2,7 +2,8 @@ import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFile, readdir, realpath } from "node:fs/promises";
 import { join, relative } from "node:path";
-import { promisify } from "node:util";
+import { isDeepStrictEqual, promisify } from "node:util";
+import { parse as parseYaml } from "yaml";
 import { resolveSpawnRuntimeOptions } from "./spawn-command.mjs";
 
 const exec = promisify(execFile);
@@ -106,8 +107,7 @@ function hostLibc() {
 
 // 与 pnpm checkPlatform 相同：supportedArchitectures 未配置时只取宿主，`current` 替换为宿主值。
 export async function readInstallTargets(root) {
-  const { parse } = await import("yaml");
-  const workspace = parse(await readFile(join(root, "pnpm-workspace.yaml"), "utf8")) ?? {};
+  const workspace = parseYaml(await readFile(join(root, "pnpm-workspace.yaml"), "utf8")) ?? {};
   const supported = workspace.supportedArchitectures ?? {};
   const resolveCurrent = (list, current) =>
     (list ?? ["current"]).map((value) => (value === "current" ? current : value));
@@ -142,16 +142,99 @@ export function productionPackages(projects, isInstallable = () => true) {
   return required;
 }
 
+// 修复原因：pnpm 12 在 packageManager 字段配合默认 pmOnFail 时，会给根 lockfile 前置一个记录
+// packageManagerDependencies 的引导文档；项目依赖图位于最后一个文档，安装快照只含项目文档。
+function readProjectLockfileDocument(lockfileText) {
+  const normalized = lockfileText.replaceAll("\r\n", "\n");
+  const marker = "\n---\nlockfileVersion:";
+  const index = normalized.lastIndexOf(marker);
+  return index === -1 ? normalized : normalized.slice(index + 1);
+}
+
+// 修复原因：pnpm 12 的安装快照把 patchedDependencies 写成 `name: hash`，根 lockfile 的项目文档
+// 保留 `{ hash, path }`；两侧统一取 hash 后再比较依赖图。
+function normalizeLockfileDocument(lockfileText) {
+  const document = parseYaml(lockfileText);
+  if (document?.patchedDependencies && typeof document.patchedDependencies === "object") {
+    document.patchedDependencies = Object.fromEntries(
+      Object.entries(document.patchedDependencies).map(([name, patch]) => [
+        name,
+        patch && typeof patch === "object" ? patch.hash : patch,
+      ]),
+    );
+  }
+  return document;
+}
+
+// pnpm 给打过补丁的依赖键附加 `(patch_hash=…)` 片段；引用方与 snapshots 的写法需归一后才能对应。
+function stripPatchHash(key) {
+  return key.replaceAll(/\(patch_hash=[0-9a-f]+\)/gu, "");
+}
+
+/**
+ * 锁文件中 dependencies / optionalDependencies 的生产闭包，与 pnpm 的 `--prod` 列表取并集。
+ * 修复原因：pnpm 12 的 `pnpm list --prod` 会把同时出现在项目 devDependencies 的包整棵剪掉
+ * （如既是 @arms/rum-electron 可选依赖、又是项目开发依赖的 electron）；锁文件闭包不受
+ * 安装布局影响。跳过 workspace 包、link: 依赖与当前不支持的平台包及其子树。
+ */
+export function readLockfileProductionPackages(lockfileText, workspaceNames, isInstallable) {
+  const document = parseYaml(readProjectLockfileDocument(lockfileText));
+  const snapshots = new Map(
+    Object.entries(document.snapshots ?? {}).map(([key, value]) => [stripPatchHash(key), value]),
+  );
+  const isWorkspacePackage = (name) => workspaceNames.has(name) || name.startsWith("@zcode/");
+  const required = new Map();
+  const visited = new Set();
+  const queue = [];
+  const visit = (name, version) => {
+    if (isWorkspacePackage(name) || version.startsWith("link:")) return;
+    if (!isInstallable(name, version)) return;
+    const resolved = version.split("(")[0];
+    required.set(`${name}@${resolved}`, { name, version: resolved });
+    queue.push(`${name}@${version}`);
+  };
+  for (const importer of Object.values(document.importers ?? {})) {
+    for (const [name, { version }] of Object.entries({
+      ...importer.dependencies,
+      ...importer.optionalDependencies,
+    })) {
+      if (version) visit(name, version);
+    }
+  }
+  while (queue.length > 0) {
+    const key = stripPatchHash(queue.pop());
+    if (visited.has(key)) continue;
+    visited.add(key);
+    const snapshot = snapshots.get(key);
+    if (!snapshot) throw new Error(`Missing lockfile snapshot: ${key}`);
+    for (const [name, version] of Object.entries({
+      ...snapshot.dependencies,
+      ...snapshot.optionalDependencies,
+    })) {
+      visit(name, version);
+    }
+  }
+  return required;
+}
+
 export function assertInstalledLockfileSnapshot(rootLockfile, installedLockfile) {
   // Windows autocrlf 工作区的根 lockfile 可能是 CRLF，而 pnpm 安装快照始终写 LF；
   // 换行风格不改变依赖图，归一化后比较（评审 CR-03：原始字符串比较会把
   // 依赖图一致的 CRLF 工作区误判为安装快照过期，且重装无法消除差异）。
   const normalize = (value) => value.replaceAll("\r\n", "\n");
-  if (normalize(rootLockfile) !== normalize(installedLockfile)) {
-    throw new Error(
-      "Installed dependency snapshot differs from pnpm-lock.yaml. Run pnpm install --frozen-lockfile.",
-    );
-  }
+  const rootDocument = readProjectLockfileDocument(rootLockfile);
+  const installedDocument = readProjectLockfileDocument(installedLockfile);
+  if (normalize(rootDocument) === normalize(installedDocument)) return;
+  if (
+    isDeepStrictEqual(
+      normalizeLockfileDocument(rootDocument),
+      normalizeLockfileDocument(installedDocument),
+    )
+  )
+    return;
+  throw new Error(
+    "Installed dependency snapshot differs from pnpm-lock.yaml. Run pnpm install --frozen-lockfile.",
+  );
 }
 
 async function readWorkspaceProjects(root) {
@@ -163,21 +246,26 @@ async function readWorkspaceProjects(root) {
   return JSON.parse(stdout);
 }
 
-export function createPnpmLockfileOnlyEnv(env = process.env) {
-  return { ...env, NPM_CONFIG_LOCKFILE_ONLY: "true" };
-}
-
 async function readLockedWorkspaceProductionGraph(root, workspaceProjects) {
   const projects = [];
-  // pnpm 10.33.2 的递归 list 在 Windows 会一次打开整个 workspace，超过句柄上限。
+  // pnpm 的递归 list 在 Windows 会一次打开整个 workspace，超过句柄上限。
   // 固定根 lockfile 后按唯一 workspace 名称逐项过滤，保留完整 deduped 子树并限制峰值句柄数。
+  // pnpm 12 不再读取 npm_config_* 环境变量，lockfile-only 改为显式参数。
   for (const project of workspaceProjects) {
     const { stdout } = await exec(
       "pnpm",
-      ["--filter", project.name, "list", "--prod", "--json", "--depth", "Infinity"],
+      [
+        "--filter",
+        project.name,
+        "list",
+        "--prod",
+        "--json",
+        "--depth",
+        "Infinity",
+        "--lockfile-only",
+      ],
       {
         cwd: root,
-        env: createPnpmLockfileOnlyEnv(),
         maxBuffer: 64 * 1024 * 1024,
         ...resolveSpawnRuntimeOptions("pnpm"),
       },
@@ -212,6 +300,15 @@ export async function readWorkspaceProductionGraph(root) {
     await readInstallTargets(root),
   );
   const required = productionPackages(lockedProjects, isInstallable);
+  // pnpm 12 的 `--prod` 会剪掉同时出现在项目 devDependencies 的包，锁文件闭包把它们补齐。
+  const workspaceNames = new Set(workspaceProjects.map((project) => project.name));
+  for (const [key, item] of readLockfileProductionPackages(
+    rootLockfile,
+    workspaceNames,
+    isInstallable,
+  )) {
+    if (!required.has(key)) required.set(key, item);
+  }
   return { required, projects: workspaceProjects };
 }
 
