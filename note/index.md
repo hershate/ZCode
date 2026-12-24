@@ -11,7 +11,7 @@
 | 项        | 当前事实                                                                                                                             |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | 产品      | AI 编程工作台：Electron Desktop、浏览器工作台、终端 Agent、独立 Source Server                                                        |
-| 技术栈    | TypeScript 6 / CLI TypeScript 5.9、React 19.2、Electron 44、Vite 8、Hono、Zustand、OpenTUI、node:sqlite、pnpm 10.33.2 / Node 24.14.0 |
+| 技术栈    | TypeScript 6 / CLI TypeScript 5.9、React 19.2、Electron 44、Vite 8、Hono、Zustand、OpenTUI、node:sqlite、pnpm 12.30.1 / Node 26.15.1 |
 | workspace | **57 个 manifest**：21 个外层包、32 个 CLI 包、3 个 CLI 工具、1 个文档应用；另有 `bundled-skills` 内容目录                           |
 | 仓库规模  | 19,616 个 Git 跟踪文件，8,793 个 `.ts/.tsx` 文件；CodeGraph 索引 9,591 个代码文件、199,551 个节点、626,724 条边                      |
 | 协议      | UI/Host 使用自有二进制 Channel RPC；Host/Agent 使用 stdio NDJSON ZCode Protocol；聊天主链使用 V4 snapshot/delta/command              |
@@ -23,15 +23,15 @@
 
 ## 2. 产品形态与入口
 
-| 形态          | 启动入口                                           | 进程与权威                                                                                                 |
-| ------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Desktop       | `pnpm dev:desktop`                                 | Electron Main + Renderer + 每窗口 Window Host + App 级 Scheduler、Extension Host、预装工具进程 + Agent CLI |
-| Web 工作台    | `pnpm dev:web` 或发行包 `zcode-modefied --web`              | Hono HTTP/WS + 浏览器共享 UI + 本机 Agent CLI                                                              |
-| 终端 Agent    | `zcode-modefied`（`zcode` 为兼容别名）/ `pnpm --filter @zcode/cli dev`           | OpenTUI + React；可直接连接同一 core，也可经 app-server 驱动                                               |
-| 手机远控      | `pnpm dev:web-remote-control`，页面 `/remote/v4`   | 外部 Relay V2 + Desktop shared-host attachment；复用桌面已有 Host 和 runtime                               |
-| Source Server | `zcode-modefied serve` / `zcode-modefied serve --daemon`             | Supervisor + Server Core + Workspace Agent；SSH/WSL/Docker 经 R3 Transport 接入                            |
-| 分享页        | `pnpm build:web-share` / `pnpm dev:web-share:test` | 独立 `web-share` 入口，复用只读时间线和分享管理 UI                                                         |
-| 开发者文档站  | `pnpm dev:docs`                                    | 协议、结构、stdio 流量、能力图和功能边界可视化                                                             |
+| 形态          | 启动入口                                                               | 进程与权威                                                                                                 |
+| ------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Desktop       | `pnpm dev:desktop`                                                     | Electron Main + Renderer + 每窗口 Window Host + App 级 Scheduler、Extension Host、预装工具进程 + Agent CLI |
+| Web 工作台    | `pnpm dev:web` 或发行包 `zcode-modefied --web`                         | Hono HTTP/WS + 浏览器共享 UI + 本机 Agent CLI                                                              |
+| 终端 Agent    | `zcode-modefied`（`zcode` 为兼容别名）/ `pnpm --filter @zcode/cli dev` | OpenTUI + React；可直接连接同一 core，也可经 app-server 驱动                                               |
+| 手机远控      | `pnpm dev:web-remote-control`，页面 `/remote/v4`                       | 外部 Relay V2 + Desktop shared-host attachment；复用桌面已有 Host 和 runtime                               |
+| Source Server | `zcode-modefied serve` / `zcode-modefied serve --daemon`               | Supervisor + Server Core + Workspace Agent；SSH/WSL/Docker 经 R3 Transport 接入                            |
+| 分享页        | `pnpm build:web-share` / `pnpm dev:web-share:test`                     | 独立 `web-share` 入口，复用只读时间线和分享管理 UI                                                         |
+| 开发者文档站  | `pnpm dev:docs`                                                        | 协议、结构、stdio 流量、能力图和功能边界可视化                                                             |
 
 命令与构建参数以[根 README](../README.md)、[CLI 使用指南](../apps/zcode-cli/docs/usage/README.md)和[Relay V2 配对与运行说明](../docs/web-remote-control/relay-v2-pairing.md)为准。
 

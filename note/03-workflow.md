@@ -1,6 +1,6 @@
 # 03 · 开发与构建工作流
 
-> 命令以当前根 [package.json](../package.json)、CLI [package.json](../apps/zcode-cli/package.json)和各包 manifest 为准。Node/pnpm 版本以 [mise.toml](../mise.toml) 为准：Node 24.14.0、pnpm 10.33.2。
+> 命令以当前根 [package.json](../package.json)、CLI [package.json](../apps/zcode-cli/package.json)和各包 manifest 为准。Node/pnpm 版本以 [mise.toml](../mise.toml) 为准：Node 26.15.1、pnpm 12.30.1；迁移记录见[第 10 节](#10-工具链迁移到-node-26-与-pnpm-12)。
 
 ## 1. 初始化与依赖
 
@@ -123,7 +123,7 @@ pnpm fmt:check
 ## 7. 配置与临时资源
 
 - `.env.example` 提供服务地址与构建变量示例；实际凭据不进入文档、日志或提交。
-- `ZCODE_DATA_BASE_DIR` 隔离 App 数据；`ZCODE_SERVER_WORKSPACE` 指定 Web workspace；`ZCODE_BUILTIN_PROVIDER_CONFIG_FILE` 覆盖内置 Provider 配置。
+- `ZCODE_DATA_BASE_DIR` 隔离 App 数据；`ZCODE_SERVER_WORKSPACE` 指定 Web workspace；`ZCODE_BUILTIN_PROVIDER_CONFIG_FILE` 覆盖内置 Provider 配置。Desktop 打包产物的隔离启动还需要覆盖 `HOME`、`USERPROFILE` 并传入 `--user-data-dir`，条件与原因见[第 10 节](#10-工具链迁移到-node-26-与-pnpm-12)。
 - `ZCODE_ENV` 只表示 test/production 产品环境，不能代替 Node 开发/生产构建判据。
 - `ZCODE_PREINSTALLED_TOOLS_CDN_BASE_URL` 与远程资源 CDN 相互独立；非法显式配置不能静默回退到官方地址。
 - 验证产生的临时脚本、报告、E2E profile 和缓存按项目临时目录约定管理；复用缓存与一次性输出分开清理。
@@ -173,6 +173,8 @@ pnpm fmt:check
 
 从根工作区完成依赖同步，使用项目 `node_modules` 内已有 Turbo、tsx 和工具链链接；未安装全局工具。CLI 子工作区缺少根 workspace 包，不能独立安装，因此以根安装和项目内链接为准。
 
+以上工具链表与本段记录 2026-12-14 验收时的环境；2026-12-24 起的钉定版本、mise 工具链与对应验证见[第 10 节](#10-工具链迁移到-node-26-与-pnpm-12)。
+
 ### 静态检查与定向测试
 
 | 检查                                  | 实际结果                                                                  |
@@ -212,3 +214,114 @@ pnpm fmt:check
 - 烟测环境调整过程中曾出现既有项目记录，因此不把这些运行环境当作完整的数据隔离证明。本文不记录真实项目内容；运行验收结论只覆盖新品牌、窗口和 Host 启动链路。
 
 CodeGraph 在分支源码修改完成后执行同步；中断造成的引用待解析状态已消除，最终状态以清理临时验收脚本后的索引检查为准。
+
+## 10. 工具链迁移到 Node 26 与 pnpm 12
+
+迁移日期为 2026-12-24。源码基线 [`zai-org/ZCode@82a618d4`](https://github.com/zai-org/ZCode/commit/82a618d43999f50b22115cfba5d602ec2c6b9e8b) 已是 `upstream/main` 的祖先，同步没有新增上游提交，根版本保持 4.2.0。验证环境为 Windows x64，提交范围为 `eb0c896f` 至 `ef3110eb` 共 9 个。
+
+### 工具链
+
+| 组件             | 迁移前  | 迁移后                                                |
+| ---------------- | ------- | ----------------------------------------------------- |
+| Node.js          | 24.14.0 | 26.15.1，由 mise 安装在 `F:\Tools\mise\data\installs` |
+| pnpm             | 10.33.2 | 12.30.1，由 mise 以独立 `pnpm.exe` 提供               |
+| mise             | 未使用  | v2026.12.16，位于 `F:\Tools\mise\bin`                 |
+| electron-builder | 26.17.0 | 未变，Electron 44.7.0                                 |
+| Visual Studio    | 2026    | 未变，CMake 生成器为 `Visual Studio 18 2026`          |
+
+Node 与 pnpm 版本统一由 [mise.toml](../mise.toml) 钉定，根目录与 `apps/zcode-cli` 下的 `.nvmrc`、`.node-version` 与之一致。`mise run <任务>` 经 `scripts/mise-run.mjs` 调用 pnpm。
+
+### 提交清单
+
+| 提交       | 内容                                                  |
+| ---------- | ----------------------------------------------------- |
+| `eb0c896f` | mise 托管的 pnpm 在 Windows 上按命令名解析            |
+| `d3809b83` | 版本钉定与 pnpm 设置迁移到 Node 26.15.1、pnpm 12.30.1 |
+| `14ae8a1e` | 第三方声明工具适配 pnpm 12                            |
+| `39a88cb0` | Windows 检出下依赖补丁保持 LF                         |
+| `a90e3dca` | CLI schema 检查与 lint 工具改由根 workspace 解析      |
+| `e9d13937` | Linux E2E 镜像同步到 Node 26 与 pnpm 12               |
+| `8a27e2c4` | 文档声明 Node 26 与 pnpm 12 工具链要求                |
+| `cbfebcd7` | 刷新工具链输入对应的第三方声明清单                    |
+| `ef3110eb` | 每次 pnpm install 都校验 `node_modules`               |
+
+### pnpm 12 行为差异与处理
+
+| pnpm 12 行为                                                                         | 影响                                                                                                                               | 处理                                                                                                                    |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| 不再读取 `.npmrc` 的 `node-linker` 与 `package.json#pnpm`                            | 布局、overrides 与补丁配置失效                                                                                                     | 三项设置迁入 [pnpm-workspace.yaml](../pnpm-workspace.yaml)；`readWorkspacePatchedDependencies` 是补丁配置的唯一读取入口 |
+| 默认 `strictDepBuilds`                                                               | `core-js` 的 `postinstall` 开始执行                                                                                                | `allowBuilds.core-js: false`，与 pnpm 10 下被忽略的行为一致                                                             |
+| 默认在 run/exec 前校验依赖                                                           | `apps/zcode-cli` 子工作区触发嵌套 install                                                                                          | 根与子工作区均设 `verifyDepsBeforeRun: false`                                                                           |
+| 默认 `optimisticRepeatInstall`，重复 install 只比较 manifest、lockfile 与 patch 内容 | bootstrap 清理 hoisted 补丁目标后的 install 被跳过，补丁包保持缺失，`@zcode/adapters` 构建找不到 `chokidar` 与 `@ai-sdk/anthropic` | 设为 `false`；实测缺失的 10 个补丁包由 side-effects cache 恢复                                                          |
+| 清理子工作区 `.bin` 中悬空的 `tsx` shim                                              | `pnpm --dir apps/zcode-cli exec tsx` 失败                                                                                          | `db:schema:check`、`db:schema:update` 改用 `pnpm --filter zcode-modefied-cli exec`                                      |
+| 按 patch 文件的工作区字节应用补丁                                                    | autocrlf 检出为 CRLF 时，补丁结果与目标 blob 不一致                                                                                | `.gitattributes` 固定 `patches/*.patch text eol=lf`                                                                     |
+| lockfile 前置 `packageManagerDependencies` 引导文档                                  | 声明工具解析锁文件文档的位置变化                                                                                                   | `scripts/third-party-npm.mjs` 按项目文档解析，补丁 hash 与 `pnpm list` 结果归一后比较                                   |
+| `pnpm list --prod` 的结果变化，且不读取 `npm_config_*`                               | 生产依赖图与迁移前不一致                                                                                                           | 改用 `--lockfile-only`，并与锁文件 dependencies/optionalDependencies 闭包取并集；1200 个声明包与迁移前一致              |
+
+### 启动链路
+
+```mermaid
+flowchart TD
+    A["mise run bootstrap"] --> B["install 任务<br/>pnpm install"]
+    B --> C["bootstrap.mjs<br/>清理 hoisted 补丁目标"]
+    C --> D["pnpm install<br/>校验 node_modules"]
+    D --> E["从 side-effects cache<br/>恢复 10 个补丁包"]
+    E --> F["prepare:desktop-runtime<br/>agent bundle、runtime host、<br/>native search、entry shim"]
+    F --> G["build:bootstrap"]
+    G --> H["bundle:desktop<br/>Windows x64 安装包"]
+    G --> I["build:zcode<br/>命令行发行包"]
+```
+
+### 验证记录
+
+| 检查                                                                                                                                                                | 结果                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `node scripts/check-workspace-freshness.mjs`                                                                                                                        | 通过，`upstream/main` 无新增提交                          |
+| `pnpm install --frozen-lockfile`                                                                                                                                    | 通过，lockfile 仅新增引导文档                             |
+| `node --test scripts/test/third-party-npm-platform.test.mjs scripts/test/bootstrap-patched-dependencies.test.mjs scripts/test/arms-patch-install-contract.test.mjs` | 10 项通过                                                 |
+| `node --test scripts/test/sqlite-schema-contract.test.mjs`                                                                                                          | 8 项通过                                                  |
+| `pnpm test:engineering packages/desktop/test/miseToolchainEnv.test.ts`                                                                                              | 2 项通过                                                  |
+| `pnpm typecheck`、`pnpm --filter zcode-modefied-cli typecheck`                                                                                                      | 通过；CLI 34 个 Turbo 任务通过                            |
+| `pnpm lint`、`pnpm --filter zcode-modefied-cli lint`                                                                                                                | 均为 0 errors；warning 分别为 525 与 89，数量与迁移前相同 |
+| `pnpm db:schema:check`、`pnpm architecture:check --changed`                                                                                                         | 通过，0 violations                                        |
+| `node scripts/licenses.mjs check`                                                                                                                                   | 通过，`THIRD-PARTY-NOTICES.md` 无变化                     |
+| `mise run install`                                                                                                                                                  | 通过                                                      |
+| `ZCODE_ENV=production mise run bootstrap`                                                                                                                           | 通过，耗时 169 s                                          |
+| `pnpm bundle:desktop -- --os win --arch x64`                                                                                                                        | 退出码 0，耗时 516 s                                      |
+| `pnpm build:zcode --base-url https://downloads.example.com/zcode/ --out-dir dist`                                                                                   | 退出码 0，耗时 158 s                                      |
+
+本次改动文件中，`packages/desktop/test/e2eElectronServiceLifecycle.test.ts` 与 `scripts/test/arms-patch-install-contract.test.mjs` 存在既有的格式差异，位于未改动的行；其余改动文件通过格式检查。
+
+### 发行产物
+
+| 产物                                              | 结果                                                                                                                                                                                                            |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dist/ZCode-Modefied-4.2.0-win-x64.exe`           | 204,211,919 字节；SHA-256 `ea182ba00ffb46e8cc047f4f217db52cbd04da9e1e8740ec5b0bc2703c2c6e6c`                                                                                                                    |
+| 安装包身份                                        | `ProductName` 与 `CompanyName` 为 `ZCode-Modefied`，`FileVersion` 为 4.2.0；`app.asar` 内 `buildCommitId=ef3110eb`、`zcodeProductFlavor=production`                                                             |
+| 包内文件                                          | `LICENSE`、`NOTICE.md`、`THIRD-PARTY-NOTICES.md` 与仓库字节一致；主程序、`zcode-runtime-host.exe`、`zcode-preinstalled-entry-shim.exe`、`zcode-installer-process-helper.exe` 与 `rg.exe` 的 PE 机器类型均为 x64 |
+| `dist/releases/4.2.0/zcode-modefied-4.2.0.tar.gz` | 89,003,994 字节；SHA-256 `26f98d28ee2025518d838e4daac1770e1b48b5b4d298d72796ee58b7da8a4376`，与 `sha256.txt`、`dist/latest.json` 一致                                                                           |
+| 命令行包运行                                      | Node 26.15.1 下 `--version` 返回 4.2.0，`--help` 与 `--web --help` 使用 `zcode-modefied`，`@zcode/tui` 的 `runTui` 可导入；`--web` 在 `127.0.0.1:3039` 返回 200，`/api/server-info` 的 workspace 为隔离目录     |
+
+### 桌面隔离启动
+
+以 `dist/win-unpacked/ZCode-Modefied.exe` 启动，隔离变量为 `HOME`、`USERPROFILE`、`ZCODE_DATA_BASE_DIR`、`ZCODE_DESKTOP_HOME_DIR`、`ZCODE_DESKTOP_USER_DATA_DIR` 与 `ZCODE_DESKTOP_SESSION_DATA_DIR`，并传入指向已存在目录的 `--user-data-dir`。
+
+- 主进程日志依次出现 `[arms] electron initialized env=prod version=4.2.0`、创建主窗口与 `local services ready, all channels registered`，首条主进程日志到 Host 就绪约 4.4 s；Windows runtime host 随后拉起，主进程没有 error 级日志。
+- 窗口标题为 `ZCode-Modefied`，页面显示 `欢迎来到 ZCode-Modefied` 登录页。
+- 隔离启动期间，真实数据目录的日志中没有本次进程的记录，`%APPDATA%\ZCode-Modefied` 下没有文件。
+- 启动会改写 `HKCU\Software\Classes\zcode`、`HKCU\Software\Classes\Directory\shell\ZCode.OpenInZCode` 与 `HKCU\Software\Classes\Drive\shell\ZCode.OpenInZCode`，使其指向解包目录的可执行文件；退出后按启动前的导出恢复，恢复结果与启动前快照逐字节一致。
+
+隔离条件有两点原因：
+
+- `applyEarlyDataBaseDirBootstrap()` 读取 `homedir()` 下 `.zcode/v2/setting.json` 的 `dataBaseDir`，其优先级高于 `ZCODE_DATA_BASE_DIR`。只设置 `ZCODE_DATA_BASE_DIR` 不能保证隔离；本次验证同时覆盖了 `HOME` 与 `USERPROFILE`。
+- Electron 44 在 `HOME` 与 `USERPROFILE` 被覆盖时，`app.setPath` 之前的 `app.getPath("userData")` 抛出 `Failed to get 'userData' path`。`appARMSBootstrap.ts` 在模块求值阶段调用该接口，`armsInitPromise` 拒绝后，启动链在 `await armsInitPromise` 处中断，主窗口不再创建。传入 `--user-data-dir` 后不再出现该错误。不覆盖 `HOME` 与 `USERPROFILE` 的常规启动不受该现象影响。
+
+### 已知限制
+
+- `cpu-features` 的构建脚本在本机失败（node-gyp 11.5.0 不识别 VS 2026），pnpm 12 会移除构建失败的可选依赖。本次安装均通过 `pnpm_config_allow_builds` 环境变量把 `cpu-features` 设为 `false`，使其保持已安装但不编译绑定；`ssh2` 的 crypto binding 同样未构建。该环境变量处理没有写入仓库配置。
+- `pnpm --dir apps/zcode-cli typecheck`、`lint`、`test`、`build:sea`、`release` 在当前检出上因缺少 `turbo`、`tsx` 而失败，需要改用 `pnpm --filter zcode-modefied-cli <命令>`。`.vscode/tsup-watch.mjs`、`.vscode/vite-dev.mjs`、`packages/desktop/scripts/run-all-e2e-coverage.mjs`、`packages/desktop/scripts/run-e2e-session-lifecycle-stress.mjs` 与 `scripts/dev-desktop-remote-prod.mjs` 仍写死 `pnpm.cmd`，在只有 `pnpm.exe` 的环境下不能直接使用。
+- 以下位置未随本次迁移更新：`apps/zcode-cli/e2e/compact-microcompact/Dockerfile`、`scripts/native-search-tools-unix.mjs` 的 Node 24 校验、SEA 相关代码与文档。SEA 基座内嵌的 Node 版本未验证。
+- Linux E2E 镜像没有在本机构建，`node:26.15.1-bookworm` 与 `node:26.15.1-bookworm-slim` 标签在当前网络下未能核对。
+- 只生成并验证了 Windows x64 的安装包与命令行包；没有生成 Linux、macOS 发行包，没有运行 E2E 与浏览器验收。
+- `package.json`、`apps/zcode-cli/package.json`、`pnpm-lock.yaml` 或 `pnpm-workspace.yaml` 变化后，需要重新执行 `node scripts/licenses.mjs notices`。
+- `docs/` 中的历史验证记录保留当时的 Node 24 版本号，没有改写。
