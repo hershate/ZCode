@@ -3256,7 +3256,7 @@
     "patches/vitest@4.1.7.patch": "11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0",
     "patches/wdio-electron-service@9.2.1.patch": "52481dae5e76772fcb8c2a9ff42feb3d0e1478e28815a4b975c81b9287e3385f",
     "pnpm-lock.yaml": "150c33dbb9647a43ec5ca3cc831fe89d7ac4c11c2dd11ccde831cc55d37d6abc",
-    "pnpm-workspace.yaml": "5f67009a357e6c5a55f2f860e201562a7b8a39d53db8047b24ec996d656c35d3",
+    "pnpm-workspace.yaml": "16dee991c40713031a53c4a215977326f65482459ea1c536bf0ef3a66b18f3fd",
     "scripts/license-texts/Apache-2.0.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "scripts/native-search-tools-config.mjs": "7cadab538877a3f64a3161f1c64ec50fe06c83aa32dbebef3553941c314a689a",
     "scripts/remote-native-search-tools-config.mjs": "2ddb7054e219ea487596cbdcb83d5c7eac9f239cfe169cfac22e3759d95d7c35",

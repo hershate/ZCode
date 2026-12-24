@@ -21,6 +21,9 @@ nodeLinker: hoisted
 # pnpm 11+ 默认在 run/exec 前校验依赖并可能自动 install；apps/zcode-cli 子工作区不随根安装同步，
 # 这里保持 pnpm 10 的行为，避免在子工作区内触发嵌套安装。
 verifyDepsBeforeRun: false
+# pnpm 11+ 默认在重复 install 时只比较 manifest、lockfile 与 patch 内容，不校验 node_modules；
+# bootstrap 清理 hoisted 补丁目标后需要重新链接，这里保持 pnpm 10 每次安装都校验的行为。
+optimisticRepeatInstall: false
 overrides:
   "@electron/rebuild>node-abi": "4.37.0"
   electron-to-chromium: "1.5.452"
