@@ -1,9 +1,10 @@
-FROM node:24.14.0-bookworm-slim
+FROM node:26.15.1-bookworm-slim
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends chromium ca-certificates \
     && rm -rf /var/lib/apt/lists/*
-RUN corepack enable && corepack prepare pnpm@10.33.2 --activate
+# Node 25 起官方镜像不再自带 corepack，pnpm 改为 npm 全局安装。
+RUN npm install --global pnpm@12.30.1
 
 WORKDIR /workspace
 COPY --chown=node:node . .
