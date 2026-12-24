@@ -224,7 +224,7 @@
     ".agents/skills/react-best-practices/rules/server-serialization.md": "f4c7d68b29c82381baad059c4a7f09e868e71ec9c3115a26ad3ae7d24c0dfe1f",
     ".agents/skills/react-best-practices/SKILL.md": "80eb59c441ea102045a484bf18f05ce3225158ad226e9b1cbb4a09dddcb049cc",
     "apps/dev-docs/package.json": "3830c01890b83081debf6596aceb19734924f43b4dee2111c5ea85584f3e944b",
-    "apps/zcode-cli/package.json": "b32b096f43faf94a989faa653028c9b63b7dab8c71ec0060447d4b3f6bdee8e6",
+    "apps/zcode-cli/package.json": "7c4812c0d8716172182ae29bf48d32a5b5ebe73770e6c7009261bc8dee6a7cd7",
     "apps/zcode-cli/packages/adapters/package.json": "4feb28355b52bd335ad0257212ccc9a095863f84f5075dfbdbafdeedf788b74f",
     "apps/zcode-cli/packages/android-emulator-plugin/package.json": "d18ceacb2513b17f41140e2265493f59ff28d0343b4c30e402691992bbd54b75",
     "apps/zcode-cli/packages/bootstrap/package.json": "a0da69b687838f706b796b1831c6d158634359aedaeb727d415015dc1a2e0399",
@@ -796,7 +796,7 @@
     "docs/knip/docs/src/styles/theme-light.css": "e2e85900fd43b5b563f56b9ce7e2a09f07d7420a78e80f0133efffeb8fce2aa0",
     "docs/knip/docs/src/util/post.ts": "6d7c45bd29035a73f1b67d24524760c7e317f367d32216de2c9a240dda7a40d1",
     "docs/knip/docs/tsconfig.json": "662b1f10a5e572b49a45669e4be9ee46c22f987dcf277c204948777b367df1cd",
-    "package.json": "c5d239459e46364bb67cdd64b173904e8867b3949d2f8eeb8156824d54cc6b1d",
+    "package.json": "d9f867e4a12d504ed5c72c1fa9029ace5b95ed0b72992e00d692b0166740fdcb",
     "packages/client/package.json": "e76f441549130dc3e5e68072a36b6cb9044e19a6625f1e813f19a4def2b1b689",
     "packages/design-runtime/package.json": "647d36a7bb3b5b13f87ddb8a94811152a1a024f0293eebd0b16032e1c0976d9c",
     "packages/desktop/package.json": "0964d76e85b893f77ac09e8f49fece1d8aefda82cf818c5c2f384991b0947454",
@@ -3255,8 +3255,8 @@
     "patches/chokidar@4.0.3.patch": "f3c42aafb24ac5ab412c2aae5ddba7db2048877ebcb859e37708ec6d728e0807",
     "patches/vitest@4.1.7.patch": "11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0",
     "patches/wdio-electron-service@9.2.1.patch": "52481dae5e76772fcb8c2a9ff42feb3d0e1478e28815a4b975c81b9287e3385f",
-    "pnpm-lock.yaml": "8b5308e01bbc9f73a3cac898dbab573592e7042f48968422e51262e7ac4b8977",
-    "pnpm-workspace.yaml": "ddf4d195a433a1fae0a991462b9b19281435d7055d768d2a2942de8f4aff89f3",
+    "pnpm-lock.yaml": "150c33dbb9647a43ec5ca3cc831fe89d7ac4c11c2dd11ccde831cc55d37d6abc",
+    "pnpm-workspace.yaml": "5f67009a357e6c5a55f2f860e201562a7b8a39d53db8047b24ec996d656c35d3",
     "scripts/license-texts/Apache-2.0.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "scripts/native-search-tools-config.mjs": "7cadab538877a3f64a3161f1c64ec50fe06c83aa32dbebef3553941c314a689a",
     "scripts/remote-native-search-tools-config.mjs": "2ddb7054e219ea487596cbdcb83d5c7eac9f239cfe169cfac22e3759d95d7c35",
@@ -33815,52 +33815,52 @@
     {
       "package": "@radix-ui/react-collapsible@1.1.12",
       "file": "patches/@radix-ui__react-collapsible@1.1.12.patch",
-      "sha256": "2b387cb1666677f975d95993275064986a02c9a0648d5d8a75188628e9633ac7"
+      "sha256": "4b7b3781f603e111bb33aef9c4b1694ac9bacd3dff47692606de9876d4631164"
     },
     {
       "package": "vitest@4.1.7",
       "file": "patches/vitest@4.1.7.patch",
-      "sha256": "9d1e64f85b1a28d4116347ce5b6aa1024040ec2f50b09e96615e0e3c48fd8aaf"
+      "sha256": "11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0"
     },
     {
       "package": "wdio-electron-service@9.2.1",
       "file": "patches/wdio-electron-service@9.2.1.patch",
-      "sha256": "4cc2d3c61934e57fde31bdd54e50909b0b70c2f01eaa003c3de97d858c83e42f"
+      "sha256": "52481dae5e76772fcb8c2a9ff42feb3d0e1478e28815a4b975c81b9287e3385f"
     },
     {
       "package": "@arms/rum-electron@0.0.3",
       "file": "patches/@arms__rum-electron@0.0.3.patch",
-      "sha256": "dc88933f5ea4f4b902101d61f1ec3aa264962357ee456d70f597af8fea719e99"
+      "sha256": "36855354851ea495bc47a03340b0484ff62836b739cad56904b8a69f18e2ae97"
     },
     {
       "package": "@ai-sdk/openai-compatible@2.0.60",
       "file": "patches/@ai-sdk__openai-compatible@2.0.60.patch",
-      "sha256": "944818e0da724393070c58065edcf201974d35ef0c97743c46aafcdc147008e5"
+      "sha256": "9632fe9d821b3dc20939ae509cc35b968d90d018bbd1d812390718898182a38b"
     },
     {
       "package": "@ai-sdk/anthropic@3.0.81",
       "file": "patches/@ai-sdk__anthropic@3.0.81.patch",
-      "sha256": "0d33f7299ceeda0515c003d0b4963c64e04047284d48e64c9c08fca95c758210"
+      "sha256": "d3a7c381eba7f5157f765a0528003af17cf84544911dfb7412c7800168e01c18"
     },
     {
       "package": "@aiden0z/pptx-renderer@1.2.4",
       "file": "patches/@aiden0z__pptx-renderer@1.2.4.patch",
-      "sha256": "8900c3e0ef0b2dd31632f95a1d51f10043f2f3993187f713a9493e8a4db6bad9"
+      "sha256": "e1a90a724324c45a2cc90cf84d1ae1f35755b8fc9438a208d610960bd0d5f65a"
     },
     {
       "package": "@extend-ai/react-xlsx@0.16.0",
       "file": "patches/@extend-ai__react-xlsx@0.16.0.patch",
-      "sha256": "3a07700a19b760785c78489a557670914970f401545f53199ee0832efb1323c7"
+      "sha256": "b2fc5fcfa1aab1271d20fd539d2a367f06aac08a191425885cf8f1125b7c6bc8"
     },
     {
       "package": "@radix-ui/react-menu@2.1.16",
       "file": "patches/@radix-ui__react-menu@2.1.16.patch",
-      "sha256": "eee080bc29d3623ab36f69df5b4c51665084d1831c11391a0931978daf5287da"
+      "sha256": "4b05eae73074149ac453ee047d9f48707df7d5c9ddedeab8d514f9b9fa097a6c"
     },
     {
       "package": "chokidar@4.0.3",
       "file": "patches/chokidar@4.0.3.patch",
-      "sha256": "638205b1375e63e858494bc5a8ed34f19571a5091f783489f1604292024bc896"
+      "sha256": "f3c42aafb24ac5ab412c2aae5ddba7db2048877ebcb859e37708ec6d728e0807"
     }
   ],
   "exceptions": [
