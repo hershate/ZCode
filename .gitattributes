@@ -10,6 +10,10 @@
 # 资源转换会报 lock digest differs，强制 LF。
 scripts/preinstalled-tools/python/locks/*.txt text eol=lf
 
+# pnpm 12 按 patch 文件的工作区字节应用补丁；Windows autocrlf 检出成 CRLF 会让补丁后的
+# 依赖文件带上 CRLF，与 patch 的目标 blob 不一致（arms-patch-install-contract 测试），强制 LF。
+patches/*.patch text eol=lf
+
 # E2E PDF fixture 含规范 xref 尾空格，必须按二进制处理，避免 diff --check 误报。
 packages/desktop/test/e2e/fixtures/fs/**/*.pdf binary
 # 文档查看器测试 PDF 同理：按字节解析 xref，换行转换会破坏偏移。
