@@ -15,3 +15,5 @@ supportedArchitectures:
   libc:
     - current
     - glibc
+# 与根 pnpm-workspace.yaml 同一原因：该子工作区不随根安装同步，保持 pnpm 10 不在 run/exec 前自动 install 的行为。
+verifyDepsBeforeRun: false

@@ -1,5 +1,15 @@
 import { access, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
+import { parse as parseYaml } from "yaml";
+
+/**
+ * patchedDependencies 的唯一读取入口。
+ * pnpm 11+ 不再读取 package.json#pnpm，该设置位于 pnpm-workspace.yaml。
+ */
+export async function readWorkspacePatchedDependencies(rootDir) {
+  const workspaceText = await readFile(join(rootDir, "pnpm-workspace.yaml"), "utf8");
+  return parseYaml(workspaceText)?.patchedDependencies ?? {};
+}
 
 export function resolvePatchedDependencyPackageName(key) {
   const value = key.trim();
@@ -19,9 +29,8 @@ async function pathExists(path) {
   );
 }
 
-export async function clearHoistedPatchedDependencyTargets({ rootDir, packageJsonPath }) {
-  const packageJson = JSON.parse(await readFile(packageJsonPath, "utf8"));
-  const patchedDependencies = packageJson.pnpm?.patchedDependencies ?? {};
+export async function clearHoistedPatchedDependencyTargets({ rootDir }) {
+  const patchedDependencies = await readWorkspacePatchedDependencies(rootDir);
   const packageNames = Object.keys(patchedDependencies).map(resolvePatchedDependencyPackageName);
   const removed = [];
   for (const packageName of packageNames) {

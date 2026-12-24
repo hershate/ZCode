@@ -20,17 +20,14 @@ test("解析 scoped 与普通 patched dependency key", () => {
 test("bootstrap install 前只清理 hoisted patched dependency 目标", async () => {
   const rootDir = await mkdtemp(join(tmpdir(), "zcode-bootstrap-patch-"));
   try {
-    const packageJsonPath = join(rootDir, "package.json");
     await writeFile(
-      packageJsonPath,
-      JSON.stringify({
-        pnpm: {
-          patchedDependencies: {
-            "@arms/rum-electron@0.0.3": "patches/arms.patch",
-            "vitest@4.1.7": "patches/vitest.patch",
-          },
-        },
-      }),
+      join(rootDir, "pnpm-workspace.yaml"),
+      [
+        "patchedDependencies:",
+        '  "@arms/rum-electron@0.0.3": "patches/arms.patch"',
+        '  "vitest@4.1.7": "patches/vitest.patch"',
+        "",
+      ].join("\n"),
     );
     await mkdir(join(rootDir, "node_modules/@arms/rum-electron"), {
       recursive: true,
@@ -38,10 +35,7 @@ test("bootstrap install 前只清理 hoisted patched dependency 目标", async (
     await mkdir(join(rootDir, "node_modules/vitest"), { recursive: true });
     await mkdir(join(rootDir, "node_modules/unrelated"), { recursive: true });
 
-    const removed = await clearHoistedPatchedDependencyTargets({
-      rootDir,
-      packageJsonPath,
-    });
+    const removed = await clearHoistedPatchedDependencyTargets({ rootDir });
 
     assert.deepEqual(removed.sort(), ["@arms/rum-electron", "vitest"]);
     await assert.rejects(access(join(rootDir, "node_modules/@arms/rum-electron")));

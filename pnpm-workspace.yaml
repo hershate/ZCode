@@ -17,6 +17,26 @@ supportedArchitectures:
   libc:
     - current
     - glibc
+nodeLinker: hoisted
+# pnpm 11+ 默认在 run/exec 前校验依赖并可能自动 install；apps/zcode-cli 子工作区不随根安装同步，
+# 这里保持 pnpm 10 的行为，避免在子工作区内触发嵌套安装。
+verifyDepsBeforeRun: false
+overrides:
+  "@electron/rebuild>node-abi": "4.37.0"
+  electron-to-chromium: "1.5.452"
+  react: "19.2.7"
+  react-dom: "19.2.7"
+patchedDependencies:
+  "@radix-ui/react-collapsible@1.1.12": "patches/@radix-ui__react-collapsible@1.1.12.patch"
+  "vitest@4.1.7": "patches/vitest@4.1.7.patch"
+  "wdio-electron-service@9.2.1": "patches/wdio-electron-service@9.2.1.patch"
+  "@arms/rum-electron@0.0.3": "patches/@arms__rum-electron@0.0.3.patch"
+  "@ai-sdk/openai-compatible@2.0.60": "patches/@ai-sdk__openai-compatible@2.0.60.patch"
+  "@ai-sdk/anthropic@3.0.81": "patches/@ai-sdk__anthropic@3.0.81.patch"
+  "@aiden0z/pptx-renderer@1.2.4": "patches/@aiden0z__pptx-renderer@1.2.4.patch"
+  "@extend-ai/react-xlsx@0.16.0": "patches/@extend-ai__react-xlsx@0.16.0.patch"
+  "@radix-ui/react-menu@2.1.16": "patches/@radix-ui__react-menu@2.1.16.patch"
+  "chokidar@4.0.3": "patches/chokidar@4.0.3.patch"
 allowBuilds:
   cpu-features: true
   edgedriver: true
@@ -30,3 +50,5 @@ allowBuilds:
   protobufjs: true
   ssh2: true
   unsafe-pointer: true
+  # pnpm 12 默认 strictDepBuilds=true；core-js 的 postinstall 在 pnpm 10 下被忽略，显式拒绝以保持同一行为。
+  core-js: false

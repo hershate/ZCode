@@ -218,10 +218,7 @@ function runBootstrapWithRemoteBuild() {
 
 runGit(["submodule", "update", "--init", "--recursive", "apps/zcode-cli"]);
 
-const clearedPatchedDependencies = await clearHoistedPatchedDependencyTargets({
-  rootDir,
-  packageJsonPath: resolve(rootDir, "package.json"),
-});
+const clearedPatchedDependencies = await clearHoistedPatchedDependencyTargets({ rootDir });
 if (clearedPatchedDependencies.length > 0) {
   console.log(
     `[bootstrap] refreshed hoisted patched dependencies: ${clearedPatchedDependencies.join(", ")}`,
