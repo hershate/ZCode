@@ -49,16 +49,15 @@ function resolveUserPnpmBin() {
 }
 
 function resolvePnpmCommand() {
+  // 修复原因：Windows 上 pnpm 可能是 mise 提供的独立 pnpm.exe，也可能是 npm 全局安装的 pnpm.cmd；
+  // 写死 `pnpm.cmd` 会在只有 pnpm.exe 的环境找不到命令。统一用裸 `pnpm`，由 runCommand 在
+  // Windows 上开启 shell 解析。
   if (!withRemoteAssets) {
-    return process.platform === "win32" ? "pnpm.cmd" : "pnpm";
+    return "pnpm";
   }
 
   const userPnpmBin = resolveUserPnpmBin();
-  if (userPnpmBin) {
-    return join(userPnpmBin, process.platform === "win32" ? "pnpm.cmd" : "pnpm");
-  }
-
-  return process.platform === "win32" ? "pnpm.cmd" : "pnpm";
+  return userPnpmBin ? join(userPnpmBin, "pnpm") : "pnpm";
 }
 
 function resolveBootstrapWithRemoteEnv(baseEnv = process.env) {

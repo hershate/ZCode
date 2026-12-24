@@ -8,13 +8,13 @@ if (!requestedCommand) {
   process.exit(1);
 }
 
-// Windows 上 pnpm 是 .cmd 文件；其他平台直接使用 pnpm 可执行入口。
-const command =
-  process.platform === "win32" && requestedCommand === "pnpm" ? "pnpm.cmd" : requestedCommand;
-const child = spawn(command, args, {
+// 修复原因：Windows 上 pnpm 可能是 mise 提供的独立 pnpm.exe，也可能是 npm 全局安装的 pnpm.cmd；
+// 写死 `pnpm.cmd` 会在只有 pnpm.exe 的环境找不到命令。统一用裸 `pnpm` 交给 shell 解析，
+// 与 packages/desktop/scripts/ensure-local-runtime-assets.mjs 的约定一致。
+const child = spawn(requestedCommand, args, {
   cwd: process.cwd(),
   env: withPinnedNodePath(process.env, process.execPath),
-  // Windows 的 .cmd 入口需要 shell 才能被 Node spawn。
+  // Windows 上解析 PATH 中的 .exe/.cmd 入口需要 shell。
   shell: process.platform === "win32",
   stdio: "inherit",
 });
