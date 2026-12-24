@@ -300,7 +300,19 @@ flowchart TD
 | 安装包身份                                        | `ProductName` 与 `CompanyName` 为 `ZCode-Modefied`，`FileVersion` 为 4.2.0；`app.asar` 内 `buildCommitId=ef3110eb`、`zcodeProductFlavor=production`                                                             |
 | 包内文件                                          | `LICENSE`、`NOTICE.md`、`THIRD-PARTY-NOTICES.md` 与仓库字节一致；主程序、`zcode-runtime-host.exe`、`zcode-preinstalled-entry-shim.exe`、`zcode-installer-process-helper.exe` 与 `rg.exe` 的 PE 机器类型均为 x64 |
 | `dist/releases/4.2.0/zcode-modefied-4.2.0.tar.gz` | 89,003,994 字节；SHA-256 `26f98d28ee2025518d838e4daac1770e1b48b5b4d298d72796ee58b7da8a4376`，与 `sha256.txt`、`dist/latest.json` 一致                                                                           |
-| 命令行包运行                                      | Node 26.15.1 下 `--version` 返回 4.2.0，`--help` 与 `--web --help` 使用 `zcode-modefied`，`@zcode/tui` 的 `runTui` 可导入；`--web` 在 `127.0.0.1:3039` 返回 200，`/api/server-info` 的 workspace 为隔离目录     |
+| 命令行包运行                                      | Node 26.15.1 下 `--version` 返回 4.2.0，`--help` 与 `--web --help` 使用 `zcode-modefied`；`--web` 在 `127.0.0.1:3039` 返回 200，`/api/server-info` 的 workspace 为隔离目录；TUI 结果见下节                      |
+
+### 命令行 TUI 启动结果
+
+对解压后的发行包执行真实 PTY 首屏检查：以 node-pty 启动 `bin/zcode.mjs`，等待可见文本同时出现 `ZCode-Modefied` 与登录提示，再发送 Ctrl+C 退出。数据目录与 `HOME`、`USERPROFILE` 均指向隔离目录。
+
+| 运行时 Node                                           | 结果                                                                                                                   |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 24.22.1（系统安装）                                   | 首屏渲染成功，Ctrl+C 退出码 0                                                                                          |
+| 26.15.1（mise，默认参数）                             | 启动失败，退出码 1：`Failed to initialize OpenTUI render library: Node FFI backend does not support usize until (yet)` |
+| 26.15.1（mise），`NODE_OPTIONS=--no-experimental-ffi` | 首屏渲染成功，Ctrl+C 退出码 0                                                                                          |
+
+Node 26.15.1 默认可以加载 `node:ffi`，Node 24.22.1 不能。`@mbears/opentui-core@0.2.15` 的 `loadBackend()` 在 `node:ffi` 可加载时优先选择该后端，而该后端不支持 OpenTUI 符号表中的 `usize` 参数类型；禁用 `node:ffi` 后回退到发行包内的 koffi 2.15.6。只导入 `@zcode/tui` 不会加载原生库，不能作为 TUI 可用的证据。npm 镜像上 `@mbears/opentui-core` 的最新发布版本为 0.2.15。
 
 ### 桌面隔离启动
 
@@ -318,6 +330,7 @@ flowchart TD
 
 ### 已知限制
 
+- 发行包的 TUI 在 Node 26.15.1 默认参数下启动失败，需要 Node 24 或 `NODE_OPTIONS=--no-experimental-ffi`。当前钉定的工具链 Node 为 26.15.1，该问题在本次迁移中没有修复。
 - `cpu-features` 的构建脚本在本机失败（node-gyp 11.5.0 不识别 VS 2026），pnpm 12 会移除构建失败的可选依赖。本次安装均通过 `pnpm_config_allow_builds` 环境变量把 `cpu-features` 设为 `false`，使其保持已安装但不编译绑定；`ssh2` 的 crypto binding 同样未构建。该环境变量处理没有写入仓库配置。
 - `pnpm --dir apps/zcode-cli typecheck`、`lint`、`test`、`build:sea`、`release` 在当前检出上因缺少 `turbo`、`tsx` 而失败，需要改用 `pnpm --filter zcode-modefied-cli <命令>`。`.vscode/tsup-watch.mjs`、`.vscode/vite-dev.mjs`、`packages/desktop/scripts/run-all-e2e-coverage.mjs`、`packages/desktop/scripts/run-e2e-session-lifecycle-stress.mjs` 与 `scripts/dev-desktop-remote-prod.mjs` 仍写死 `pnpm.cmd`，在只有 `pnpm.exe` 的环境下不能直接使用。
 - 以下位置未随本次迁移更新：`apps/zcode-cli/e2e/compact-microcompact/Dockerfile`、`scripts/native-search-tools-unix.mjs` 的 Node 24 校验、SEA 相关代码与文档。SEA 基座内嵌的 Node 版本未验证。
