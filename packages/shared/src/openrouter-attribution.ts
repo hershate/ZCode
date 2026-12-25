@@ -1,5 +1,7 @@
 export const OPENROUTER_ATTRIBUTION_HEADERS = {
-  "X-OpenRouter-Title": "ZCode-Modefied",
+  // 修复原因：OpenRouter 归因标题由 docs/superpowers/specs/2026-06-25-openrouter-attribution-headers.md 固定为 ZCode，
+  // 是与上游网关之间的归因标识，不随品牌改名；品牌替换曾把它改成 ZCode-Modefied，两个按规格断言的测试因此失败。
+  "X-OpenRouter-Title": "ZCode",
   "X-OpenRouter-Categories": "programming-app",
 } as const;
 
