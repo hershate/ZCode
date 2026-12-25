@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { SourceServerReleaseTarget } from "@zcode/shared";
 import {
   SOURCE_SERVER_REMOTE_RELEASE_TARGETS,
   beginSourceServerRemoteReleaseGeneration,
@@ -33,13 +34,42 @@ async function run(
   });
 }
 
+/** 重复的 `--target <target>`：只构建并发布指定目标，descriptor 只列本轮目标；与 `--linux` 互斥。 */
+function parseExplicitTargets(argv: readonly string[]): SourceServerReleaseTarget[] | undefined {
+  const targets: SourceServerReleaseTarget[] = [];
+  for (let index = 0; index < argv.length; index += 1) {
+    if (argv[index] !== "--target") continue;
+    const value = argv[index + 1];
+    if (
+      value === undefined ||
+      !SOURCE_SERVER_REMOTE_RELEASE_TARGETS.includes(value as SourceServerReleaseTarget)
+    ) {
+      throw new Error(
+        `Invalid --target: ${value ?? "<missing>"} (supported: ${SOURCE_SERVER_REMOTE_RELEASE_TARGETS.join(", ")})`,
+      );
+    }
+    if (!targets.includes(value as SourceServerReleaseTarget)) {
+      targets.push(value as SourceServerReleaseTarget);
+    }
+  }
+  return targets.length > 0 ? targets : undefined;
+}
+
 async function main(): Promise<void> {
-  const linuxOnly = process.argv.slice(2).includes("--linux");
+  const argv = process.argv.slice(2);
+  const linuxOnly = argv.includes("--linux");
+  const explicitTargets = parseExplicitTargets(argv);
+  if (explicitTargets && linuxOnly) {
+    throw new Error("--target and --linux are mutually exclusive");
+  }
   // E2E onPrepare 已在本轮构建 agent bundle 时传入：所有 target 复用它，不再构建第二轮。
-  const callerBuiltAgent = process.argv.slice(2).includes("--skip-agent-build");
-  const targets = linuxOnly
-    ? SOURCE_SERVER_REMOTE_RELEASE_TARGETS.filter((target) => target.startsWith("linux-"))
-    : SOURCE_SERVER_REMOTE_RELEASE_TARGETS;
+  const callerBuiltAgent = argv.includes("--skip-agent-build");
+  // 显式目标沿用全平台入口的环境规则，不套用 --linux 的 production 默认值与组件归档裁剪。
+  const targets = explicitTargets
+    ? explicitTargets
+    : linuxOnly
+      ? SOURCE_SERVER_REMOTE_RELEASE_TARGETS.filter((target) => target.startsWith("linux-"))
+      : SOURCE_SERVER_REMOTE_RELEASE_TARGETS;
   const env = { ...process.env };
   if (linuxOnly) {
     // Linux 开发入口与 dev:desktop 共用 production 默认值，避免远端模型配置退回 test。

@@ -123,6 +123,48 @@ describe("remote asset staging CLI", () => {
     }
   });
 
+  it("stages only the explicit targets without the Linux-only flags", async () => {
+    await runCli(["--target", "linux-x64"]);
+    expect(spawn.mock.calls.map((call) => call[1])).toEqual([
+      ["--filter", "@zcode/server-cli", "build"],
+      [
+        "--filter",
+        "@zcode/server-cli",
+        "exec",
+        "tsx",
+        "src/packaging/stageCli.ts",
+        "--target",
+        "linux-x64",
+      ],
+    ]);
+    expect(collect).toHaveBeenCalledWith(expect.objectContaining({ targets: ["linux-x64"] }));
+  });
+
+  it("reuses the agent bundle for later explicit targets and drops duplicates", async () => {
+    await runCli(["--target", "linux-x64", "--target", "darwin-arm64", "--target", "linux-x64"]);
+    const stageCalls = spawn.mock.calls.slice(1).map((call) => call[1]);
+    expect(stageCalls).toHaveLength(2);
+    expect(stageCalls[0]).not.toContain("--skip-agent-build");
+    expect(stageCalls[1]).toContain("--skip-agent-build");
+    expect(collect).toHaveBeenCalledWith(
+      expect.objectContaining({ targets: ["linux-x64", "darwin-arm64"] }),
+    );
+  });
+
+  it("rejects an unknown explicit target before invalidating or building", async () => {
+    await expect(runCli(["--target", "win32-x64"])).rejects.toThrow(/Invalid --target/);
+    expect(begin).not.toHaveBeenCalled();
+    expect(spawn).not.toHaveBeenCalled();
+  });
+
+  it("rejects --target combined with --linux before invalidating or building", async () => {
+    await expect(runCli(["--target", "linux-x64", "--linux"])).rejects.toThrow(
+      /--target and --linux are mutually exclusive/,
+    );
+    expect(begin).not.toHaveBeenCalled();
+    expect(spawn).not.toHaveBeenCalled();
+  });
+
   it("rejects invalid Linux environments before invalidating or building", async () => {
     vi.stubEnv("ZCODE_ENV", "invalid");
     await expect(runCli(["--linux"])).rejects.toThrow(/Invalid ZCODE_ENV/);
