@@ -52,19 +52,19 @@ flowchart LR
 
 `builtInTools` 数组当前含 **47 个非会话控制槽位**；展开其中的 `sessionControlTools` 后，候选词表再含 **12 个会话控制名称**。这是一份“可装配候选表”，不是任意一次会话的实际上线数量。`apps/zcode-cli/packages/core/src/tool/handlers/index.ts:89-166`
 
-| 功能域 | canonical 名称 |
-| --- | --- |
-| 发现与延迟调用 | `SearchPlugins`、`SuggestPluginInstall`、`ToolSearch`、`DeferredToolCall` |
-| 文件、搜索与网络 | `Read`、`Write`、`Edit`、`Bash`、`Glob`、`Grep`、`WebFetch`、`WebSearch` |
-| 任务清单 | `TodoRead`、`TodoWrite` |
-| 自动化与离峰 | `CronCreate`、`CronList`、`CronUpdate`、`CronDelete`、`CronPauseSelf`、`OffPeakCreate`、`OffPeakList` |
-| 计划与用户交互 | `EnterPlanMode`、`ExitPlanMode`、`AskUserQuestion` |
-| 协作与后台任务 | `SendMessage`、`RespondToCoordinator`、`submit_result`、`escalate`、`TaskOutput`、`TaskStop` |
-| 话题与子 Agent | `ReadTopicResource`、`Agent`、`Task`、`Skill`、`js` |
-| 动态工作流 | `CreateWorkflow`、`AmendWorkflow`、`SaveWorkflow`、`EvalWorkflowSnippet`、`ListWorkflowRuns`、`GetWorkflowRun`、`ResumeWorkflowRun`、`ResolveWorkflowQuestion`、`FillWorkflowHole`、`ListSavedWorkflows` |
-| 模型与 MCP | `ListModels`、`WaitForMcpServers` |
-| 会话控制共有 8 项 | `ListSessions`、`ReadSession`、`CreateSession`、`ForkSession`、`SendToSession`、`WaitSessions`、`InterruptSession`、`RenameSession` |
-| App 会话控制额外 4 项 | `ListProjects`、`OpenSession`、`SetSessionArchived`、`SetSessionPinned` |
+| 功能域                | canonical 名称                                                                                                                                                                                           |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 发现与延迟调用        | `SearchPlugins`、`SuggestPluginInstall`、`ToolSearch`、`DeferredToolCall`                                                                                                                                |
+| 文件、搜索与网络      | `Read`、`Write`、`Edit`、`Bash`、`Glob`、`Grep`、`WebFetch`、`WebSearch`                                                                                                                                 |
+| 任务清单              | `TodoRead`、`TodoWrite`                                                                                                                                                                                  |
+| 自动化与离峰          | `CronCreate`、`CronList`、`CronUpdate`、`CronDelete`、`CronPauseSelf`、`OffPeakCreate`、`OffPeakList`                                                                                                    |
+| 计划与用户交互        | `EnterPlanMode`、`ExitPlanMode`、`AskUserQuestion`                                                                                                                                                       |
+| 协作与后台任务        | `SendMessage`、`RespondToCoordinator`、`submit_result`、`escalate`、`TaskOutput`、`TaskStop`                                                                                                             |
+| 话题与子 Agent        | `ReadTopicResource`、`Agent`、`Task`、`Skill`、`js`                                                                                                                                                      |
+| 动态工作流            | `CreateWorkflow`、`AmendWorkflow`、`SaveWorkflow`、`EvalWorkflowSnippet`、`ListWorkflowRuns`、`GetWorkflowRun`、`ResumeWorkflowRun`、`ResolveWorkflowQuestion`、`FillWorkflowHole`、`ListSavedWorkflows` |
+| 模型与 MCP            | `ListModels`、`WaitForMcpServers`                                                                                                                                                                        |
+| 会话控制共有 8 项     | `ListSessions`、`ReadSession`、`CreateSession`、`ForkSession`、`SendToSession`、`WaitSessions`、`InterruptSession`、`RenameSession`                                                                      |
+| App 会话控制额外 4 项 | `ListProjects`、`OpenSession`、`SetSessionArchived`、`SetSessionPinned`                                                                                                                                  |
 
 证据：通用数组 `apps/zcode-cli/packages/core/src/tool/handlers/index.ts:89-166`；工作流、延迟调用、计划等常量 `apps/zcode-cli/packages/contracts/src/tools/create-workflow.ts:13`、`apps/zcode-cli/packages/contracts/src/tools/deferred-tool-call.ts:4`、`apps/zcode-cli/packages/contracts/src/tools/plan-mode.ts:10-11`；会话控制定义 `apps/zcode-cli/packages/core/src/tool/session-control/index.ts:80-166`、`apps/zcode-cli/packages/core/src/tool/session-control/index.ts:283-335`。
 
@@ -74,22 +74,22 @@ flowchart LR
 
 `registerBuiltInTools` 按数组顺序处理，并按以下条件减少或替换工具：`apps/zcode-cli/packages/core/src/tool/handlers/index.ts:243-360`
 
-| 条件 | 控制结果 |
-| --- | --- |
-| `sessionControlKind` | 缺省时全部会话控制工具不注册；`cli` 选择 8 项，`app` 选择同名 8 项加 App 4 项。 |
-| `embeddedSearchEnabled=true` | 不注册 `Glob`、`Grep`，由 Bash 的内嵌搜索分支承担对应搜索。 |
-| `allowedTools` / `disallowedTools` | 对 canonical 名做 allow/deny 过滤；deny 规则先归一化。 |
-| `includeAgent` | 缺省排除 Agent/Task 子 Agent 分派工具。 |
-| `includeSkill=false` | 排除 `Skill`。 |
-| `includeSendMessage`、`includeRespondToCoordinator`、`includeSubmitResult`、`includeEscalate` | 各通信/结果工具只有显式开启才注册。 |
-| `includePluginDiscovery` | 控制 `SearchPlugins`、`SuggestPluginInstall`。 |
-| `includeAutomation` | 控制五个 Cron 工具。 |
-| `includeOffPeak` | 控制 `OffPeakCreate`、`OffPeakList`。 |
-| `includeTopicResource` | 控制 `ReadTopicResource`；注入端口后仍需执行时从当前会话验证资源授权。 |
-| `includeDynamicWorkflow=false` | 下架十个动态工作流工具；缺省并不在该函数内关闭。 |
-| `ListModels` 消费者检查 | 动态工作流关闭且没有会话控制绑定时排除。 |
-| `includeMcpServerWait` | 控制 `WaitForMcpServers`。 |
-| `includeNodeRepl` | 控制 `js`；`includeBrowserUse` 进一步决定该工具的 Browser Use 能力描述。 |
+| 条件                                                                                          | 控制结果                                                                        |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `sessionControlKind`                                                                          | 缺省时全部会话控制工具不注册；`cli` 选择 8 项，`app` 选择同名 8 项加 App 4 项。 |
+| `embeddedSearchEnabled=true`                                                                  | 不注册 `Glob`、`Grep`，由 Bash 的内嵌搜索分支承担对应搜索。                     |
+| `allowedTools` / `disallowedTools`                                                            | 对 canonical 名做 allow/deny 过滤；deny 规则先归一化。                          |
+| `includeAgent`                                                                                | 缺省排除 Agent/Task 子 Agent 分派工具。                                         |
+| `includeSkill=false`                                                                          | 排除 `Skill`。                                                                  |
+| `includeSendMessage`、`includeRespondToCoordinator`、`includeSubmitResult`、`includeEscalate` | 各通信/结果工具只有显式开启才注册。                                             |
+| `includePluginDiscovery`                                                                      | 控制 `SearchPlugins`、`SuggestPluginInstall`。                                  |
+| `includeAutomation`                                                                           | 控制五个 Cron 工具。                                                            |
+| `includeOffPeak`                                                                              | 控制 `OffPeakCreate`、`OffPeakList`。                                           |
+| `includeTopicResource`                                                                        | 控制 `ReadTopicResource`；注入端口后仍需执行时从当前会话验证资源授权。          |
+| `includeDynamicWorkflow=false`                                                                | 下架十个动态工作流工具；缺省并不在该函数内关闭。                                |
+| `ListModels` 消费者检查                                                                       | 动态工作流关闭且没有会话控制绑定时排除。                                        |
+| `includeMcpServerWait`                                                                        | 控制 `WaitForMcpServers`。                                                      |
+| `includeNodeRepl`                                                                             | 控制 `js`；`includeBrowserUse` 进一步决定该工具的 Browser Use 能力描述。        |
 
 Bash、Agent、Task、EnterPlanMode、js 会在注册时生成与运行分支一致的 entry，避免“工具不存在，但描述仍引导模型调用”的漂移。`submit_result` 可由装配方注入更精确的返回 schema。`apps/zcode-cli/packages/core/src/tool/handlers/index.ts:363-402`
 
@@ -207,14 +207,14 @@ sequenceDiagram
 
 Post Hook 依据模型错误语义选择 `PostToolUse` 或 `PostToolUseFailure`。Hook additional context 不混入工具原文，而作为结果后的附件；官方 CUA 凭据形态的文本会被过滤，并将 serialization 标为 truncated。最终 `ToolExecutionResult` 同时携带原始 output、UI display、模型 modelContent、serialization、性能、子 Agent/文件读取元数据和可选 turn control；`emitToolCallResult` 后由 background tracker 接管声明的后台任务。`apps/zcode-cli/packages/core/src/tool/executor/call-runner.ts:649-816`
 
-| 失败位置 | 结果与后续动作 |
-| --- | --- |
-| deferred/lookup/初始 schema/工具语义校验 | 返回可恢复错误并写 ToolCallError；无 handler、无开始事件。 |
-| PreToolUse deny | 权限拒绝结果，可附 Hook context；Plan/Workflow 可附加专属 turn 控制。 |
-| 权限 deny/timeout | 返回权限结果，不启动 handler；遥测区分 denied 与 permission failure。 |
-| handler 返回业务失败 | 转成统一异常控制流，再走输出失败 Hook 和 ToolCallError。 |
-| 输出校验/序列化/Post Hook 失败 | `failureStage` 区分 serialize/post_hook；保留已解析的 Skill/Subagent 元数据。 |
-| 结果事件写入失败 | 进入同一 catch；先等待文件 IO，再把事件失败告知调用链，不掩盖仍在执行的 sibling。 |
+| 失败位置                                 | 结果与后续动作                                                                    |
+| ---------------------------------------- | --------------------------------------------------------------------------------- |
+| deferred/lookup/初始 schema/工具语义校验 | 返回可恢复错误并写 ToolCallError；无 handler、无开始事件。                        |
+| PreToolUse deny                          | 权限拒绝结果，可附 Hook context；Plan/Workflow 可附加专属 turn 控制。             |
+| 权限 deny/timeout                        | 返回权限结果，不启动 handler；遥测区分 denied 与 permission failure。             |
+| handler 返回业务失败                     | 转成统一异常控制流，再走输出失败 Hook 和 ToolCallError。                          |
+| 输出校验/序列化/Post Hook 失败           | `failureStage` 区分 serialize/post_hook；保留已解析的 Skill/Subagent 元数据。     |
+| 结果事件写入失败                         | 进入同一 catch；先等待文件 IO，再把事件失败告知调用链，不掩盖仍在执行的 sibling。 |
 
 证据：`apps/zcode-cli/packages/core/src/tool/executor/call-runner.ts:659-708`、`apps/zcode-cli/packages/core/src/tool/executor/call-runner.ts:817-905`。
 
@@ -224,11 +224,11 @@ Post Hook 依据模型错误语义选择 `PostToolUse` 或 `PostToolUseFailure`�
 
 `resolveToolSearchMode` 根据配置和模型能力决定模式。native 需要 Anthropic Messages 对应能力；local 需要工具调用能力；auto 只在 Provider 支持且默认开启时选 native，其他支持工具调用的模型选 local。`apps/zcode-cli/packages/core/src/tool/search/exposure.ts:28-45`
 
-| 模式 | 模型看到的内容 | 调用路径 |
-| --- | --- | --- |
-| off | 当前范围内完整工具契约，无工具搜索公告 | 直接 canonical 调用 |
-| native | deferred 工具带 `deferLoading:true`；按历史引用和 Provider 发现结果提升 | Provider 原生搜索/引用，保留历史定义 |
-| local | 完整目录公告、`LocalToolSearch` 和 `DeferredToolCall`；已发现工具可直接出现 | 先搜索加载定义，再解包为目标调用 |
+| 模式   | 模型看到的内容                                                              | 调用路径                             |
+| ------ | --------------------------------------------------------------------------- | ------------------------------------ |
+| off    | 当前范围内完整工具契约，无工具搜索公告                                      | 直接 canonical 调用                  |
+| native | deferred 工具带 `deferLoading:true`；按历史引用和 Provider 发现结果提升     | Provider 原生搜索/引用，保留历史定义 |
+| local  | 完整目录公告、`LocalToolSearch` 和 `DeferredToolCall`；已发现工具可直接出现 | 先搜索加载定义，再解包为目标调用     |
 
 `shouldDefer=true` 或 MCP 工具可延迟，但 ToolSearch、DeferredToolCall、providerNative、alwaysLoad 不延迟。控制入口缺失或没有可延迟对象时，模式可降为 off。native 对常驻 MCP 的首次定义做冻结，对离开工具保留或撤销引用，避免 compact 后同一历史字节被重写。`apps/zcode-cli/packages/core/src/tool/search/exposure.ts:47-123`、`apps/zcode-cli/packages/core/src/tool/search/exposure.ts:126-262`
 
@@ -250,12 +250,12 @@ Post Hook 依据模型错误语义选择 `PostToolUse` 或 `PostToolUseFailure`�
 
 公共 Provider 枚举为 `telegram`、`webhook`、`feishu`、`lark`、`weixin`、`discord`、`wecom`。枚举表示配置与消息协议可表达这些来源，实际收消息生命周期按适配器分别接线。`packages/shared/src/bots.ts:27-38`
 
-| 来源 | 入站机制 | 成功确认点 | 主要恢复 |
-| --- | --- | --- | --- |
-| Telegram | 持跨 Host 锁的 getUpdates 长轮询 | 单条 update 业务成功后写 `update_id+1` | 409 专项等待；其他失败 5 秒起步指数退避，最长 5 分钟。 |
-| 微信 | 持锁长轮询并保留附件与 context token | 本批消息全部成功后持久化 `get_updates_buf` | 失败保留旧游标，记录错误并指数退避。 |
-| 飞书/Lark | 持锁 SDK WebSocket，payload 回调进入同一管线 | `processProviderCallback.ok`；支持同步卡片响应 | SDK 终止/重连耗尽进入 catch，释放 client 与锁后由外层恢复。 |
-| Webhook | Hono `POST /api/bots/:provider[/:botId]`，当前只接受 provider=webhook | HTTP response 的 `result.ok/status` | 业务失败可回 503，使上游保留重试机会。 |
+| 来源      | 入站机制                                                              | 成功确认点                                     | 主要恢复                                                    |
+| --------- | --------------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------- |
+| Telegram  | 持跨 Host 锁的 getUpdates 长轮询                                      | 单条 update 业务成功后写 `update_id+1`         | 409 专项等待；其他失败 5 秒起步指数退避，最长 5 分钟。      |
+| 微信      | 持锁长轮询并保留附件与 context token                                  | 本批消息全部成功后持久化 `get_updates_buf`     | 失败保留旧游标，记录错误并指数退避。                        |
+| 飞书/Lark | 持锁 SDK WebSocket，payload 回调进入同一管线                          | `processProviderCallback.ok`；支持同步卡片响应 | SDK 终止/重连耗尽进入 catch，释放 client 与锁后由外层恢复。 |
+| Webhook   | Hono `POST /api/bots/:provider[/:botId]`，当前只接受 provider=webhook | HTTP response 的 `result.ok/status`            | 业务失败可回 503，使上游保留重试机会。                      |
 
 证据：`packages/services/src/bots/telegramChannelRuntime.ts:180-273`、`packages/services/src/bots/weixinChannelRuntime.ts:140-205`、`packages/services/src/bots/feishuChannelRuntime.ts:90-169`、`packages/server/src/http.ts:405-450`。
 
@@ -269,39 +269,39 @@ Post Hook 依据模型错误语义选择 `PostToolUse` 或 `PostToolUseFailure`�
 
 解析器先 trim；非 `/` 开头时是普通 `message`，但纯文本 `0` 是 `selection.cancel`。slash 名称转小写，参数区单独 trim。未知命令和缺少必要参数返回 `unknown`，不会默认为执行普通提示。`packages/services/src/bots/commandParser.ts:3-25`
 
-| 输入 | 解析 type 与载荷 | 分派结果 |
-| --- | --- | --- |
-| `/leave` | `topic.leave` | 退出当前话题，保留再次提及后续接原任务的能力。 |
-| `/history [on\|off]` | `group.history {enabled?}` | 读取/设置群历史开关；其他参数 unknown。 |
-| `/queue-cancel <commandId>` | `queue.cancel {commandId}` | 取消指定群输入。 |
-| `/enable` / `/disable` | `group.enable` / `group.disable` | 群启用/停用与授权代次处理。 |
-| `/bind <code>` | `bind {code}` | 私聊校验未过期绑定码，更新 bot 的绑定用户与允许范围。 |
-| `/help` / `/帮助` | `help` | 返回帮助。 |
-| `/cancel`、`/取消`、纯 `0` | `selection.cancel` | 取消待选菜单；部分渠道的数字 0 可继续按普通消息处理。 |
-| `/status` / `/状态` | `status` | 读取当前 workspace/task/model/mode 状态。 |
-| `/new`、`/clear`、`/新建` | `new` | 在空闲且允许时创建 draft context；话题内提示另开话题。 |
-| `/reconnect` / `/重连` | `reconnect` | 触发已有远端 workspace 重连。 |
-| `/workspace`、`/project`、`/项目` | `workspace.list` | 生成允许范围 workspace 选择。 |
-| 上述命令加 `value` | `workspace.set {value}` | 解析 pending 选项/名称/序号并绑定完整 workspace 身份。 |
-| `/model` / `/模型` | `model.list` | 显示 Provider 或模型选择。 |
-| `/model provider <value>` | `model.provider.set {value}` | 选择 Provider。 |
-| `/model model <value>` 或 `/model <value>` | `model.set {value}` | 选择模型。 |
-| `/mode` / `/模式` | `mode.list` | 显示模式选项。 |
-| `/mode <value>` / `/模式 <value>` | `mode.set {value}` | 应用草稿或会话模式。 |
-| `/thoughtlevel`、`/thought_level`、`/thought-level`、`/think`、`/思考` | `thoughtLevel.list` | 显示推理强度选项。 |
-| 上述思考命令加 `value` | `thoughtLevel.set {value}` | 设置推理强度。 |
-| `/task` | `task.list` | 最多列出 10 个可选历史任务；话题内返回状态。 |
-| `/task <value>` | `task.set {value}` | 通过 pending/当前列表解析 taskId 和完整 workspace 身份后切换。 |
-| `/reply` / `/回复` | `reply.list` | 显示回复粒度选项。 |
-| `/reply <value>` / `/回复 <value>` | `reply.set {value}` | 持久化 Bot replyMode。 |
-| `/stop` / `/停止` | `stop` | 停止当前执行/话题运行，清理运行标记与 typing。 |
-| `/permission <value>` | `permission.respond {value}` | 将数字序号映射到缓存的权限选项。 |
-| `/elicitation <value>`、`/answer <value>`、`/回答 <value>` | `elicitation.respond {value}` | 回答当前 elicitation。 |
-| `/elicitation`、`/answer` 加 `submit`、`done`、`完成` 或 `提交` | `elicitation.submit` | 提交多题答案；非微信的裸文本提交会被拒绝。 |
-| `/approve <requestId> <optionId>` | `approve {requestId,optionId}` | 按两个身份字段精确匹配 pending 权限选项。 |
-| `/deny <requestId>` | `deny {requestId}` | 使用已保存 deny response 或标准 deny response。 |
-| 其他 `/name ...` | `unknown {name,raw}` | 返回 unknownCommand。 |
-| 其他文本 | `message {text}` | 进入授权、材料准备与任务输入链。 |
+| 输入                                                                   | 解析 type 与载荷                 | 分派结果                                                       |
+| ---------------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------------- |
+| `/leave`                                                               | `topic.leave`                    | 退出当前话题，保留再次提及后续接原任务的能力。                 |
+| `/history [on\|off]`                                                   | `group.history {enabled?}`       | 读取/设置群历史开关；其他参数 unknown。                        |
+| `/queue-cancel <commandId>`                                            | `queue.cancel {commandId}`       | 取消指定群输入。                                               |
+| `/enable` / `/disable`                                                 | `group.enable` / `group.disable` | 群启用/停用与授权代次处理。                                    |
+| `/bind <code>`                                                         | `bind {code}`                    | 私聊校验未过期绑定码，更新 bot 的绑定用户与允许范围。          |
+| `/help` / `/帮助`                                                      | `help`                           | 返回帮助。                                                     |
+| `/cancel`、`/取消`、纯 `0`                                             | `selection.cancel`               | 取消待选菜单；部分渠道的数字 0 可继续按普通消息处理。          |
+| `/status` / `/状态`                                                    | `status`                         | 读取当前 workspace/task/model/mode 状态。                      |
+| `/new`、`/clear`、`/新建`                                              | `new`                            | 在空闲且允许时创建 draft context；话题内提示另开话题。         |
+| `/reconnect` / `/重连`                                                 | `reconnect`                      | 触发已有远端 workspace 重连。                                  |
+| `/workspace`、`/project`、`/项目`                                      | `workspace.list`                 | 生成允许范围 workspace 选择。                                  |
+| 上述命令加 `value`                                                     | `workspace.set {value}`          | 解析 pending 选项/名称/序号并绑定完整 workspace 身份。         |
+| `/model` / `/模型`                                                     | `model.list`                     | 显示 Provider 或模型选择。                                     |
+| `/model provider <value>`                                              | `model.provider.set {value}`     | 选择 Provider。                                                |
+| `/model model <value>` 或 `/model <value>`                             | `model.set {value}`              | 选择模型。                                                     |
+| `/mode` / `/模式`                                                      | `mode.list`                      | 显示模式选项。                                                 |
+| `/mode <value>` / `/模式 <value>`                                      | `mode.set {value}`               | 应用草稿或会话模式。                                           |
+| `/thoughtlevel`、`/thought_level`、`/thought-level`、`/think`、`/思考` | `thoughtLevel.list`              | 显示推理强度选项。                                             |
+| 上述思考命令加 `value`                                                 | `thoughtLevel.set {value}`       | 设置推理强度。                                                 |
+| `/task`                                                                | `task.list`                      | 最多列出 10 个可选历史任务；话题内返回状态。                   |
+| `/task <value>`                                                        | `task.set {value}`               | 通过 pending/当前列表解析 taskId 和完整 workspace 身份后切换。 |
+| `/reply` / `/回复`                                                     | `reply.list`                     | 显示回复粒度选项。                                             |
+| `/reply <value>` / `/回复 <value>`                                     | `reply.set {value}`              | 持久化 Bot replyMode。                                         |
+| `/stop` / `/停止`                                                      | `stop`                           | 停止当前执行/话题运行，清理运行标记与 typing。                 |
+| `/permission <value>`                                                  | `permission.respond {value}`     | 将数字序号映射到缓存的权限选项。                               |
+| `/elicitation <value>`、`/answer <value>`、`/回答 <value>`             | `elicitation.respond {value}`    | 回答当前 elicitation。                                         |
+| `/elicitation`、`/answer` 加 `submit`、`done`、`完成` 或 `提交`        | `elicitation.submit`             | 提交多题答案；非微信的裸文本提交会被拒绝。                     |
+| `/approve <requestId> <optionId>`                                      | `approve {requestId,optionId}`   | 按两个身份字段精确匹配 pending 权限选项。                      |
+| `/deny <requestId>`                                                    | `deny {requestId}`               | 使用已保存 deny response 或标准 deny response。                |
+| 其他 `/name ...`                                                       | `unknown {name,raw}`             | 返回 unknownCommand。                                          |
+| 其他文本                                                               | `message {text}`                 | 进入授权、材料准备与任务输入链。                               |
 
 解析证据：`packages/services/src/bots/commandParser.ts:26-117`；公共 union 与 SelectionPrompt action：`packages/shared/src/bots.ts:532-589`；完整 switch：`packages/services/src/bots/botsService.ts:8960-9907`。
 
@@ -397,15 +397,15 @@ Host 关闭使用单一 `shutdownPromise`：先失效活动代次、取消上传
 
 `createHttpServer` 注册以下路由；当配置 authToken 时，`/ws`、`/ws/...`、`/api/...` 都进入 token 保护。`packages/server/src/http.ts:344-367`
 
-| 路由 | 数据流与身份 |
-| --- | --- |
-| `GET /api/server-info` | 返回 server/workspace 与 capability 信息，供 Web 初始化。 |
-| `POST /api/rpc-host-capability` | 在进程内签发短期 host capability。 |
-| `GET /ws` + Upgrade | 建立 Channel Server，固定 `web-remote-replayable`；旧 client-mode header 不能提升为 trusted host。 |
-| `GET /ws/host` + Upgrade | 先消费一次性 capability，再建立 `desktop-continuous` trusted-host Channel Server，可带 topicResourcePeers。 |
-| `POST /api/bots/:provider` | 只接受 webhook Provider，正文尝试 JSON 解析，否则包装为 payload；加入 rawBody 与可选 secret。 |
-| `POST /api/bots/:provider/:botId` | 同上，另把路径 botId 加入回调 payload。 |
-| `GET *` | 在配置 staticRoot 后提供静态文件或受控 SPA fallback。 |
+| 路由                              | 数据流与身份                                                                                                |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `GET /api/server-info`            | 返回 server/workspace 与 capability 信息，供 Web 初始化。                                                   |
+| `POST /api/rpc-host-capability`   | 在进程内签发短期 host capability。                                                                          |
+| `GET /ws` + Upgrade               | 建立 Channel Server，固定 `web-remote-replayable`；旧 client-mode header 不能提升为 trusted host。          |
+| `GET /ws/host` + Upgrade          | 先消费一次性 capability，再建立 `desktop-continuous` trusted-host Channel Server，可带 topicResourcePeers。 |
+| `POST /api/bots/:provider`        | 只接受 webhook Provider，正文尝试 JSON 解析，否则包装为 payload；加入 rawBody 与可选 secret。               |
+| `POST /api/bots/:provider/:botId` | 同上，另把路径 botId 加入回调 payload。                                                                     |
+| `GET *`                           | 在配置 staticRoot 后提供静态文件或受控 SPA fallback。                                                       |
 
 Lite token 可来自 `Authorization: Bearer`、`?token=` 或 `zcode_lite_token` Cookie；query 登录会设置 HttpOnly、SameSite=Lax Cookie。host capability 是 32 字节随机 base64url，默认 30 秒有效，只在内存保存；consume 无论成功、过期或重放都先删除。`packages/server/src/http.ts:245-265`、`packages/server/src/hostCapability.ts:4-52`
 
@@ -460,11 +460,11 @@ flowchart LR
 
 统一 `IRemoteBackend` 提供 detect/upload/exec/exists/readFile/dispose，可选 runtime proxy 解析、等待自有子进程回收、底层断连事件和 exec 失败诊断。`StdioStream` 暴露 stdin/stdout/stderr 和只触发一次的 onClose(exitCode)；上传进度为 uploadedBytes/totalBytes，可带 AbortSignal。`packages/server/src/remote/backend.ts:3-55`
 
-| 后端 | 命令执行 | 文件上传 | 路径/身份解析 | 断连与回收 |
-| --- | --- | --- | --- | --- |
-| SSH | ssh2 exec，统一进入 `/bin/sh` | SFTP 优先，特定 session/write 失败回退 exec `cat` | `$HOME` 缓存；POSIX 引号；ssh2 认证配置 | error/close/end 归一化为单次断连；dispose 使在途连接立即失败。 |
-| WSL | `wsl.exe --exec bash -lc <command>` | 无进度/取消时 UNC copy 优先；否则流式 stdin `cat` | distro 列表+无 profile 身份哨兵+HOME | 只结束本 backend 创建的 wsl.exe；不终止整个 distro。 |
-| Docker | `docker exec -i <container> sh -lc <command>` | 先 mkdir，再由容器当前用户 stdin `cat` | container 名/完整 ID/前缀；需要时探测 HOME | 没有常驻连接；exec 失败后重新探测 daemon。 |
+| 后端   | 命令执行                                      | 文件上传                                          | 路径/身份解析                              | 断连与回收                                                     |
+| ------ | --------------------------------------------- | ------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------- |
+| SSH    | ssh2 exec，统一进入 `/bin/sh`                 | SFTP 优先，特定 session/write 失败回退 exec `cat` | `$HOME` 缓存；POSIX 引号；ssh2 认证配置    | error/close/end 归一化为单次断连；dispose 使在途连接立即失败。 |
+| WSL    | `wsl.exe --exec bash -lc <command>`           | 无进度/取消时 UNC copy 优先；否则流式 stdin `cat` | distro 列表+无 profile 身份哨兵+HOME       | 只结束本 backend 创建的 wsl.exe；不终止整个 distro。           |
+| Docker | `docker exec -i <container> sh -lc <command>` | 先 mkdir，再由容器当前用户 stdin `cat`            | container 名/完整 ID/前缀；需要时探测 HOME | 没有常驻连接；exec 失败后重新探测 daemon。                     |
 
 ### 6.2 SSH 的顺序与异常
 
@@ -496,15 +496,15 @@ daemon 可用性 Promise 在 backend 生命周期内缓存，失败清空；exec
 
 `IFileService` 提供目录/stat/存在性/路径解析、workspace 创建、文本/媒体/二进制读取、文件索引分块、`.zcodeignore` 编辑和设计源码写回。Renderer 经服务代理使用这些能力，实际 fs 操作位于 Host 或远端 Source Server 的同一服务实现。`packages/services/src/file/file.ts:21-93`
 
-| 方法 | 输入 → 输出 | 上限/边界 |
-| --- | --- | --- |
-| `readTextFile` | path/offset/length → content、bytesRead、totalBytes、truncated、isBinary | 默认 128 KiB，最大 512 KiB；EOF 返回空；疑似二进制 content 为空但仍报告读取字节。 |
-| `readFileRange` | path/offset/length → 顶层 `Uint8Array` | 默认 256 KiB，最大 1 MiB；顶层二进制走 RPC 原始字节通道。 |
-| `readMediaPreview` | path/maxBytes → mediaType、dataBase64、totalBytes | 默认 4 MiB、最大 8 MiB；超限拒绝整文件预览。 |
-| `readBinaryPreview` | path/maxBytes → dataBase64、totalBytes | 默认/最大均 25 MiB，用于 Office ZIP/OLE 完整解析。 |
-| `searchWorkspaceFiles` | rootPath/workspaceIdentity/query/limit/refresh → 有界候选 | Host 建索引并只返回匹配项，不下传完整索引。 |
-| `listWorkspaceFilesLength/Range` | rootPath、offset、length → number 或裸 string | 列式索引分块，利用 RPC Int/String 快速路径。 |
-| `writeDesignSourceFile` | path/expectedContent/content → `{written}` | 按文件串行比较再写；内容已变化返回 false。 |
+| 方法                             | 输入 → 输出                                                              | 上限/边界                                                                         |
+| -------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `readTextFile`                   | path/offset/length → content、bytesRead、totalBytes、truncated、isBinary | 默认 128 KiB，最大 512 KiB；EOF 返回空；疑似二进制 content 为空但仍报告读取字节。 |
+| `readFileRange`                  | path/offset/length → 顶层 `Uint8Array`                                   | 默认 256 KiB，最大 1 MiB；顶层二进制走 RPC 原始字节通道。                         |
+| `readMediaPreview`               | path/maxBytes → mediaType、dataBase64、totalBytes                        | 默认 4 MiB、最大 8 MiB；超限拒绝整文件预览。                                      |
+| `readBinaryPreview`              | path/maxBytes → dataBase64、totalBytes                                   | 默认/最大均 25 MiB，用于 Office ZIP/OLE 完整解析。                                |
+| `searchWorkspaceFiles`           | rootPath/workspaceIdentity/query/limit/refresh → 有界候选                | Host 建索引并只返回匹配项，不下传完整索引。                                       |
+| `listWorkspaceFilesLength/Range` | rootPath、offset、length → number 或裸 string                            | 列式索引分块，利用 RPC Int/String 快速路径。                                      |
+| `writeDesignSourceFile`          | path/expectedContent/content → `{written}`                               | 按文件串行比较再写；内容已变化返回 false。                                        |
 
 常量与文本/二进制判断：`packages/services/src/file/fileService.ts:32-104`；读取实现：`packages/services/src/file/fileService.ts:552-662`；索引和写回：`packages/services/src/file/fileService.ts:664-734`。
 
@@ -528,18 +528,18 @@ daemon 可用性 Promise 在 backend 生命周期内缓存，失败清空；exec
 
 `ConversationShareHttpClient` 使用注入的 `baseUrl/apiClient/tokenProvider`，下表路径拼接在 baseUrl 之后。它是外部分享服务的客户端；本仓库的本地 Hono `/api/...` 不是这些 `/shares/...` 端点的同义实现。`packages/services/src/conversation-share/conversationShareHttpClient.ts:224-254`
 
-| 方法与路径 | 鉴权 | 请求与响应处理 |
-| --- | --- | --- |
-| `GET /shares/capabilities` | required | 校验 wire capabilities，收窄本端支持的 artifact/access mode，并记录被丢弃的未知值。 |
-| `POST /shares/preparations` | required | schema 校验 preparation request，返回 preparation。 |
-| `POST /shares/preparations/{id}/artifacts` | required | multipart 字段 `descriptor` 和 `file`；按文件大小延长超时。 |
-| `POST /shares/preparations/{id}/confirm` | required | 校验 confirm request；默认单请求超时 120 秒。 |
-| `GET /shares/{shareCode}/preview` | optional | 校验 schema_version，逐行解码，统计不可渲染行。 |
-| `POST /shares/{shareCode}/continuation` | optional | 校验 continuation 请求/响应、版本和原始行/块/artifact 完整性，再解码展示行。 |
-| `GET /shares/mine?limit=...&cursor=...` | required | 使用固定管理页大小，原样传递分页 cursor。 |
-| `POST /shares/mine/{shareId}/revoke` | required | 校验 managed item。 |
-| `POST /shares/mine/{shareId}/restore` | required | 校验 managed item。 |
-| `DELETE /shares/mine/{shareId}` | required | 成功 data 可为 null，只校验成功信封。 |
+| 方法与路径                                 | 鉴权     | 请求与响应处理                                                                      |
+| ------------------------------------------ | -------- | ----------------------------------------------------------------------------------- |
+| `GET /shares/capabilities`                 | required | 校验 wire capabilities，收窄本端支持的 artifact/access mode，并记录被丢弃的未知值。 |
+| `POST /shares/preparations`                | required | schema 校验 preparation request，返回 preparation。                                 |
+| `POST /shares/preparations/{id}/artifacts` | required | multipart 字段 `descriptor` 和 `file`；按文件大小延长超时。                         |
+| `POST /shares/preparations/{id}/confirm`   | required | 校验 confirm request；默认单请求超时 120 秒。                                       |
+| `GET /shares/{shareCode}/preview`          | optional | 校验 schema_version，逐行解码，统计不可渲染行。                                     |
+| `POST /shares/{shareCode}/continuation`    | optional | 校验 continuation 请求/响应、版本和原始行/块/artifact 完整性，再解码展示行。        |
+| `GET /shares/mine?limit=...&cursor=...`    | required | 使用固定管理页大小，原样传递分页 cursor。                                           |
+| `POST /shares/mine/{shareId}/revoke`       | required | 校验 managed item。                                                                 |
+| `POST /shares/mine/{shareId}/restore`      | required | 校验 managed item。                                                                 |
+| `DELETE /shares/mine/{shareId}`            | required | 成功 data 可为 null，只校验成功信封。                                               |
 
 逐端点证据：`packages/services/src/conversation-share/conversationShareHttpClient.ts:256-449`。
 
@@ -574,20 +574,20 @@ sequenceDiagram
 
 ## 9. 全链错误、状态与所有权对照
 
-| 层 | 持有的关键身份/状态 | 成功提交点 | 失败或重试的权威边界 |
-| --- | --- | --- | --- |
-| Tool Registry | canonical→entry、alias→canonical | register 完成 | 冲突 alias 拒绝；canonical 不被 alias 静默遮蔽。 |
-| Tool Scheduler | 本批依赖和 parallelGroups | 每组 allSettled 且发 batch_complete | 普通失败继续；显式 turn stop 给剩余调用补取消结果。 |
-| Tool Executor | toolCallId、trace、deadline、pending IO | 输出校验/序列化、结果事件完成 | 已发生副作用不假设回滚；未决写工具附对账身份。 |
-| Session Control | trusted root binding、requestId | 目标用例返回 accepted/operation | accepted 不等于 completed；retryOf 对账，不另起新写操作。 |
-| Bot 私聊 | actor context、activeTaskId、稳定 traceId | CLI sendPrompt ACK + 后续任务事件 | duplicate 不新建轮次；运行中不误清原执行状态。 |
-| Bot 话题 | generation、executionId、group inputs | sourceCommandId 对应 accepted input | 旧 generation 的下载/停止/回复不能修改新代次。 |
-| Bot 外部消费 | Telegram offset、微信 buf、runtime lock | 业务 ok 后持久化游标 | 错误提示发送成功不等于业务成功；失败保留旧游标。 |
-| Bot 权限 | requestId/optionId、pendingInteraction | respondPermission submitted | submitted 前不写文本序号的 handledAt；过期不回退到另一请求。 |
-| Host capability | 内存 ticket 与 expiresAt | 首次且 TTL 内 consume | 重放/过期即失效；旧 mode header 不提升身份。 |
-| Source identity | stable↔canonical、topic assembler | 完整 logical frame 映射并重新编码 | 分片/映射错误形成 typed fault 和 resync，不透传未映射 canonical 帧。 |
-| 文件设计写回 | path 锁、expectedContent | compare-and-write 同一串行段 | 内容变化 written=false；其他写入者由内容比较兜底。 |
-| 分享 | preparationId/shareId/clientRequestId | 各端点 2xx 且 schema 通过 | confirm 后 HTTP 失败不能凭空推断未创建；以分享管理/查询结果核对。 |
+| 层              | 持有的关键身份/状态                       | 成功提交点                          | 失败或重试的权威边界                                                 |
+| --------------- | ----------------------------------------- | ----------------------------------- | -------------------------------------------------------------------- |
+| Tool Registry   | canonical→entry、alias→canonical          | register 完成                       | 冲突 alias 拒绝；canonical 不被 alias 静默遮蔽。                     |
+| Tool Scheduler  | 本批依赖和 parallelGroups                 | 每组 allSettled 且发 batch_complete | 普通失败继续；显式 turn stop 给剩余调用补取消结果。                  |
+| Tool Executor   | toolCallId、trace、deadline、pending IO   | 输出校验/序列化、结果事件完成       | 已发生副作用不假设回滚；未决写工具附对账身份。                       |
+| Session Control | trusted root binding、requestId           | 目标用例返回 accepted/operation     | accepted 不等于 completed；retryOf 对账，不另起新写操作。            |
+| Bot 私聊        | actor context、activeTaskId、稳定 traceId | CLI sendPrompt ACK + 后续任务事件   | duplicate 不新建轮次；运行中不误清原执行状态。                       |
+| Bot 话题        | generation、executionId、group inputs     | sourceCommandId 对应 accepted input | 旧 generation 的下载/停止/回复不能修改新代次。                       |
+| Bot 外部消费    | Telegram offset、微信 buf、runtime lock   | 业务 ok 后持久化游标                | 错误提示发送成功不等于业务成功；失败保留旧游标。                     |
+| Bot 权限        | requestId/optionId、pendingInteraction    | respondPermission submitted         | submitted 前不写文本序号的 handledAt；过期不回退到另一请求。         |
+| Host capability | 内存 ticket 与 expiresAt                  | 首次且 TTL 内 consume               | 重放/过期即失效；旧 mode header 不提升身份。                         |
+| Source identity | stable↔canonical、topic assembler         | 完整 logical frame 映射并重新编码   | 分片/映射错误形成 typed fault 和 resync，不透传未映射 canonical 帧。 |
+| 文件设计写回    | path 锁、expectedContent                  | compare-and-write 同一串行段        | 内容变化 written=false；其他写入者由内容比较兜底。                   |
+| 分享            | preparationId/shareId/clientRequestId     | 各端点 2xx 且 schema 通过           | confirm 后 HTTP 失败不能凭空推断未创建；以分享管理/查询结果核对。    |
 
 最后一行的“先查询核对”来自该客户端提供的 `listManagedShares` 和 confirm 错误分类能力；具体发布工作流如何轮询/重试见 [09-feature-flows.md](09-feature-flows.md)。本卷不把 HTTP 超时写成服务端已提交或已回滚的证明。
 

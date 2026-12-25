@@ -153,13 +153,13 @@ Host 会移除客户端伪造的能力标记，按实际 attachment 注入 input
 
 ### 3.2 Core admission 的四个结果
 
-| 条件 | 路径与结果 | 证据 |
-| --- | --- | --- |
-| `requireQueue=true` | 直接 `enqueueDeferredInput`，Highspeed 的临时执行材料留待提升边界 | `apps/zcode-cli/packages/core/src/runtime/methods/prompt-admission.ts:27-43` |
-| 忙碌且可 steer、无附件、delivery 允许 | `steerTurn`，可向当前轮发送 guide | 同文件 `53-87` |
-| 忙碌但不能 steer | 进入 deferred queue；guide 遇到附件降级 queue | 同文件 `89-104` |
-| 空闲 | 生成 queryId/turnId/traceContext，reserve turn，再进入可取消 FIFO | 同文件 `107-162` |
-| `requireIdle` 或带单次执行材料时仍忙 | 返回 rejected，不猜测覆盖其他轮 | 同文件 `45-61` |
+| 条件                                  | 路径与结果                                                        | 证据                                                                         |
+| ------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `requireQueue=true`                   | 直接 `enqueueDeferredInput`，Highspeed 的临时执行材料留待提升边界 | `apps/zcode-cli/packages/core/src/runtime/methods/prompt-admission.ts:27-43` |
+| 忙碌且可 steer、无附件、delivery 允许 | `steerTurn`，可向当前轮发送 guide                                 | 同文件 `53-87`                                                               |
+| 忙碌但不能 steer                      | 进入 deferred queue；guide 遇到附件降级 queue                     | 同文件 `89-104`                                                              |
+| 空闲                                  | 生成 queryId/turnId/traceContext，reserve turn，再进入可取消 FIFO | 同文件 `107-162`                                                             |
+| `requireIdle` 或带单次执行材料时仍忙  | 返回 rejected，不猜测覆盖其他轮                                   | 同文件 `45-61`                                                               |
 
 Core 的命令循环防重入，以 `dequeueNextRunnableBatch` 取命令；后台通知可合成一批，其他命令逐条执行（`apps/zcode-cli/packages/core/src/runtime/methods/runtime-command-queue.ts:57-100`）。前台提升 lease 能约束 send-now 的目标命令，不依赖 UI busy 快照（同文件 `104-119`、`143-182`）。
 
@@ -258,35 +258,35 @@ flowchart TD
 
 ### 5.1 普通对话
 
-| 阶段 | 关键变量 | 类型与变化 | 边界/副作用 | 证据 |
-| --- | --- | --- | --- | --- |
-| 编辑器 | `submittedDraft` | Lexical 快照 → `text`、editorStateJson、草稿 scope | 冻结目标，防止异步等待串会话 | `packages/ui/src/v4/ConversationComposer.tsx:1560-1618` |
-| 协议解析 | `V4VisibleSlashCommand` | `/goal` → objective；其他普通内容 → `{kind:"sendText", text}` | 有附件时不按特殊 slash 解析 | `packages/shared/src/zcode-protocol-v4/submission.ts:29-50`、`84-97` |
-| 命令信封 | `envelope` | `unknown` → 严格 `CommandEnvelope`；payload 按 type 二次校验 | CAS/row 命令必须带 revision/epoch | `packages/shared/src/zcode-protocol-v4/command.ts:439-489` |
-| Host 补全 | `envelope` | 增加可信 inputOrigin、宿主能力和浏览器环境 | 清除客户端伪造的 capability | `packages/services/src/zcode-agent/zcodeAgentService.ts:7206-7243` |
-| 输入门面 | `promptInput` | 字符串/结构化输入 → 规范正文 + 外部化附件 | ArtifactStore 写入；自定义命令可展开为另一文本，displayInput 保留原文 | `apps/zcode-cli/packages/bootstrap/src/app/input-facade.ts:103-145` |
-| 准入 | `receipt` | 文本与固定 Selection → started/queued/rejected | 分配 turnId/queryId/trace；可能产生持久队列项 | `apps/zcode-cli/packages/core/src/runtime/methods/prompt-admission.ts:107-162` |
-| Provider 请求 | `requestEntries` → `prepared.request` | RuntimeMessageEntry[] → 模型消息、工具 contract、cache 控制 | 记录 prompt 元数据与 ToolSearch 暴露 | `apps/zcode-cli/packages/core/src/runtime/methods/turn-loop.ts:211-249` |
-| 流式步骤 | `result` | Provider deltas → assistant message/parts/tool calls | 先建 assistant 锚点，再持久流式 part | `apps/zcode-cli/packages/core/src/runtime/methods/turn-model-step.ts:174-240` |
-| 工具结算 | `resultById` → `results` | 按 toolCallId 合并流式和本批结果，再按规范调用顺序排列 | 写 tool 终态、文件 checkpoint、事件 | `apps/zcode-cli/packages/core/src/runtime/methods/turn-tools.ts:265-299` |
-| UI 恢复 | wire → `ConversationTopicFrame` | 分片组装、schema 校验，再通知 projection listeners | runtime restart 清 barrier/decoder/旧代际 | `packages/ui/src/v4/agentConversationTransport.ts:146-167`、`227-238` |
+| 阶段          | 关键变量                              | 类型与变化                                                    | 边界/副作用                                                           | 证据                                                                           |
+| ------------- | ------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| 编辑器        | `submittedDraft`                      | Lexical 快照 → `text`、editorStateJson、草稿 scope            | 冻结目标，防止异步等待串会话                                          | `packages/ui/src/v4/ConversationComposer.tsx:1560-1618`                        |
+| 协议解析      | `V4VisibleSlashCommand`               | `/goal` → objective；其他普通内容 → `{kind:"sendText", text}` | 有附件时不按特殊 slash 解析                                           | `packages/shared/src/zcode-protocol-v4/submission.ts:29-50`、`84-97`           |
+| 命令信封      | `envelope`                            | `unknown` → 严格 `CommandEnvelope`；payload 按 type 二次校验  | CAS/row 命令必须带 revision/epoch                                     | `packages/shared/src/zcode-protocol-v4/command.ts:439-489`                     |
+| Host 补全     | `envelope`                            | 增加可信 inputOrigin、宿主能力和浏览器环境                    | 清除客户端伪造的 capability                                           | `packages/services/src/zcode-agent/zcodeAgentService.ts:7206-7243`             |
+| 输入门面      | `promptInput`                         | 字符串/结构化输入 → 规范正文 + 外部化附件                     | ArtifactStore 写入；自定义命令可展开为另一文本，displayInput 保留原文 | `apps/zcode-cli/packages/bootstrap/src/app/input-facade.ts:103-145`            |
+| 准入          | `receipt`                             | 文本与固定 Selection → started/queued/rejected                | 分配 turnId/queryId/trace；可能产生持久队列项                         | `apps/zcode-cli/packages/core/src/runtime/methods/prompt-admission.ts:107-162` |
+| Provider 请求 | `requestEntries` → `prepared.request` | RuntimeMessageEntry[] → 模型消息、工具 contract、cache 控制   | 记录 prompt 元数据与 ToolSearch 暴露                                  | `apps/zcode-cli/packages/core/src/runtime/methods/turn-loop.ts:211-249`        |
+| 流式步骤      | `result`                              | Provider deltas → assistant message/parts/tool calls          | 先建 assistant 锚点，再持久流式 part                                  | `apps/zcode-cli/packages/core/src/runtime/methods/turn-model-step.ts:174-240`  |
+| 工具结算      | `resultById` → `results`              | 按 toolCallId 合并流式和本批结果，再按规范调用顺序排列        | 写 tool 终态、文件 checkpoint、事件                                   | `apps/zcode-cli/packages/core/src/runtime/methods/turn-tools.ts:265-299`       |
+| UI 恢复       | wire → `ConversationTopicFrame`       | 分片组装、schema 校验，再通知 projection listeners            | runtime restart 清 barrier/decoder/旧代际                             | `packages/ui/src/v4/agentConversationTransport.ts:146-167`、`227-238`          |
 
 序列化与数组处理的直接成本是随内容/条目线性增长；模型上下文构造还包含排序、诊断与估算，见 `ContextBuilder.build()` 的 section 聚合与统计（`apps/zcode-cli/packages/core/src/context/builder.ts:212-227`）。本次没有通过性能测试量化这些成本。
 
 ### 5.2 `/workflow` 的命令到运行数据
 
-| 阶段 | 变量与转换 | 证据 |
-| --- | --- | --- |
-| 原始命令 | `/workflow <args>` → `{name:"workflow", args}` | `apps/zcode-cli/packages/bootstrap/src/builtin-prompt-command.ts:68-77` |
-| 内建正文 | `args` 替换 `$ARGUMENTS`；加入 dynamic-workflows skill 要求 | `apps/zcode-cli/packages/bootstrap/src/builtin-workflow-command.ts:32-65` |
-| 工具输入 | inline/path/saved 经 `resolveInput` 归一为同一 `script`；并发和模型在确认前规范化 | `apps/zcode-cli/packages/core/src/tool/handlers/create-workflow.ts:384-414` |
-| 静态分析 | `script` → TypeScript `Program`、诊断、因果图与模型绑定 | `apps/zcode-cli/packages/dynamic-workflow/src/compiler/compile.ts:95-132`；`create-workflow.ts:100-151` |
-| 运行提交 | `{scriptText,cwd,parentSessionId,toolCallId,args,phaseNames,trace}` → runId | `apps/zcode-cli/packages/core/src/tool/handlers/create-workflow.ts:167-219`；`dynamic-workflow-run-submit.ts:80-105` |
-| 降阶 | 作者 TypeScript → async 函数体 JavaScript + `__host` 调用 + siteIds | `apps/zcode-cli/packages/dynamic-workflow/src/lowering/lower.ts:22-67`、`116-146` |
-| 沙箱 | `{lowered,args,run,maxOldSpaceSizeMb}` → 写入入口文件，经 NDJSON 通讯 | `apps/zcode-cli/packages/dynamic-workflow-runtime/src/harness.ts:272-315` |
-| ask | `siteId` → 每站点 ordinal → actor FIFO 的 actorSeq → inputHash | `apps/zcode-cli/packages/dynamic-workflow/src/engine/scheduler.ts:127-181` |
-| 持久化 | `RunRecord`、`NodeRecord`、`RunEvent` → SQLite 行和 sequence | `apps/zcode-cli/packages/adapters/src/storage/session-store/repositories/dwf-journal.ts:86-138` |
-| 终态 | 脚本 return → completed；取消 → stopped；脚本错误 → errored | `apps/zcode-cli/packages/dynamic-workflow/src/engine/engine-settlement.ts:22-72` |
+| 阶段     | 变量与转换                                                                        | 证据                                                                                                                 |
+| -------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| 原始命令 | `/workflow <args>` → `{name:"workflow", args}`                                    | `apps/zcode-cli/packages/bootstrap/src/builtin-prompt-command.ts:68-77`                                              |
+| 内建正文 | `args` 替换 `$ARGUMENTS`；加入 dynamic-workflows skill 要求                       | `apps/zcode-cli/packages/bootstrap/src/builtin-workflow-command.ts:32-65`                                            |
+| 工具输入 | inline/path/saved 经 `resolveInput` 归一为同一 `script`；并发和模型在确认前规范化 | `apps/zcode-cli/packages/core/src/tool/handlers/create-workflow.ts:384-414`                                          |
+| 静态分析 | `script` → TypeScript `Program`、诊断、因果图与模型绑定                           | `apps/zcode-cli/packages/dynamic-workflow/src/compiler/compile.ts:95-132`；`create-workflow.ts:100-151`              |
+| 运行提交 | `{scriptText,cwd,parentSessionId,toolCallId,args,phaseNames,trace}` → runId       | `apps/zcode-cli/packages/core/src/tool/handlers/create-workflow.ts:167-219`；`dynamic-workflow-run-submit.ts:80-105` |
+| 降阶     | 作者 TypeScript → async 函数体 JavaScript + `__host` 调用 + siteIds               | `apps/zcode-cli/packages/dynamic-workflow/src/lowering/lower.ts:22-67`、`116-146`                                    |
+| 沙箱     | `{lowered,args,run,maxOldSpaceSizeMb}` → 写入入口文件，经 NDJSON 通讯             | `apps/zcode-cli/packages/dynamic-workflow-runtime/src/harness.ts:272-315`                                            |
+| ask      | `siteId` → 每站点 ordinal → actor FIFO 的 actorSeq → inputHash                    | `apps/zcode-cli/packages/dynamic-workflow/src/engine/scheduler.ts:127-181`                                           |
+| 持久化   | `RunRecord`、`NodeRecord`、`RunEvent` → SQLite 行和 sequence                      | `apps/zcode-cli/packages/adapters/src/storage/session-store/repositories/dwf-journal.ts:86-138`                      |
+| 终态     | 脚本 return → completed；取消 → stopped；脚本错误 → errored                       | `apps/zcode-cli/packages/dynamic-workflow/src/engine/engine-settlement.ts:22-72`                                     |
 
 ## 6. `/workflow` 的完整运行时序
 
@@ -636,22 +636,22 @@ CLI 按角色处理退出；plugin-host 在 stdio server 存活时不会被误�
 
 ### 14.3 错误传播矩阵
 
-| 失败点 | 源码中的传播/恢复 | 用户可见事实 | 证据 |
-| --- | --- | --- | --- |
-| CLI 参数非法 | stderr + help 或 usage，退出码 1 | 不创建会话 | `apps/zcode-cli/packages/cli/src/run.ts:369-405`、`731-735` |
-| 空 headless prompt | 返回 1 | `--prompt requires non-empty text` | `apps/zcode-cli/packages/cli/src/prompt-command.ts:88-91` |
-| 模型不在当前 Registry | 在 admission 前以 modelUnavailable 拒绝 | 保留原会话选择，等待用户重选 | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/commands/prompt-turn.ts:61-69`、`170-207` |
-| 同 session 输入冲突 | rejected/duplicate/stale/noop，不重复执行 | pending overlay 依权威 ACK 结算 | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/command-inbox.ts:182-293` |
-| 工具 schema/权限失败 | 结构化 Tool result 回模型 | 工具行离开 pending，可继续修正 | `apps/zcode-cli/packages/core/src/tool/executor/call-runner.ts:302-344`、`450-489` |
-| MCP 连接/授权失败 | 状态分类与不可用原因；执行前重查 | 提示连接/重新授权，不假装工具已调用 | `apps/zcode-cli/packages/core/src/mcp/runtime/session.ts:45-81`、`212-253` |
-| DWF 编译失败 | 不弹执行确认、不建 run | 返回诊断与未执行说明 | `apps/zcode-cli/packages/core/src/tool/handlers/create-workflow.ts:134-163` |
-| DWF 沙箱启动失败 | 引擎写 stopped(interrupted)，可恢复 | run 不永久卡 running | `apps/zcode-cli/packages/dynamic-workflow-runtime/src/harness.ts:289-330` |
-| DWF 恢复脚本哈希不同 | 返回 script_mismatch，不启动 | 引导修订而非错配 journal | `apps/zcode-cli/packages/bootstrap/src/app/dynamic-workflow-run-submit.ts:467-480` |
-| 冷会话不存在/恢复失败 | 结构化 subscribe error | UI 显示 reasonCode/错误 | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/cold-session-resume.ts:36-47`、`88-132` |
-| 远程订阅断档 | snapshot/resync，清旧代际 | 不拼接不连续增量 | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/conversation-topic-publisher.ts:176-217` |
-| Scheduler 无可用 Host | transient 失败并退避 | 保留任务与后续执行机会 | `packages/desktop/src/main/desktopCronScheduler.ts:120-130` |
-| 插件组件失败 | 隔离该插件并记录 diagnostics | 其他插件仍可加载 | `apps/zcode-cli/packages/adapters/src/plugins/index.ts:225-293` |
-| 预装工具启动前退出 | 停止重拉、拒绝/放行等待请求 | 避免无限 fork 和悬挂 | `packages/desktop/src/preinstalled-tools/mainBridge.ts:97-114` |
+| 失败点                | 源码中的传播/恢复                         | 用户可见事实                        | 证据                                                                                               |
+| --------------------- | ----------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------- |
+| CLI 参数非法          | stderr + help 或 usage，退出码 1          | 不创建会话                          | `apps/zcode-cli/packages/cli/src/run.ts:369-405`、`731-735`                                        |
+| 空 headless prompt    | 返回 1                                    | `--prompt requires non-empty text`  | `apps/zcode-cli/packages/cli/src/prompt-command.ts:88-91`                                          |
+| 模型不在当前 Registry | 在 admission 前以 modelUnavailable 拒绝   | 保留原会话选择，等待用户重选        | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/commands/prompt-turn.ts:61-69`、`170-207` |
+| 同 session 输入冲突   | rejected/duplicate/stale/noop，不重复执行 | pending overlay 依权威 ACK 结算     | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/command-inbox.ts:182-293`                 |
+| 工具 schema/权限失败  | 结构化 Tool result 回模型                 | 工具行离开 pending，可继续修正      | `apps/zcode-cli/packages/core/src/tool/executor/call-runner.ts:302-344`、`450-489`                 |
+| MCP 连接/授权失败     | 状态分类与不可用原因；执行前重查          | 提示连接/重新授权，不假装工具已调用 | `apps/zcode-cli/packages/core/src/mcp/runtime/session.ts:45-81`、`212-253`                         |
+| DWF 编译失败          | 不弹执行确认、不建 run                    | 返回诊断与未执行说明                | `apps/zcode-cli/packages/core/src/tool/handlers/create-workflow.ts:134-163`                        |
+| DWF 沙箱启动失败      | 引擎写 stopped(interrupted)，可恢复       | run 不永久卡 running                | `apps/zcode-cli/packages/dynamic-workflow-runtime/src/harness.ts:289-330`                          |
+| DWF 恢复脚本哈希不同  | 返回 script_mismatch，不启动              | 引导修订而非错配 journal            | `apps/zcode-cli/packages/bootstrap/src/app/dynamic-workflow-run-submit.ts:467-480`                 |
+| 冷会话不存在/恢复失败 | 结构化 subscribe error                    | UI 显示 reasonCode/错误             | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/cold-session-resume.ts:36-47`、`88-132`   |
+| 远程订阅断档          | snapshot/resync，清旧代际                 | 不拼接不连续增量                    | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/conversation-topic-publisher.ts:176-217`  |
+| Scheduler 无可用 Host | transient 失败并退避                      | 保留任务与后续执行机会              | `packages/desktop/src/main/desktopCronScheduler.ts:120-130`                                        |
+| 插件组件失败          | 隔离该插件并记录 diagnostics              | 其他插件仍可加载                    | `apps/zcode-cli/packages/adapters/src/plugins/index.ts:225-293`                                    |
+| 预装工具启动前退出    | 停止重拉、拒绝/放行等待请求               | 避免无限 fork 和悬挂                | `packages/desktop/src/preinstalled-tools/mainBridge.ts:97-114`                                     |
 
 ## 15. 生命周期与验证边界
 

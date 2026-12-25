@@ -74,28 +74,28 @@ flowchart TD
 
 统一帮助与语法来源是 `packages/shared/src/zcode-slash-command-help.ts:9-199`；下表“桌面”指 V4 共享 UI 的协议行为，不把未展示误认为解析器删除。CLI headless 的特殊早退见 `apps/zcode-cli/packages/cli/src/prompt-command.ts:93-133`、`493-525`。
 
-| 命令与别名 | TUI 路径 | Desktop/V4 路径 | 参数、结果与失败分支 |
-| --- | --- | --- | --- |
-| `/help` | 本地输出帮助，不创建 App（`cli/src/command-center/create.ts:77-84`） | 无默认 App 目录项；手打文本没有独立 V4 help 类型 | `/help [command]`；未知帮助项报告可用命令（`slash-commands.ts:287-319`）；headless 在建 App 前直接输出（`prompt-command.ts:93-101`） |
-| `/login` | 打开选择或执行 OAuth/API key 登录（`create.ts:86-180`） | 登录由 Web/设置/Root 流程承担 | 无参数显示 provider 选择；不支持的手动登录或非法参数返回 usage；headless 有专用早退（`prompt-command.ts:115-121`） |
-| `/logout` | 删除共享登录凭据（`create.ts:182-201`） | 由账号 UI 承担 | 带参数报 usage；缺少能力时明确不可用；headless 走本地 logout（`prompt-command.ts:122-128`） |
-| `/compact [instructions]` | 原文提交 App，Core 执行手动 compact（`create.ts:203-207`） | 解析成 `compact` V4 命令；V4 固定模型且不带 instructions（`shared/.../submission.ts:39-40`；`goal-compact.ts:82-146`） | 忙碌时入 FIFO；已有 compact 拒绝；失败/停止后持有队列（`goal-compact.ts:45-67`、`200-239`） |
-| `/init [notes]` | 交给 App 的内建 prompt resolver（`create.ts:209-216`） | 默认目录项；经 sendText 展开成普通 turn | 构造检查并创建/更新工作区 AGENTS.md 的提示（`bootstrap/src/builtin-prompt-command.ts:43-53`、`79-121`）；仍受工具权限约束 |
-| `/expert [task]` | 专用 expert 工作流 facade（`create.ts:231-233`；`handlers/expert.ts:14-104`） | 无默认 V4 目录项 | status/resume/stop/cancel 与任务启动分支见 `handlers/expert.ts:106-133`；启动/恢复在非 guarded 时切 yolo |
-| `/effort`，`/variant` | 列表或调用 `setThoughtLevel`（`create.ts:235-237`；`handlers/effort.ts:8-74`） | 工具栏调用模型配置命令，不走文本解析 | 当前模型不支持时返回不可用；非法 effort 回显可用级别 |
-| `/dwf` | 本地调用 list/cancel/resume run 能力（`create.ts:239-241`；`handlers/dwf.ts:25-57`） | 工作流面板使用 V4 run 操作 | cancel 无 ID 时只在唯一在飞项上自动选择；多个候选列出让用户点名（`handlers/dwf.ts:59-97`）；resume 透传结构化拒绝（`148-165`） |
-| `/fork` | 无参数可打开 checkpoint picker；委派 `forkApp` 或 App（`create.ts:256-280`） | 行级 forkAssistant，支持受管 worktree 目标 | 无 checkpoint 能力的客户端走运行时命令；失败需要消息/存储/artifact 适配器（`core/.../workspace-fork.ts:83-171`） |
-| `/locale`，`/language` | 显示或持久 locale（`create.ts:286-288`；`handlers/locale.ts:7-58`） | 设置服务与广播同步 | 支持 auto、en-US、zh-CN；非法输入列出可选值；返回配置路径 |
-| `/mcp` | 查询或连接/断开服务器（`create.ts:290-292`；`handlers/mcp.ts:7-83`） | 设置页与 MCP 状态服务 | 无参数默认 list；缺 server 名报 usage；状态含 transport、tool count 与首行错误（`mcp.ts:85-103`） |
-| `/plugins`，`/plugin` | 面板、启停和卸载（`create.ts:294-296`；`handlers/plugins.ts:15-75`） | 设置/插件管理界面 | 启停作用于新会话；uninstall 要求 `--force` 或 `-f`（`plugins.ts:77-128`） |
-| `/mode` | 显示或设置 plan/build/edit/yolo/guarded（`create.ts:282-284`；`handlers/mode.ts:8-40`） | V4 `switchCollaborationMode` | 非支持值报告可用模式；客户端缺 setter 时明确不可用 |
-| `/model` | 列出或按 provider/model 切换（`create.ts:298-300`；`handlers/model.ts:7-59`） | V4 `switchModelConfig` | 目录精确匹配后验证 reasoning；显式选择可持久默认项（`model.ts:61-90`） |
-| `/new`，`/clear` | 创建新 App、重置 projection（`create.ts:306-331`） | 新会话按钮 / `createSession` | 带参数报 usage；不支持 newApp 时报告不可用 |
-| `/resume`，`/continue` | 无参数可显示会话选择；恢复并加载 transcript（`create.ts:346-381`） | 打开历史会话触发冷恢复订阅 | 不存在/恢复失败分别返回 sessionNotFound/resumeFailed（`cold-session-resume.ts:36-47`） |
-| `/rewind` | 可打开 checkpoint picker；原文进入 Core rewind（`create.ts:243-254`） | 文件恢复/编辑重发对应 V4 命令 | status、latest、checkpoint id；支持 workspace 与 message 分支（`core/.../rewind.ts:36-108`） |
-| `/skill` | 无参数列技能；有名字时构造强制 Skill 调用提示（`create.ts:334-343`） | 技能提及/普通文本同样最终走 Skill 工具 | 不存在时给相似名称；目录失败仍返回找不到（`core/.../skill.ts:167-203`） |
-| `/goal`，`/target` | 查询、set、replace、pause、resume、clear（`create.ts:302-304`；`handlers/goal.ts:15-87`） | 解析为 sendGoalCommand/resumeGoal 等（`shared/.../submission.ts:41-50`） | 已有 goal 时替换需确认；Plan 下不自动续跑；V4 Plan + Goal 互斥（`goal-compact.ts:69-80`） |
-| `/workflow [task]` | 功能门通过后交给 App 展开（`create.ts:218-229`） | 默认目录项；sendText → 内建 prompt 展开 | 禁用时在本地/headless 报 WORKFLOW_DISABLED_NOTICE，不创建模型轮（`prompt-command.ts:102-110`）；执行还需 CreateWorkflow 确认 |
+| 命令与别名                | TUI 路径                                                                                  | Desktop/V4 路径                                                                                                        | 参数、结果与失败分支                                                                                                                 |
+| ------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `/help`                   | 本地输出帮助，不创建 App（`cli/src/command-center/create.ts:77-84`）                      | 无默认 App 目录项；手打文本没有独立 V4 help 类型                                                                       | `/help [command]`；未知帮助项报告可用命令（`slash-commands.ts:287-319`）；headless 在建 App 前直接输出（`prompt-command.ts:93-101`） |
+| `/login`                  | 打开选择或执行 OAuth/API key 登录（`create.ts:86-180`）                                   | 登录由 Web/设置/Root 流程承担                                                                                          | 无参数显示 provider 选择；不支持的手动登录或非法参数返回 usage；headless 有专用早退（`prompt-command.ts:115-121`）                   |
+| `/logout`                 | 删除共享登录凭据（`create.ts:182-201`）                                                   | 由账号 UI 承担                                                                                                         | 带参数报 usage；缺少能力时明确不可用；headless 走本地 logout（`prompt-command.ts:122-128`）                                          |
+| `/compact [instructions]` | 原文提交 App，Core 执行手动 compact（`create.ts:203-207`）                                | 解析成 `compact` V4 命令；V4 固定模型且不带 instructions（`shared/.../submission.ts:39-40`；`goal-compact.ts:82-146`） | 忙碌时入 FIFO；已有 compact 拒绝；失败/停止后持有队列（`goal-compact.ts:45-67`、`200-239`）                                          |
+| `/init [notes]`           | 交给 App 的内建 prompt resolver（`create.ts:209-216`）                                    | 默认目录项；经 sendText 展开成普通 turn                                                                                | 构造检查并创建/更新工作区 AGENTS.md 的提示（`bootstrap/src/builtin-prompt-command.ts:43-53`、`79-121`）；仍受工具权限约束            |
+| `/expert [task]`          | 专用 expert 工作流 facade（`create.ts:231-233`；`handlers/expert.ts:14-104`）             | 无默认 V4 目录项                                                                                                       | status/resume/stop/cancel 与任务启动分支见 `handlers/expert.ts:106-133`；启动/恢复在非 guarded 时切 yolo                             |
+| `/effort`，`/variant`     | 列表或调用 `setThoughtLevel`（`create.ts:235-237`；`handlers/effort.ts:8-74`）            | 工具栏调用模型配置命令，不走文本解析                                                                                   | 当前模型不支持时返回不可用；非法 effort 回显可用级别                                                                                 |
+| `/dwf`                    | 本地调用 list/cancel/resume run 能力（`create.ts:239-241`；`handlers/dwf.ts:25-57`）      | 工作流面板使用 V4 run 操作                                                                                             | cancel 无 ID 时只在唯一在飞项上自动选择；多个候选列出让用户点名（`handlers/dwf.ts:59-97`）；resume 透传结构化拒绝（`148-165`）       |
+| `/fork`                   | 无参数可打开 checkpoint picker；委派 `forkApp` 或 App（`create.ts:256-280`）              | 行级 forkAssistant，支持受管 worktree 目标                                                                             | 无 checkpoint 能力的客户端走运行时命令；失败需要消息/存储/artifact 适配器（`core/.../workspace-fork.ts:83-171`）                     |
+| `/locale`，`/language`    | 显示或持久 locale（`create.ts:286-288`；`handlers/locale.ts:7-58`）                       | 设置服务与广播同步                                                                                                     | 支持 auto、en-US、zh-CN；非法输入列出可选值；返回配置路径                                                                            |
+| `/mcp`                    | 查询或连接/断开服务器（`create.ts:290-292`；`handlers/mcp.ts:7-83`）                      | 设置页与 MCP 状态服务                                                                                                  | 无参数默认 list；缺 server 名报 usage；状态含 transport、tool count 与首行错误（`mcp.ts:85-103`）                                    |
+| `/plugins`，`/plugin`     | 面板、启停和卸载（`create.ts:294-296`；`handlers/plugins.ts:15-75`）                      | 设置/插件管理界面                                                                                                      | 启停作用于新会话；uninstall 要求 `--force` 或 `-f`（`plugins.ts:77-128`）                                                            |
+| `/mode`                   | 显示或设置 plan/build/edit/yolo/guarded（`create.ts:282-284`；`handlers/mode.ts:8-40`）   | V4 `switchCollaborationMode`                                                                                           | 非支持值报告可用模式；客户端缺 setter 时明确不可用                                                                                   |
+| `/model`                  | 列出或按 provider/model 切换（`create.ts:298-300`；`handlers/model.ts:7-59`）             | V4 `switchModelConfig`                                                                                                 | 目录精确匹配后验证 reasoning；显式选择可持久默认项（`model.ts:61-90`）                                                               |
+| `/new`，`/clear`          | 创建新 App、重置 projection（`create.ts:306-331`）                                        | 新会话按钮 / `createSession`                                                                                           | 带参数报 usage；不支持 newApp 时报告不可用                                                                                           |
+| `/resume`，`/continue`    | 无参数可显示会话选择；恢复并加载 transcript（`create.ts:346-381`）                        | 打开历史会话触发冷恢复订阅                                                                                             | 不存在/恢复失败分别返回 sessionNotFound/resumeFailed（`cold-session-resume.ts:36-47`）                                               |
+| `/rewind`                 | 可打开 checkpoint picker；原文进入 Core rewind（`create.ts:243-254`）                     | 文件恢复/编辑重发对应 V4 命令                                                                                          | status、latest、checkpoint id；支持 workspace 与 message 分支（`core/.../rewind.ts:36-108`）                                         |
+| `/skill`                  | 无参数列技能；有名字时构造强制 Skill 调用提示（`create.ts:334-343`）                      | 技能提及/普通文本同样最终走 Skill 工具                                                                                 | 不存在时给相似名称；目录失败仍返回找不到（`core/.../skill.ts:167-203`）                                                              |
+| `/goal`，`/target`        | 查询、set、replace、pause、resume、clear（`create.ts:302-304`；`handlers/goal.ts:15-87`） | 解析为 sendGoalCommand/resumeGoal 等（`shared/.../submission.ts:41-50`）                                               | 已有 goal 时替换需确认；Plan 下不自动续跑；V4 Plan + Goal 互斥（`goal-compact.ts:69-80`）                                            |
+| `/workflow [task]`        | 功能门通过后交给 App 展开（`create.ts:218-229`）                                          | 默认目录项；sendText → 内建 prompt 展开                                                                                | 禁用时在本地/headless 报 WORKFLOW_DISABLED_NOTICE，不创建模型轮（`prompt-command.ts:102-110`）；执行还需 CreateWorkflow 确认         |
 
 ### 3.1 Headless 的特殊性
 
@@ -107,17 +107,17 @@ flowchart TD
 
 ### 4.1 发现与覆盖规则
 
-| 规则 | 当前实现 | 证据 |
-| --- | --- | --- |
-| 根来源 | 额外 root、用户目录、项目当前目录至 Git 根、additionalDirectories、插件 root | `apps/zcode-cli/packages/adapters/src/commands/roots.ts:21-71` |
-| 同级目录 | `.zcode/commands` 与 `.agents/commands` 同时合并，`.zcode` 先扫描 | `apps/zcode-cli/packages/adapters/src/commands/roots.ts:107-117` |
-| 文件类型 | 递归扫描 `.md`，子目录形成 `:` 分隔命令名 | `apps/zcode-cli/packages/adapters/src/commands/index.ts:234-280` |
-| 同名冲突 | priority 先到先赢；后到项忽略并写 duplicate warning | `apps/zcode-cli/packages/adapters/src/commands/index.ts:61-88` |
-| 保留名 | 内建/别名/compress/plan 不进入自定义展开 | `apps/zcode-cli/packages/bootstrap/src/custom-command-prompt.ts:8-17` |
-| frontmatter | description、argument-hint、allowed-tools、model、skills、disable-noninteractive | `apps/zcode-cli/packages/adapters/src/commands/index.ts:26-33`、`184-224` |
-| 禁用 | 配置的 commandOverrides 路径在发现阶段剔除 | `apps/zcode-cli/packages/adapters/src/commands/index.ts:35-46`、`61-70` |
-| 非交互目录标记 | App 协议目录过滤；`commands` 管理输出显示 interactive only | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol/slash-commands.ts:40-50`；`apps/zcode-cli/packages/cli/src/commands-command.ts:175-177` |
-| 失败隔离 | 缺失目录为空；非法名字/frontmatter/读取错误产生诊断 | `apps/zcode-cli/packages/adapters/src/commands/index.ts:132-224` |
+| 规则           | 当前实现                                                                         | 证据                                                                                                                                          |
+| -------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 根来源         | 额外 root、用户目录、项目当前目录至 Git 根、additionalDirectories、插件 root     | `apps/zcode-cli/packages/adapters/src/commands/roots.ts:21-71`                                                                                |
+| 同级目录       | `.zcode/commands` 与 `.agents/commands` 同时合并，`.zcode` 先扫描                | `apps/zcode-cli/packages/adapters/src/commands/roots.ts:107-117`                                                                              |
+| 文件类型       | 递归扫描 `.md`，子目录形成 `:` 分隔命令名                                        | `apps/zcode-cli/packages/adapters/src/commands/index.ts:234-280`                                                                              |
+| 同名冲突       | priority 先到先赢；后到项忽略并写 duplicate warning                              | `apps/zcode-cli/packages/adapters/src/commands/index.ts:61-88`                                                                                |
+| 保留名         | 内建/别名/compress/plan 不进入自定义展开                                         | `apps/zcode-cli/packages/bootstrap/src/custom-command-prompt.ts:8-17`                                                                         |
+| frontmatter    | description、argument-hint、allowed-tools、model、skills、disable-noninteractive | `apps/zcode-cli/packages/adapters/src/commands/index.ts:26-33`、`184-224`                                                                     |
+| 禁用           | 配置的 commandOverrides 路径在发现阶段剔除                                       | `apps/zcode-cli/packages/adapters/src/commands/index.ts:35-46`、`61-70`                                                                       |
+| 非交互目录标记 | App 协议目录过滤；`commands` 管理输出显示 interactive only                       | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol/slash-commands.ts:40-50`；`apps/zcode-cli/packages/cli/src/commands-command.ts:175-177` |
+| 失败隔离       | 缺失目录为空；非法名字/frontmatter/读取错误产生诊断                              | `apps/zcode-cli/packages/adapters/src/commands/index.ts:132-224`                                                                              |
 
 `disable-noninteractive` 是目录元数据，不应被描述为工具权限。当前通用展开函数只负责正文、技能前言与参数，不把权限决策放在文本展开层（`apps/zcode-cli/packages/contracts/src/commands/index.ts:150-168`、`262-288`）。
 
@@ -151,21 +151,21 @@ Shell 内容不会在命令发现阶段自动运行；未解析变量、风险�
 
 ### 5.1 阶段、所有者与持久化
 
-| 阶段 | 执行者/函数 | 输入 → 输出 | 持久化与失败 | 证据 |
-| --- | --- | --- | --- | --- |
-| 1. 命令展示 | App 目录或 CLI 帮助 | 功能门、保留名、用户参数 | 禁用时隐藏或本地拒绝 | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol/slash-commands.ts:21-51` |
-| 2. 内建展开 | `resolveZCodeBuiltinPromptCommandInvocation` | `/workflow args` → 带 `$ARGUMENTS` 的提示词 | 不直接创建 run | `apps/zcode-cli/packages/bootstrap/src/builtin-prompt-command.ts:34-66` |
-| 3. 工具激活 | `activateDynamicWorkflowTools` | on-demand session → 本轮暴露工作流工具 | 记录 WorkflowCmd feature | `apps/zcode-cli/packages/bootstrap/src/app/create-app.ts:1131-1146` |
-| 4. 技能加载 | 主 Agent → `Skill` | dynamic-workflows → 技能正文 | 未找到则返回未知技能；不自动激活子会话工具 | `apps/zcode-cli/packages/core/src/tool/handlers/skill.ts:92-154` |
-| 5. 生成与归一 | `CreateWorkflow.resolveInput` | inline/path/saved → 同一脚本与执行参数 | 读取、schema、模型绑定或技能门失败可重试 | `apps/zcode-cli/packages/core/src/tool/handlers/create-workflow.ts:384-414` |
-| 6. 静态分析 | `analyzeScript` / TS Program | 脚本 → diagnostics、因果图、草稿 | 内联草稿落盘；编译失败不建 run | `create-workflow.ts:86-151`；`dynamic-workflow/compiler/compile.ts:95-132` |
-| 7. 用户确认 | `prepareApproval` + PermissionService | 分析图、脚本、并发/模型设置 → allow/deny/modify | 无效脚本跳过弹窗；拒绝不启动 | `create-workflow.ts:341-365`、`420-441` |
-| 8. 创建运行 | Run service `submit` | scriptText/cwd/args/trace → runId | compileOnce；注册 AbortController；引擎写 run | `bootstrap/.../dynamic-workflow-run-submit.ts:80-105`、`278-290` |
-| 9. 降阶与启动 | `launchDynamicWorkflowRun` / harness | TS → lowered JS → 沙箱入口文件 | 启动失败由引擎写 stopped(interrupted) | `dynamic-workflow-runtime/harness.ts:221-332` |
-| 10. actor 调度 | `WorkflowEngine` + `AskScheduler` | site calls → ordinal、actorSeq、inputHash | 每 actor FIFO；journal 记录 running/settled | `dynamic-workflow/engine/scheduler.ts:127-240` |
-| 11. 事件投影 | sequence capture → run progress → V4 | journal event → bounded payload/frame | 观察者失败不改变 run；支持回放 | `bootstrap/.../dynamic-workflow-run-launch.ts:225-270` |
-| 12. 终态 | `settleCompleted/Stopped/Failed` | 正常 return/abort/error → 对应终态 | journal + result 一笔结算；后台通知主 Agent | `dynamic-workflow/engine/engine-settlement.ts:22-90` |
-| 13. 恢复/修订 | `/dwf resume` / AmendWorkflow | 原 run journal → 重放或新 run | 校验 script hash；不接收临时 args/model | `bootstrap/.../dynamic-workflow-run-submit.ts:426-586` |
+| 阶段           | 执行者/函数                                  | 输入 → 输出                                     | 持久化与失败                                  | 证据                                                                           |
+| -------------- | -------------------------------------------- | ----------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------ |
+| 1. 命令展示    | App 目录或 CLI 帮助                          | 功能门、保留名、用户参数                        | 禁用时隐藏或本地拒绝                          | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol/slash-commands.ts:21-51` |
+| 2. 内建展开    | `resolveZCodeBuiltinPromptCommandInvocation` | `/workflow args` → 带 `$ARGUMENTS` 的提示词     | 不直接创建 run                                | `apps/zcode-cli/packages/bootstrap/src/builtin-prompt-command.ts:34-66`        |
+| 3. 工具激活    | `activateDynamicWorkflowTools`               | on-demand session → 本轮暴露工作流工具          | 记录 WorkflowCmd feature                      | `apps/zcode-cli/packages/bootstrap/src/app/create-app.ts:1131-1146`            |
+| 4. 技能加载    | 主 Agent → `Skill`                           | dynamic-workflows → 技能正文                    | 未找到则返回未知技能；不自动激活子会话工具    | `apps/zcode-cli/packages/core/src/tool/handlers/skill.ts:92-154`               |
+| 5. 生成与归一  | `CreateWorkflow.resolveInput`                | inline/path/saved → 同一脚本与执行参数          | 读取、schema、模型绑定或技能门失败可重试      | `apps/zcode-cli/packages/core/src/tool/handlers/create-workflow.ts:384-414`    |
+| 6. 静态分析    | `analyzeScript` / TS Program                 | 脚本 → diagnostics、因果图、草稿                | 内联草稿落盘；编译失败不建 run                | `create-workflow.ts:86-151`；`dynamic-workflow/compiler/compile.ts:95-132`     |
+| 7. 用户确认    | `prepareApproval` + PermissionService        | 分析图、脚本、并发/模型设置 → allow/deny/modify | 无效脚本跳过弹窗；拒绝不启动                  | `create-workflow.ts:341-365`、`420-441`                                        |
+| 8. 创建运行    | Run service `submit`                         | scriptText/cwd/args/trace → runId               | compileOnce；注册 AbortController；引擎写 run | `bootstrap/.../dynamic-workflow-run-submit.ts:80-105`、`278-290`               |
+| 9. 降阶与启动  | `launchDynamicWorkflowRun` / harness         | TS → lowered JS → 沙箱入口文件                  | 启动失败由引擎写 stopped(interrupted)         | `dynamic-workflow-runtime/harness.ts:221-332`                                  |
+| 10. actor 调度 | `WorkflowEngine` + `AskScheduler`            | site calls → ordinal、actorSeq、inputHash       | 每 actor FIFO；journal 记录 running/settled   | `dynamic-workflow/engine/scheduler.ts:127-240`                                 |
+| 11. 事件投影   | sequence capture → run progress → V4         | journal event → bounded payload/frame           | 观察者失败不改变 run；支持回放                | `bootstrap/.../dynamic-workflow-run-launch.ts:225-270`                         |
+| 12. 终态       | `settleCompleted/Stopped/Failed`             | 正常 return/abort/error → 对应终态              | journal + result 一笔结算；后台通知主 Agent   | `dynamic-workflow/engine/engine-settlement.ts:22-90`                           |
+| 13. 恢复/修订  | `/dwf resume` / AmendWorkflow                | 原 run journal → 重放或新 run                   | 校验 script hash；不接收临时 args/model       | `bootstrap/.../dynamic-workflow-run-submit.ts:426-586`                         |
 
 ### 5.2 完成、失败、取消和恢复分支
 
@@ -207,47 +207,47 @@ Resume 重跑相同脚本，用 journal 的站点序号和 hash 防止误配；�
 
 `commandPayloadSchemas` 是命令类型的权威清单（`packages/shared/src/zcode-protocol-v4/command.ts:88-389`）。下表按对象声明顺序完整归类 39 个类型；重复行表示同一 UI 领域的不同业务操作。通用 schema 会按 type 二次校验 payload（同文件 `461-489`）。
 
-| 类型 | 用户动作与路由 | 证据 |
-| --- | --- | --- |
-| `createSession` | 创建草稿或带 firstInput 的会话；支持 workspace、cwd、MCP、动态工作流开关 | `command.ts:91-127`；handler 为 `commands/handlers/session-mgmt.ts:35-156` |
-| `createSelectionSideSession` | 从父会话创建选择副屏/副会话，可立即提交首条输入 | `command.ts:128-138` |
-| `sendText` | 普通正文、附件、引用、共享上下文、来源、模型/模式与交付方式 | `command.ts:142-201`；handler 为 `session-flow.ts:48-290` |
-| `sendGoalCommand` | 设置/替换 goal，并可指定本次 Selection 和队列处置 | `command.ts:202-210` |
-| `stop` | 停止前台执行；可校验 expectedForegroundExecutionId 防止误杀后轮 | `command.ts:211-214` |
-| `stopSubagent` | 按 taskId + executionId 停止指定子代理 | `command.ts:215-220` |
-| `compact` | 手动上下文压缩，忙碌时入队 | `command.ts:221-223` |
-| `forkAssistant` | 从稳定 assistant 行 fork；可进入受管 worktree | `command.ts:224-232` |
-| `applyFileRewind` | 仅恢复工作区文件，不截断聊天历史 | `command.ts:233`；文件 rewind handler 组见 `commands/handlers/index.ts:24-27` |
-| `editUserQuery` | 编辑并重发；保留工作区或 rewind；支持新的附件、模型和 Plan | `command.ts:234-256` |
-| `retryTurn` | 以行目标重试 | `command.ts:257` |
-| `setAssistantFeedback` | 设置/清除 like/dislike | `command.ts:260-263` |
-| `setHighspeedMetrics` | 记录一轮的加速性能对比 | `command.ts:264-274` |
-| `sendQueuedNow` | 立即提升一个 queued 输入；临时执行材料不进入普通队列 | `command.ts:275-283` |
-| `lockQueueItemEdit` | 以 editorId 冻结排队项编辑 | `command.ts:284-287` |
-| `releaseQueueItemEdit` | 释放排队项编辑锁 | `command.ts:288` |
-| `editQueueItem` | 原地修改 queued 项正文/附件/模型/模式 | `command.ts:289-298` |
-| `applyQueueItemsConfig` | 批量应用 Selection 或 mode；至少一项非空 | `command.ts:300-309` |
-| `reorderQueueItem` | 移到指定项前，null 表示队尾 | `command.ts:310-314` |
-| `deleteQueueItem` | 删除指定排队项 | `command.ts:315` |
-| `setAutoDrain` | 开启/暂停队列自动排空 | `command.ts:316` |
-| `resolveInteraction` | 处理权限、问答、plan approval 等交互 | `command.ts:317-330` |
-| `respondWorkspaceHookReview` | 提交 workspace hook 审核决定 | `command.ts:331-333` |
-| `toggleWorkspaceHookReviewItem` | 切换审核项启用态 | `command.ts:334-337` |
-| `revokeWorkspaceHookTrust` | 撤销指定项目或 hook 的信任 | `command.ts:338-343` |
-| `requestWorkspaceHookReview` | 主动打开审核流 | `command.ts:344-345` |
-| `snoozeInteractionAutoResolution` | 用户首次操作后暂停自动结束 | `command.ts:346-349` |
-| `switchModelConfig` | 切换 provider/model/thought | `command.ts:350-354` |
-| `switchCollaborationMode` | 切换 build/edit/plan/yolo/guarded | `command.ts:355-359` |
-| `setFollowupMode` | 设置后续输入 queue 或 guide | `command.ts:360` |
-| `pauseGoal` | 暂停当前目标 | `command.ts:361` |
-| `resumeGoal` | 恢复当前目标 | `command.ts:362` |
-| `cancelBackgroundWork` | 按 workId 取消后台工作 | `command.ts:363` |
-| `resumeWorkflowRun` | 恢复中断的 DWF run；结构化拒绝原因上抛 | `command.ts:364-370` |
-| `startSavedWorkflow` | 启动已保存工作流，支持 scope 和 args | `command.ts:371-382` |
-| `amendWorkflowRunSettings` | 通过 agent 以新设置修订 run | `command.ts:383-385` |
-| `renameSession` | 设置自定义会话标题 | `command.ts:386`；`session-mgmt.ts:167-179` |
-| `deleteSession` | 软删除并关闭会话 | `command.ts:387`；`session-mgmt.ts:181-193` |
-| `discardSharedContext` | 丢弃待使用的共享上下文 | `command.ts:388`；`session-mgmt.ts:195-211` |
+| 类型                              | 用户动作与路由                                                           | 证据                                                                          |
+| --------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `createSession`                   | 创建草稿或带 firstInput 的会话；支持 workspace、cwd、MCP、动态工作流开关 | `command.ts:91-127`；handler 为 `commands/handlers/session-mgmt.ts:35-156`    |
+| `createSelectionSideSession`      | 从父会话创建选择副屏/副会话，可立即提交首条输入                          | `command.ts:128-138`                                                          |
+| `sendText`                        | 普通正文、附件、引用、共享上下文、来源、模型/模式与交付方式              | `command.ts:142-201`；handler 为 `session-flow.ts:48-290`                     |
+| `sendGoalCommand`                 | 设置/替换 goal，并可指定本次 Selection 和队列处置                        | `command.ts:202-210`                                                          |
+| `stop`                            | 停止前台执行；可校验 expectedForegroundExecutionId 防止误杀后轮          | `command.ts:211-214`                                                          |
+| `stopSubagent`                    | 按 taskId + executionId 停止指定子代理                                   | `command.ts:215-220`                                                          |
+| `compact`                         | 手动上下文压缩，忙碌时入队                                               | `command.ts:221-223`                                                          |
+| `forkAssistant`                   | 从稳定 assistant 行 fork；可进入受管 worktree                            | `command.ts:224-232`                                                          |
+| `applyFileRewind`                 | 仅恢复工作区文件，不截断聊天历史                                         | `command.ts:233`；文件 rewind handler 组见 `commands/handlers/index.ts:24-27` |
+| `editUserQuery`                   | 编辑并重发；保留工作区或 rewind；支持新的附件、模型和 Plan               | `command.ts:234-256`                                                          |
+| `retryTurn`                       | 以行目标重试                                                             | `command.ts:257`                                                              |
+| `setAssistantFeedback`            | 设置/清除 like/dislike                                                   | `command.ts:260-263`                                                          |
+| `setHighspeedMetrics`             | 记录一轮的加速性能对比                                                   | `command.ts:264-274`                                                          |
+| `sendQueuedNow`                   | 立即提升一个 queued 输入；临时执行材料不进入普通队列                     | `command.ts:275-283`                                                          |
+| `lockQueueItemEdit`               | 以 editorId 冻结排队项编辑                                               | `command.ts:284-287`                                                          |
+| `releaseQueueItemEdit`            | 释放排队项编辑锁                                                         | `command.ts:288`                                                              |
+| `editQueueItem`                   | 原地修改 queued 项正文/附件/模型/模式                                    | `command.ts:289-298`                                                          |
+| `applyQueueItemsConfig`           | 批量应用 Selection 或 mode；至少一项非空                                 | `command.ts:300-309`                                                          |
+| `reorderQueueItem`                | 移到指定项前，null 表示队尾                                              | `command.ts:310-314`                                                          |
+| `deleteQueueItem`                 | 删除指定排队项                                                           | `command.ts:315`                                                              |
+| `setAutoDrain`                    | 开启/暂停队列自动排空                                                    | `command.ts:316`                                                              |
+| `resolveInteraction`              | 处理权限、问答、plan approval 等交互                                     | `command.ts:317-330`                                                          |
+| `respondWorkspaceHookReview`      | 提交 workspace hook 审核决定                                             | `command.ts:331-333`                                                          |
+| `toggleWorkspaceHookReviewItem`   | 切换审核项启用态                                                         | `command.ts:334-337`                                                          |
+| `revokeWorkspaceHookTrust`        | 撤销指定项目或 hook 的信任                                               | `command.ts:338-343`                                                          |
+| `requestWorkspaceHookReview`      | 主动打开审核流                                                           | `command.ts:344-345`                                                          |
+| `snoozeInteractionAutoResolution` | 用户首次操作后暂停自动结束                                               | `command.ts:346-349`                                                          |
+| `switchModelConfig`               | 切换 provider/model/thought                                              | `command.ts:350-354`                                                          |
+| `switchCollaborationMode`         | 切换 build/edit/plan/yolo/guarded                                        | `command.ts:355-359`                                                          |
+| `setFollowupMode`                 | 设置后续输入 queue 或 guide                                              | `command.ts:360`                                                              |
+| `pauseGoal`                       | 暂停当前目标                                                             | `command.ts:361`                                                              |
+| `resumeGoal`                      | 恢复当前目标                                                             | `command.ts:362`                                                              |
+| `cancelBackgroundWork`            | 按 workId 取消后台工作                                                   | `command.ts:363`                                                              |
+| `resumeWorkflowRun`               | 恢复中断的 DWF run；结构化拒绝原因上抛                                   | `command.ts:364-370`                                                          |
+| `startSavedWorkflow`              | 启动已保存工作流，支持 scope 和 args                                     | `command.ts:371-382`                                                          |
+| `amendWorkflowRunSettings`        | 通过 agent 以新设置修订 run                                              | `command.ts:383-385`                                                          |
+| `renameSession`                   | 设置自定义会话标题                                                       | `command.ts:386`；`session-mgmt.ts:167-179`                                   |
+| `deleteSession`                   | 软删除并关闭会话                                                         | `command.ts:387`；`session-mgmt.ts:181-193`                                   |
+| `discardSharedContext`            | 丢弃待使用的共享上下文                                                   | `command.ts:388`；`session-mgmt.ts:195-211`                                   |
 
 所有原生 handler 在 `NATIVE_HANDLERS` 合并，executor 按命令类型查表并注入 admission/execution context（`apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/commands/handlers/index.ts:16-28`；`commands/executor.ts:31-60`）。副会话对 goal、编辑、重试、fork 等危险操作有额外限制（`commands/executor.ts:10-26`）。
 
@@ -307,14 +307,14 @@ flowchart TD
 
 Node/pnpm 以 `mise.toml:1-3` 为固定版本；`mise.toml:9-40` 将 install、bootstrap、dev、typecheck、lint 包为任务。根 package 的入口如下（`package.json:15-95`）：
 
-| 目标 | 命令 | 实际执行 |
-| --- | --- | --- |
-| 桌面开发 | `pnpm dev:desktop` / `dev:desktop:test` | 进入 `dev-desktop-env.mjs`；desktop 包准备运行资产并清理 out（`packages/desktop/package.json:12-29`） |
-| Web 开发 | `pnpm dev:web` | 并行启动 `@zcode/server` 和 `@zcode/web`（`package.json:16`） |
-| 文档 | `pnpm dev:docs` | 启动 `@zcode/dev-docs`（`package.json:17`） |
-| 手机远控开发 | `pnpm dev:web-remote-control` | 构建 Agent CLI 后并行 Web 与 Desktop（`package.json:24`） |
-| CLI 开发 | `pnpm --dir apps/zcode-cli dev` | 转到 `@zcode/cli` dev（`apps/zcode-cli/package.json:7-16`） |
-| 初始化 | `pnpm bootstrap` | `scripts/bootstrap.mjs`；带远程资产另有 `bootstrap:with-remote`（`package.json:74-75`） |
+| 目标         | 命令                                    | 实际执行                                                                                              |
+| ------------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 桌面开发     | `pnpm dev:desktop` / `dev:desktop:test` | 进入 `dev-desktop-env.mjs`；desktop 包准备运行资产并清理 out（`packages/desktop/package.json:12-29`） |
+| Web 开发     | `pnpm dev:web`                          | 并行启动 `@zcode/server` 和 `@zcode/web`（`package.json:16`）                                         |
+| 文档         | `pnpm dev:docs`                         | 启动 `@zcode/dev-docs`（`package.json:17`）                                                           |
+| 手机远控开发 | `pnpm dev:web-remote-control`           | 构建 Agent CLI 后并行 Web 与 Desktop（`package.json:24`）                                             |
+| CLI 开发     | `pnpm --dir apps/zcode-cli dev`         | 转到 `@zcode/cli` dev（`apps/zcode-cli/package.json:7-16`）                                           |
+| 初始化       | `pnpm bootstrap`                        | `scripts/bootstrap.mjs`；带远程资产另有 `bootstrap:with-remote`（`package.json:74-75`）               |
 
 ### 8.2 变更与提交前门禁
 
@@ -340,15 +340,15 @@ flowchart TD
 
 ### 8.3 测试策略与真实边界
 
-| 测试面 | 入口 | 范围与当前证据 |
-| --- | --- | --- |
-| CLI/Core | `pnpm --dir apps/zcode-cli test` / `typecheck` / `lint` | Turbo 聚合（`apps/zcode-cli/package.json:7-35`）；Core 的 Vitest 目录是 `tests`（`apps/zcode-cli/packages/core/package.json:30-37`） |
-| TUI | 包内 `test` | `tsx --test tests/*.test.ts`（`apps/zcode-cli/packages/tui/package.json:14-21`） |
-| 工程门禁 | `pnpm test:engineering` / `test:engineering:affected` | Vitest engineering project（`package.json:92-94`） |
-| Desktop E2E | `pnpm test:e2e`、Windows sharded、serial | WDIO/Electron 入口见 `packages/desktop/package.json:42-62` |
-| 原生/安装/更新 smoke | Desktop 包独立脚本 | 如 NSIS、自动更新、浏览器录制（`packages/desktop/package.json:30-41`） |
-| 架构与 schema | 根 `test:architecture`、`db:schema:check` | `package.json:83-87` |
-| 构建验证 | `pnpm typecheck`、`pnpm lint`、目标包 build | 根命令 `package.json:61-73` |
+| 测试面               | 入口                                                    | 范围与当前证据                                                                                                                       |
+| -------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| CLI/Core             | `pnpm --dir apps/zcode-cli test` / `typecheck` / `lint` | Turbo 聚合（`apps/zcode-cli/package.json:7-35`）；Core 的 Vitest 目录是 `tests`（`apps/zcode-cli/packages/core/package.json:30-37`） |
+| TUI                  | 包内 `test`                                             | `tsx --test tests/*.test.ts`（`apps/zcode-cli/packages/tui/package.json:14-21`）                                                     |
+| 工程门禁             | `pnpm test:engineering` / `test:engineering:affected`   | Vitest engineering project（`package.json:92-94`）                                                                                   |
+| Desktop E2E          | `pnpm test:e2e`、Windows sharded、serial                | WDIO/Electron 入口见 `packages/desktop/package.json:42-62`                                                                           |
+| 原生/安装/更新 smoke | Desktop 包独立脚本                                      | 如 NSIS、自动更新、浏览器录制（`packages/desktop/package.json:30-41`）                                                               |
+| 架构与 schema        | 根 `test:architecture`、`db:schema:check`               | `package.json:83-87`                                                                                                                 |
+| 构建验证             | `pnpm typecheck`、`pnpm lint`、目标包 build             | 根命令 `package.json:61-73`                                                                                                          |
 
 本次盘点到 `packages/desktop/test/e2e/` 有 854 个 `.test.ts` 文件，其中 126 个在 `manual-review/pending`；这是文件数量，不是通过用例数量。工程测试选择器从 Git base/files 求 relevant specifications；无选中时成功，脚本错误为 2，测试失败为 1（`scripts/run-affected-engineering-tests.mjs:31-41`、`68-110`）。当选择结果恰好等于全套工程测试时，当前实现会跳过并明确打印“未执行测试”（同文件 `92-105`），报告结果时必须保留这一事实。
 

@@ -37,19 +37,19 @@ flowchart TD
 
 `RemoteServiceAccess` 通过 `channelName` 建服务代理；具体可用性仍由 attachment scope 决定。`packages/client/src/remoteServiceAccess.ts:72-171`
 
-| 领域 | 当前 `ServiceChannels` 的 key → wire value |
-| --- | --- |
-| 文件与系统 | File→`file`；MediaPreview→`media-preview`；System→`system`；FileWatcher→`file-watcher` |
-| 终端与 Git | Terminal→`terminal`；Git→`git`；GitCheckpoint→`git-checkpoint`；ManagedWorktrees→`managed-worktrees`；ManagedWorktreeInventory→`managed-worktree-inventory` |
-| 设置与身份 | Setting→`setting`；Credential→`credential`；Broadcast→`broadcast`；OAuth→`oauth`；OnboardingRecord→`onboarding-record` |
-| 会话与任务 | ZCodeTask→`zcode-task`；ZCodeAgent→`zcode-agent`；ZCodeSession→`zcode-session`；WindowController→`window-controller`；TaskGroups→`task-groups` |
-| 项目与远程 | Project→`project`；RemoteProjects→`remote-projects`；WindowProject→`window-project`；WindowRemoteProjects→`window-remote-projects`；WindowProjectChanges→`window-project-changes`；SourceServerWorkspace→`source-server-workspace`；SourceServerManagement→`source-server-management` |
-| Provider 与账号能力 | ProviderSettings→`provider-settings`；ModelSelection→`model-selection`；ProviderProvisioningTarget→`provider-provisioning-target`；ProviderProvisioningStatus→`provider-provisioning-status`；DeviceSyncState→`device-sync-state`；CodingPlanSubscription→`coding-plan-subscription` |
-| 扩展 | Extensions→`extensions`；ExtensionViews→`extension-views`；ExtensionGrants→`extension-grants` |
-| 内容/客户端配置 | ClientConfig→`client-config`；ClientScenes→`client-scenes`；CloudContent→`cloud-content`；MarketingTouch→`marketing-touch`；HighspeedCard→`highspeed-card` |
-| Agent 能力 | Skills→`skills`；SkillSync→`skill-sync`；McpSync→`mcp-sync`；PluginSync→`plugin-sync`；UserConfigSync→`user-config-sync`；Plugins→`plugins`；PluginManagement→`plugin-management`；Subagents→`subagents`；Commands→`commands`；Hooks→`hooks`；Memory→`memory`；OutputStyle→`output-style` |
-| 插件 UI | PluginUiBridge→`plugin-ui-bridge`；PluginUiSampling→`plugin-ui-sampling`；PluginUiAppTools→`plugin-ui-app-tools` |
-| 其他业务 | CuaPermission→`cua-permission`；CuaPipSession→`cua-pip-session`；ConversationShare→`conversation-share`；UsageStats→`usage-stats`；VoiceInput→`voice-input`；Bots→`bots`；Feedback→`feedback`；PromptAttachmentTransfer→`prompt-attachment-transfer`；OffPeakTask→`off-peak-task`；SettingsSync→`settings-sync` |
+| 领域                | 当前 `ServiceChannels` 的 key → wire value                                                                                                                                                                                                                                                                      |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 文件与系统          | File→`file`；MediaPreview→`media-preview`；System→`system`；FileWatcher→`file-watcher`                                                                                                                                                                                                                          |
+| 终端与 Git          | Terminal→`terminal`；Git→`git`；GitCheckpoint→`git-checkpoint`；ManagedWorktrees→`managed-worktrees`；ManagedWorktreeInventory→`managed-worktree-inventory`                                                                                                                                                     |
+| 设置与身份          | Setting→`setting`；Credential→`credential`；Broadcast→`broadcast`；OAuth→`oauth`；OnboardingRecord→`onboarding-record`                                                                                                                                                                                          |
+| 会话与任务          | ZCodeTask→`zcode-task`；ZCodeAgent→`zcode-agent`；ZCodeSession→`zcode-session`；WindowController→`window-controller`；TaskGroups→`task-groups`                                                                                                                                                                  |
+| 项目与远程          | Project→`project`；RemoteProjects→`remote-projects`；WindowProject→`window-project`；WindowRemoteProjects→`window-remote-projects`；WindowProjectChanges→`window-project-changes`；SourceServerWorkspace→`source-server-workspace`；SourceServerManagement→`source-server-management`                           |
+| Provider 与账号能力 | ProviderSettings→`provider-settings`；ModelSelection→`model-selection`；ProviderProvisioningTarget→`provider-provisioning-target`；ProviderProvisioningStatus→`provider-provisioning-status`；DeviceSyncState→`device-sync-state`；CodingPlanSubscription→`coding-plan-subscription`                            |
+| 扩展                | Extensions→`extensions`；ExtensionViews→`extension-views`；ExtensionGrants→`extension-grants`                                                                                                                                                                                                                   |
+| 内容/客户端配置     | ClientConfig→`client-config`；ClientScenes→`client-scenes`；CloudContent→`cloud-content`；MarketingTouch→`marketing-touch`；HighspeedCard→`highspeed-card`                                                                                                                                                      |
+| Agent 能力          | Skills→`skills`；SkillSync→`skill-sync`；McpSync→`mcp-sync`；PluginSync→`plugin-sync`；UserConfigSync→`user-config-sync`；Plugins→`plugins`；PluginManagement→`plugin-management`；Subagents→`subagents`；Commands→`commands`；Hooks→`hooks`；Memory→`memory`；OutputStyle→`output-style`                       |
+| 插件 UI             | PluginUiBridge→`plugin-ui-bridge`；PluginUiSampling→`plugin-ui-sampling`；PluginUiAppTools→`plugin-ui-app-tools`                                                                                                                                                                                                |
+| 其他业务            | CuaPermission→`cua-permission`；CuaPipSession→`cua-pip-session`；ConversationShare→`conversation-share`；UsageStats→`usage-stats`；VoiceInput→`voice-input`；Bots→`bots`；Feedback→`feedback`；PromptAttachmentTransfer→`prompt-attachment-transfer`；OffPeakTask→`off-peak-task`；SettingsSync→`settings-sync` |
 
 逐字来源：`packages/shared/src/channels.ts:108-224`。`CuaPermission/CuaPipSession` 等名字存在不推翻 §12.3 的当前 CUA 占位状态。
 
@@ -542,14 +542,14 @@ identity、worktree 路径和 busy 判定：`apps/zcode-cli/packages/bootstrap/s
 
 ## 15. 功能覆盖索引与未展开边界
 
-| 功能 | 详细位置 |
-| --- | --- |
-| 普通对话、模型循环、工具权限、错误恢复 | [02-operation-principles.md](02-operation-principles.md)、[06-control-flows.md](06-control-flows.md) |
-| 全部内建 slash、自定义/插件命令、39 种 V4 命令 | [03-workflow.md](03-workflow.md)、[07-protocol-specification.md](07-protocol-specification.md) §7 |
-| 协议 envelope、topic、字段、附件、RPC 编码 | [07-protocol-specification.md](07-protocol-specification.md) |
-| 手机配对、Source Server、远程 workspace、断线换代 | [08-remote-devices.md](08-remote-devices.md) |
-| OAuth/Provider、worktree、插件/技能/MCP、Browser、Office | 本卷 §2–§7 |
-| Goal、Workflow、Automation、OffPeak、Share | 本卷 §8–§10 |
-| 设置、凭据、同步、Memory、终端、语音、CUA、删除 | 本卷 §11–§13 |
+| 功能                                                     | 详细位置                                                                                             |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 普通对话、模型循环、工具权限、错误恢复                   | [02-operation-principles.md](02-operation-principles.md)、[06-control-flows.md](06-control-flows.md) |
+| 全部内建 slash、自定义/插件命令、39 种 V4 命令           | [03-workflow.md](03-workflow.md)、[07-protocol-specification.md](07-protocol-specification.md) §7    |
+| 协议 envelope、topic、字段、附件、RPC 编码               | [07-protocol-specification.md](07-protocol-specification.md)                                         |
+| 手机配对、Source Server、远程 workspace、断线换代        | [08-remote-devices.md](08-remote-devices.md)                                                         |
+| OAuth/Provider、worktree、插件/技能/MCP、Browser、Office | 本卷 §2–§7                                                                                           |
+| Goal、Workflow、Automation、OffPeak、Share               | 本卷 §8–§10                                                                                          |
+| 设置、凭据、同步、Memory、终端、语音、CUA、删除          | 本卷 §11–§13                                                                                         |
 
 本卷未逐个展开所有第三方 Provider 的私有 HTTP 响应、每个官方插件内部的业务规则、每个设置控件和每个视觉分支；它们不构成“当前源码已完整阅读”的证据。外部 Relay、OAuth 授权站、ASR 服务、分享后端和模型服务的实际响应仍以运行时验证为准，本次未调用这些服务。

@@ -47,19 +47,19 @@ flowchart TD
 
 ### 2.2 所有 guard 与结果
 
-| 检查顺序 | 条件 | 结果 | 证据 |
-| --- | --- | --- | --- |
-| 1 | envelope 或 payload schema 失败 | rejected `proto.invalidPayload` | `command-inbox.ts:182-193` |
-| 2 | app-control 命令同 ID 但内容 hash 不同 | rejected `proto.commandConflict` | `command-inbox.ts:100-138`、`546-561` |
-| 3 | 精确命令已存在 | 回放/共享结果；failed 不改写成 duplicate | `command-inbox.ts:380-401`、`564-567` |
-| 4 | 未知 session，或非 create 的全局 session | rejected `proto.sessionNotFound` | `command-inbox.ts:404-419` |
-| 5 | CAS 命令缺 baseRevision | rejected `proto.missingBaseRevision` | `command-inbox.ts:421-433` |
-| 6 | 行定向命令 baseLogEpoch 与当前不符 | stale `proto.staleLogEpoch` | `command-inbox.ts:434-447` |
-| 7 | CAS revision 不同 | stale `proto.staleRevision`；Host 延迟 worktree fork 有专门例外 | `command-inbox.ts:448-463` |
-| 8 | 行/entity 同源 resolver 拒绝或过期 | stale/rejected + resolver reasonCode | `command-inbox.ts:466-492` |
-| 9 | 业务 guard | allow/stale/reject/noop | `command-inbox.ts:494-543` |
-| 10 | handler 未实现或抛领域错误 | failed + reasonCode；普通错误为 executionFailed | `v4-gateway.ts:2819-2847` |
-| 11 | settle 前发生任何同步异常 | finally 强制写 failed final 并释放 FIFO | `v4-gateway.ts:2848-2859` |
+| 检查顺序 | 条件                                     | 结果                                                            | 证据                                  |
+| -------- | ---------------------------------------- | --------------------------------------------------------------- | ------------------------------------- |
+| 1        | envelope 或 payload schema 失败          | rejected `proto.invalidPayload`                                 | `command-inbox.ts:182-193`            |
+| 2        | app-control 命令同 ID 但内容 hash 不同   | rejected `proto.commandConflict`                                | `command-inbox.ts:100-138`、`546-561` |
+| 3        | 精确命令已存在                           | 回放/共享结果；failed 不改写成 duplicate                        | `command-inbox.ts:380-401`、`564-567` |
+| 4        | 未知 session，或非 create 的全局 session | rejected `proto.sessionNotFound`                                | `command-inbox.ts:404-419`            |
+| 5        | CAS 命令缺 baseRevision                  | rejected `proto.missingBaseRevision`                            | `command-inbox.ts:421-433`            |
+| 6        | 行定向命令 baseLogEpoch 与当前不符       | stale `proto.staleLogEpoch`                                     | `command-inbox.ts:434-447`            |
+| 7        | CAS revision 不同                        | stale `proto.staleRevision`；Host 延迟 worktree fork 有专门例外 | `command-inbox.ts:448-463`            |
+| 8        | 行/entity 同源 resolver 拒绝或过期       | stale/rejected + resolver reasonCode                            | `command-inbox.ts:466-492`            |
+| 9        | 业务 guard                               | allow/stale/reject/noop                                         | `command-inbox.ts:494-543`            |
+| 10       | handler 未实现或抛领域错误               | failed + reasonCode；普通错误为 executionFailed                 | `v4-gateway.ts:2819-2847`             |
+| 11       | settle 前发生任何同步异常                | finally 强制写 failed final 并释放 FIFO                         | `v4-gateway.ts:2848-2859`             |
 
 noop 也可是正常幂等收口，例如同值配置或已被其他端解决的交互；不能与执行失败混为同一类（`apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/v4-gateway.ts:2819-2829`）。
 
@@ -104,13 +104,13 @@ flowchart TD
 
 ### 3.2 Core 内部队列优先级
 
-| 优先级 | 选择规则 | 证据 |
-| --- | --- | --- |
-| `now` | rank 0，优先于 next/later；同级保持先到者 | `apps/zcode-cli/packages/core/src/runtime/command-queue.ts:132-167` |
-| `next` | rank 1 | 同上 |
-| `later` | rank 2 | 同上 |
-| task-notification 同优先级、同 offPeakExecutionId | 可组成一批，保持原数组顺序 | `command-queue.ts:185-210` |
-| 其他 RuntimeCommand | 一批只能有一个，混合类型是不支持状态 | `runtime-command-queue.ts:57-82` |
+| 优先级                                            | 选择规则                                  | 证据                                                                |
+| ------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------- |
+| `now`                                             | rank 0，优先于 next/later；同级保持先到者 | `apps/zcode-cli/packages/core/src/runtime/command-queue.ts:132-167` |
+| `next`                                            | rank 1                                    | 同上                                                                |
+| `later`                                           | rank 2                                    | 同上                                                                |
+| task-notification 同优先级、同 offPeakExecutionId | 可组成一批，保持原数组顺序                | `command-queue.ts:185-210`                                          |
+| 其他 RuntimeCommand                               | 一批只能有一个，混合类型是不支持状态      | `runtime-command-queue.ts:57-82`                                    |
 
 命令类型全集为 prompt、target-continuation、target-continuation-loop、task-notification、subagent-message、control-only-turn（`apps/zcode-cli/packages/core/src/runtime/command-queue.ts:10-18`、`110-116`）。control-only-turn 用于把 GUI 已完成的 run 修订写进会话，不应插入 Provider 的 assistant tool_use 与 tool_result 之间（同文件 `91-108`）。
 
@@ -120,16 +120,16 @@ flowchart TD
 
 ### 3.4 Queue 编辑与提升
 
-| 操作 | 控制条件 | 结果/恢复 | 证据 |
-| --- | --- | --- | --- |
-| `lockQueueItemEdit` | queued 项、editorId/clientId；compact 不可编辑 | reserved/lockedByOther/missing 有不同结果 | `commands/handlers/queue.ts:206-224` |
-| `releaseQueueItemEdit` | 必须确有锁 | 无锁 noop；释放后重评 auto-drain | `queue.ts:227-238` |
-| `editQueueItem` | compact 禁改；持锁与归属检查；附件先映射 | missing/lockLost 不伪报成功；改模型清掉暂存 Highspeed 材料 | `queue.ts:120-170` |
-| `applyQueueItemsConfig` | 跳过已提升、compact、编辑锁定项 | 全部跳过为 noop；部分成功只影响仍 queued 项 | `queue.ts:178-203` |
-| `deleteQueueItem` | 编辑锁拒绝；已被 drain 的项不再次恢复 | missing 为 noop；同时删除对应执行材料 | `queue.ts:92-118` |
-| `reorderQueueItem` | 冻结项禁止移动；null 表示队尾 | Core 发顺序事件，不改写正文 | `queue.ts:241-258` |
-| `setAutoDrain(true)` | 既修改授权位，又重评空闲队首 | busy 仅 armed，idle 立即提升 | `queue.ts:261-273` |
-| `sendQueuedNow` | 完整 QueueItem → reservation → Core lease → stop barrier → admission → remove | start 成功前原项保留；失败释放 reservation/lease | `queue.ts:286-330` 及同文件后续实现 |
+| 操作                    | 控制条件                                                                      | 结果/恢复                                                  | 证据                                 |
+| ----------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------ |
+| `lockQueueItemEdit`     | queued 项、editorId/clientId；compact 不可编辑                                | reserved/lockedByOther/missing 有不同结果                  | `commands/handlers/queue.ts:206-224` |
+| `releaseQueueItemEdit`  | 必须确有锁                                                                    | 无锁 noop；释放后重评 auto-drain                           | `queue.ts:227-238`                   |
+| `editQueueItem`         | compact 禁改；持锁与归属检查；附件先映射                                      | missing/lockLost 不伪报成功；改模型清掉暂存 Highspeed 材料 | `queue.ts:120-170`                   |
+| `applyQueueItemsConfig` | 跳过已提升、compact、编辑锁定项                                               | 全部跳过为 noop；部分成功只影响仍 queued 项                | `queue.ts:178-203`                   |
+| `deleteQueueItem`       | 编辑锁拒绝；已被 drain 的项不再次恢复                                         | missing 为 noop；同时删除对应执行材料                      | `queue.ts:92-118`                    |
+| `reorderQueueItem`      | 冻结项禁止移动；null 表示队尾                                                 | Core 发顺序事件，不改写正文                                | `queue.ts:241-258`                   |
+| `setAutoDrain(true)`    | 既修改授权位，又重评空闲队首                                                  | busy 仅 armed，idle 立即提升                               | `queue.ts:261-273`                   |
+| `sendQueuedNow`         | 完整 QueueItem → reservation → Core lease → stop barrier → admission → remove | start 成功前原项保留；失败释放 reservation/lease           | `queue.ts:286-330` 及同文件后续实现  |
 
 队列项 schema 的 dispatch 状态只有 queued、reserved、promoting，编辑锁是 CLI 内存事实（`packages/shared/src/zcode-protocol-v4/snapshot.ts:220-254`）。不能把 UI 上的本地“正在编辑”当成服务端锁。
 
@@ -176,11 +176,11 @@ flowchart TD
 
 ### 4.3 编辑、重试、fork
 
-| 操作 | 控制顺序 | 证据 |
-| --- | --- | --- |
-| 编辑用户输入 | 校验最新 realUser 目标 → 准备 replacement → 获前台 lease → 停止当前轮 → 可选安全文件 rewind → 对话 branch cut → admission 新输入 | `commands/handlers/fork-edit-retry.ts:114-253` |
-| 重试 assistant | 校验最新 assistant → rewind 前解析 canonical intent → 模型预检 → 截断原分支 → 重放原输入 | `fork-edit-retry.ts:255-300` |
-| fork assistant | 行/entity 同源校验 → stable fork resolver → 复制对话 → Host 注册 child；不停止父轮 | `fork-edit-retry.ts:302-340` |
+| 操作           | 控制顺序                                                                                                                         | 证据                                           |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| 编辑用户输入   | 校验最新 realUser 目标 → 准备 replacement → 获前台 lease → 停止当前轮 → 可选安全文件 rewind → 对话 branch cut → admission 新输入 | `commands/handlers/fork-edit-retry.ts:114-253` |
+| 重试 assistant | 校验最新 assistant → rewind 前解析 canonical intent → 模型预检 → 截断原分支 → 重放原输入                                         | `fork-edit-retry.ts:255-300`                   |
+| fork assistant | 行/entity 同源校验 → stable fork resolver → 复制对话 → Host 注册 child；不停止父轮                                               | `fork-edit-retry.ts:302-340`                   |
 
 编辑且 `workspaceMode=rewind` 时，先预览文件变更。存在不安全文件、ignored 文件、无安全项或应用冲突时返回 blocked + preview，不把半套回滚当成功（`apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/commands/handlers/fork-edit-retry.ts:163-217`）。只有文件恢复与对话截断按同一 commit 边界完成后才执行 replacement（同文件 `197-223`）。
 
@@ -194,41 +194,41 @@ flowchart TD
 
 以下顺序按 `PermissionService.checkPermission` 实际代码排列，不把“工具无需确认”误当作跳过所有规则（`apps/zcode-cli/packages/core/src/permission/service.ts:112-313`）。
 
-| 顺序 | 判定 | 可能结果 |
-| --- | --- | --- |
-| 1 | Plan 模式进入/退出转换 | EnterPlanMode 允许；未处于 Plan 时 ExitPlanMode 拒绝（`permission/plan-mode-policy.ts:20-42`） |
-| 2 | `requiresUserInteraction` | 禁用则 deny，否则 ask（`service.ts:127-143`） |
-| 3 | 非 Plan 的 Guarded 单次危险命令 | `approvalMode=user-once` 的 ask（`service.ts:145-149`） |
-| 4 | 工具 `alwaysAsk` | 先重查 auto/禁用/project deny，再查会话 allow/工作流 owner，否则 ask（`service.ts:404-474`） |
-| 5 | 非 Plan 的 yolo/guarded | allow（`service.ts:156-158`） |
-| 6 | auto | deny：保留但未实现（`service.ts:160-167`） |
-| 7 | disallowedTools | deny（`service.ts:169-175`） |
-| 8 | project deny → project ask | 分别 deny/ask（`service.ts:178-194`） |
-| 9 | Plan 限制 | 只读直通或回原模式；MCP/写能力按条件 ask/deny（`service.ts:214-233`、`511-567`） |
-| 10 | project allow 与特定工具预批 | allow（`service.ts:235-289`） |
-| 11 | allowedTools 与工具自己收集确认 | allow（`service.ts:291-307`） |
-| 12 | edit | 仅明确的 workspace edit capability 直通，其余回 build（`service.ts:639-653`） |
-| 13 | build | 只读、critical、high、session、副作用逐级判定（`service.ts:573-637`） |
+| 顺序 | 判定                            | 可能结果                                                                                       |
+| ---- | ------------------------------- | ---------------------------------------------------------------------------------------------- |
+| 1    | Plan 模式进入/退出转换          | EnterPlanMode 允许；未处于 Plan 时 ExitPlanMode 拒绝（`permission/plan-mode-policy.ts:20-42`） |
+| 2    | `requiresUserInteraction`       | 禁用则 deny，否则 ask（`service.ts:127-143`）                                                  |
+| 3    | 非 Plan 的 Guarded 单次危险命令 | `approvalMode=user-once` 的 ask（`service.ts:145-149`）                                        |
+| 4    | 工具 `alwaysAsk`                | 先重查 auto/禁用/project deny，再查会话 allow/工作流 owner，否则 ask（`service.ts:404-474`）   |
+| 5    | 非 Plan 的 yolo/guarded         | allow（`service.ts:156-158`）                                                                  |
+| 6    | auto                            | deny：保留但未实现（`service.ts:160-167`）                                                     |
+| 7    | disallowedTools                 | deny（`service.ts:169-175`）                                                                   |
+| 8    | project deny → project ask      | 分别 deny/ask（`service.ts:178-194`）                                                          |
+| 9    | Plan 限制                       | 只读直通或回原模式；MCP/写能力按条件 ask/deny（`service.ts:214-233`、`511-567`）               |
+| 10   | project allow 与特定工具预批    | allow（`service.ts:235-289`）                                                                  |
+| 11   | allowedTools 与工具自己收集确认 | allow（`service.ts:291-307`）                                                                  |
+| 12   | edit                            | 仅明确的 workspace edit capability 直通，其余回 build（`service.ts:639-653`）                  |
+| 13   | build                           | 只读、critical、high、session、副作用逐级判定（`service.ts:573-637`）                          |
 
 ### 5.2 模式判定表
 
-| 模式/能力 | 结果 | 证据 |
-| --- | --- | --- |
-| Plan + 只读、非破坏、无需审批 | allow `mode.plan.readOnly` | `permission/service.ts:514-525` |
-| Plan + 只读但仍需审批 | 回原模式，不能免审批 | `service.ts:527-531` |
-| Plan + 非只读 MCP | ask，且不提供 always allow；yolo/guarded 回其原策略 | `service.ts:533-545` |
-| Plan + 明确允许的 session 非破坏能力 | allow | `service.ts:547-559` |
-| Plan + 其他写入 | deny `mode.plan.nonReadOnly` | `service.ts:561-566` |
-| Build + 只读非破坏且无需审批 | allow | `service.ts:573-584` |
-| Build + critical | ask | `service.ts:586-593` |
-| Build + high 且未配置自动批准 | ask | `service.ts:595-602` |
-| Build + 低风险、非破坏、无需审批的 session 更新 | allow | `service.ts:604-616` |
-| Build + 需审批/破坏/有外部副作用 | ask | `service.ts:618-629` |
-| Build + 其他低风险 | allow | `service.ts:631-636` |
-| Edit + workspace 文件编辑 capability | allow | `service.ts:639-649` |
-| Edit + 其他 | 复用 Build | `service.ts:651-653` |
-| Yolo/Guarded + 非 Plan | 常规 allow，但前面的交互/alwaysAsk/模式转换仍可拦截 | `service.ts:145-158` |
-| Auto | deny，未实现 | `service.ts:160-167` |
+| 模式/能力                                       | 结果                                                | 证据                            |
+| ----------------------------------------------- | --------------------------------------------------- | ------------------------------- |
+| Plan + 只读、非破坏、无需审批                   | allow `mode.plan.readOnly`                          | `permission/service.ts:514-525` |
+| Plan + 只读但仍需审批                           | 回原模式，不能免审批                                | `service.ts:527-531`            |
+| Plan + 非只读 MCP                               | ask，且不提供 always allow；yolo/guarded 回其原策略 | `service.ts:533-545`            |
+| Plan + 明确允许的 session 非破坏能力            | allow                                               | `service.ts:547-559`            |
+| Plan + 其他写入                                 | deny `mode.plan.nonReadOnly`                        | `service.ts:561-566`            |
+| Build + 只读非破坏且无需审批                    | allow                                               | `service.ts:573-584`            |
+| Build + critical                                | ask                                                 | `service.ts:586-593`            |
+| Build + high 且未配置自动批准                   | ask                                                 | `service.ts:595-602`            |
+| Build + 低风险、非破坏、无需审批的 session 更新 | allow                                               | `service.ts:604-616`            |
+| Build + 需审批/破坏/有外部副作用                | ask                                                 | `service.ts:618-629`            |
+| Build + 其他低风险                              | allow                                               | `service.ts:631-636`            |
+| Edit + workspace 文件编辑 capability            | allow                                               | `service.ts:639-649`            |
+| Edit + 其他                                     | 复用 Build                                          | `service.ts:651-653`            |
+| Yolo/Guarded + 非 Plan                          | 常规 allow，但前面的交互/alwaysAsk/模式转换仍可拦截 | `service.ts:145-158`            |
+| Auto                                            | deny，未实现                                        | `service.ts:160-167`            |
 
 ### 5.3 权限请求与答复
 
@@ -462,18 +462,18 @@ Gateway 按实际 attachment 的 clientMode 决定 profile，不能由 UI 自选
 
 ### 11.2 Renderer 应用规则
 
-| 条件 | 控制动作 | 证据 |
-| --- | --- | --- |
-| subscriptionId 不是当前项 | 丢弃迟到旧帧 | `packages/ui/src/v4/conversationProjectionStore.ts:887-904` |
-| 没有已应用 base 却收到 delta | 不拼接旧状态，进入 recovery | `conversationProjectionStore.ts:919-930` |
-| snapshot | 整体替换并建立 base；对行做引用复用 | `conversationProjectionStore.ts:942-979` |
-| `toSeq <= current.seq` | 重复/迟到帧不重复 apply | `conversationProjectionStore.ts:981-987` |
-| `fromSeq !== current.seq` | 保持旧状态不变，重订阅或 same-sub recovery | `conversationProjectionStore.ts:988-1002` |
-| 合法 delta | apply → seq=toSeq → 同步派生目录与监听器 | `conversationProjectionStore.ts:1004-1043` |
-| runtime 换代 | 清 barrier/decoder/topic ownership，按新 runtime 重订 | `packages/ui/src/v4/agentConversationTransport.ts:227-238` |
-| subscribe 返回过期 generation | 立即退订无人消费的 ACK | `conversationProjectionStore.ts:692-704` |
-| initial 分片溢出 | 最多自动一次 fresh forceSnapshot | `conversationProjectionStore.ts:742-754` |
-| runtime recycle 暂时失败 | 250ms/1s/3s 有界退避 | `conversationProjectionStore.ts:33-42`、`805-807` |
+| 条件                          | 控制动作                                              | 证据                                                        |
+| ----------------------------- | ----------------------------------------------------- | ----------------------------------------------------------- |
+| subscriptionId 不是当前项     | 丢弃迟到旧帧                                          | `packages/ui/src/v4/conversationProjectionStore.ts:887-904` |
+| 没有已应用 base 却收到 delta  | 不拼接旧状态，进入 recovery                           | `conversationProjectionStore.ts:919-930`                    |
+| snapshot                      | 整体替换并建立 base；对行做引用复用                   | `conversationProjectionStore.ts:942-979`                    |
+| `toSeq <= current.seq`        | 重复/迟到帧不重复 apply                               | `conversationProjectionStore.ts:981-987`                    |
+| `fromSeq !== current.seq`     | 保持旧状态不变，重订阅或 same-sub recovery            | `conversationProjectionStore.ts:988-1002`                   |
+| 合法 delta                    | apply → seq=toSeq → 同步派生目录与监听器              | `conversationProjectionStore.ts:1004-1043`                  |
+| runtime 换代                  | 清 barrier/decoder/topic ownership，按新 runtime 重订 | `packages/ui/src/v4/agentConversationTransport.ts:227-238`  |
+| subscribe 返回过期 generation | 立即退订无人消费的 ACK                                | `conversationProjectionStore.ts:692-704`                    |
+| initial 分片溢出              | 最多自动一次 fresh forceSnapshot                      | `conversationProjectionStore.ts:742-754`                    |
+| runtime recycle 暂时失败      | 250ms/1s/3s 有界退避                                  | `conversationProjectionStore.ts:33-42`、`805-807`           |
 
 same-sub recovery 必须同时考虑 ACK、有效 recovery frame、后续 online gap 和 subscription generation；不能只看 Promise resolve（`packages/ui/src/v4/conversationProjectionStore.ts:1157-1243`）。physical recovery 可解除 fault gate，但 ordinal tombstone 仍拒绝旧片（`packages/ui/src/v4/topicWireDecoder.ts:94-128`）。
 
@@ -524,23 +524,23 @@ Core 心跳每 10 秒，连续 6 个周期无任何 IPC 判为无响应并 SIGKI
 
 ## 13. 跨层失败与恢复责任表
 
-| 失败层级 | 直接控制动作 | 能否恢复/重试 | 证据 |
-| --- | --- | --- | --- |
-| 参数/Schema | 不进入业务状态 | 修正输入后重试 | `packages/shared/src/zcode-protocol-v4/command.ts:461-489` |
-| 命令 revision/epoch/row | stale/rejected，不执行 | 读新快照后由用户重试 | `command-inbox.ts:404-543` |
-| 命令传输/ACK 丢失 | 查询权威命令与 transcript，不自动重放 | 同 commandId 对账 | `packages/ui/src/v4/pendingCommandRegistry.ts:113-181` |
-| 模型创建/Registry | 准入前 modelUnavailable 或创建期受控 fallback | 重选可用模型 | `bootstrap/.../commands/prompt-turn.ts:170-207` |
-| Provider 临时流错误 | 安全锚点恢复，有次数上限 | 可自动重试 | `core/.../streaming-recovery.ts:207-260` |
-| 上下文超限 | reactive compact，每 step 一次；rapid-refill 断路 | 可恢复，超限报错 | `turn-model-step.ts:948-1010` |
-| 工具权限 | 未执行 handler；模型收到 deny | 用户修改审批或配置后重试 | `tool/executor/call-runner.ts:450-489` |
-| 工具实际副作用后取消 | 保存取消与 checkpoint 缺口，不撤销不存在的事实 | 可显式 rewind/人工处理 | `runtime/methods/tools.ts:225-288` |
-| 会话冷恢复 | 不存在/失败结构化错误，可手动重试初始化 | 按 reasonCode 处理 | `bootstrap/.../cold-session-resume.ts:88-133` |
-| V4 帧断档/损坏 | 保持旧状态，重订/resync/force snapshot | 可恢复，禁止猜帧 | `ui/v4/conversationProjectionStore.ts:919-1004` |
-| DWF 脚本错误 | errored，保留 journal | 修改后 Amend 新 run | `dynamic-workflow/engine-settlement.ts:65-72` |
-| DWF 宿主中断 | stopped(interrupted) | 可 resume，hash 必须一致 | `dynamic-workflow-runtime/harness.ts:316-330` |
-| Remote backend 断连 | 清理连接、标记不可用、按代际重连 | 不回落本机 Host | `server/remote/connect.ts:237-280`；`ui/hooks/useWorkspaceServices.tsx:23-74` |
-| Source Core 卡死 | Supervisor 活性检查 → SIGKILL → 有限退避 | 预算内重启，耗尽停止 | `zcode-server-cli/supervisor/supervisor.ts:550-573` |
-| 更新回滚失败 | stop-failed 并保留可诊断状态 | 人工重试 stop/restart | `zcode-server-cli/supervisor/supervisor.ts:323-408` |
+| 失败层级                | 直接控制动作                                      | 能否恢复/重试            | 证据                                                                          |
+| ----------------------- | ------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------- |
+| 参数/Schema             | 不进入业务状态                                    | 修正输入后重试           | `packages/shared/src/zcode-protocol-v4/command.ts:461-489`                    |
+| 命令 revision/epoch/row | stale/rejected，不执行                            | 读新快照后由用户重试     | `command-inbox.ts:404-543`                                                    |
+| 命令传输/ACK 丢失       | 查询权威命令与 transcript，不自动重放             | 同 commandId 对账        | `packages/ui/src/v4/pendingCommandRegistry.ts:113-181`                        |
+| 模型创建/Registry       | 准入前 modelUnavailable 或创建期受控 fallback     | 重选可用模型             | `bootstrap/.../commands/prompt-turn.ts:170-207`                               |
+| Provider 临时流错误     | 安全锚点恢复，有次数上限                          | 可自动重试               | `core/.../streaming-recovery.ts:207-260`                                      |
+| 上下文超限              | reactive compact，每 step 一次；rapid-refill 断路 | 可恢复，超限报错         | `turn-model-step.ts:948-1010`                                                 |
+| 工具权限                | 未执行 handler；模型收到 deny                     | 用户修改审批或配置后重试 | `tool/executor/call-runner.ts:450-489`                                        |
+| 工具实际副作用后取消    | 保存取消与 checkpoint 缺口，不撤销不存在的事实    | 可显式 rewind/人工处理   | `runtime/methods/tools.ts:225-288`                                            |
+| 会话冷恢复              | 不存在/失败结构化错误，可手动重试初始化           | 按 reasonCode 处理       | `bootstrap/.../cold-session-resume.ts:88-133`                                 |
+| V4 帧断档/损坏          | 保持旧状态，重订/resync/force snapshot            | 可恢复，禁止猜帧         | `ui/v4/conversationProjectionStore.ts:919-1004`                               |
+| DWF 脚本错误            | errored，保留 journal                             | 修改后 Amend 新 run      | `dynamic-workflow/engine-settlement.ts:65-72`                                 |
+| DWF 宿主中断            | stopped(interrupted)                              | 可 resume，hash 必须一致 | `dynamic-workflow-runtime/harness.ts:316-330`                                 |
+| Remote backend 断连     | 清理连接、标记不可用、按代际重连                  | 不回落本机 Host          | `server/remote/connect.ts:237-280`；`ui/hooks/useWorkspaceServices.tsx:23-74` |
+| Source Core 卡死        | Supervisor 活性检查 → SIGKILL → 有限退避          | 预算内重启，耗尽停止     | `zcode-server-cli/supervisor/supervisor.ts:550-573`                           |
+| 更新回滚失败            | stop-failed 并保留可诊断状态                      | 人工重试 stop/restart    | `zcode-server-cli/supervisor/supervisor.ts:323-408`                           |
 
 ## 14. 控制流覆盖说明
 

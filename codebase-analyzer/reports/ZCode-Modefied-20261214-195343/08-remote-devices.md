@@ -2,13 +2,13 @@
 
 ## 0. 先区分五种“远程”
 
-| 形态 | 用户入口 | 实际执行位置 | 主通道 | 本卷位置 |
-| --- | --- | --- | --- | --- |
-| Desktop 本地工作区 | 桌面窗口 | 本机 CLI/Core | Main ↔ Window Host ↔ stdio CLI | §2、§5 |
-| 手机浏览器远控桌面 | `/remote`、二维码、账号设备列表 | 桌面已有 Host/CLI；手机不另起 Agent | 手机 ↔ 外部 Relay ↔ Desktop Main ↔ shared-host attachment | §1–§8 |
-| SSH/WSL/Docker 远程工作区 | Desktop 添加远程设备/项目 | 远端机器、WSL 发行版或容器内的 Source Server/Core/Agent | transport backend → loopback ingress → duplex HTTP/WS → binary RPC | §9–§11 |
-| 普通 Web + Server | 浏览器直接连 Server | 该 Server 上的 Host/Agent | `/api/server-info` + `/ws`，`web-remote-replayable` | §9 |
-| Browser Use / CUA | Agent 工具 | 受控浏览器或本机 Computer Use 边界 | 反向 interaction + Browser executor；与手机 Relay 不是同一协议 | [07-protocol-specification.md](07-protocol-specification.md) §10 |
+| 形态                      | 用户入口                        | 实际执行位置                                            | 主通道                                                             | 本卷位置                                                         |
+| ------------------------- | ------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| Desktop 本地工作区        | 桌面窗口                        | 本机 CLI/Core                                           | Main ↔ Window Host ↔ stdio CLI                                     | §2、§5                                                           |
+| 手机浏览器远控桌面        | `/remote`、二维码、账号设备列表 | 桌面已有 Host/CLI；手机不另起 Agent                     | 手机 ↔ 外部 Relay ↔ Desktop Main ↔ shared-host attachment          | §1–§8                                                            |
+| SSH/WSL/Docker 远程工作区 | Desktop 添加远程设备/项目       | 远端机器、WSL 发行版或容器内的 Source Server/Core/Agent | transport backend → loopback ingress → duplex HTTP/WS → binary RPC | §9–§11                                                           |
+| 普通 Web + Server         | 浏览器直接连 Server             | 该 Server 上的 Host/Agent                               | `/api/server-info` + `/ws`，`web-remote-replayable`                | §9                                                               |
+| Browser Use / CUA         | Agent 工具                      | 受控浏览器或本机 Computer Use 边界                      | 反向 interaction + Browser executor；与手机 Relay 不是同一协议     | [07-protocol-specification.md](07-protocol-specification.md) §10 |
 
 手机远控的完整业务链如下；**Relay 只做账号鉴权后的配对和消息转发，桌面已有 runtime 才是会话执行者**。仓库提供 Relay 客户端与消息 schema，外部 Relay 服务端的私有存储/推送实现不在本仓库内。
 
@@ -30,16 +30,16 @@ flowchart LR
 
 ### 1.1 身份键
 
-| 名称 | 含义 | 持久性 / 信任边界 |
-| --- | --- | --- |
-| 账号 `userId` + endpoint origin | 远控和通知的租户身份 | 登录变化或 origin 变化会撤销旧窗口生命周期；JWT 由 Main/Auth 读取，不进入二维码 |
-| `deviceMid` | 一台电脑/安装的设备标识 | 用于分组、重注册后的同机接续；不是本次 WS 的授权证明 |
-| `deviceSid` | 一次设备注册的服务端 ID | 按账号+origin 持久化；失效后重新注册；也是 `windowControlSessionId` |
-| 临时 Relay token | 本次 WS 连接凭证 | HTTP 获取，拼入 WS URL；手机/桌面每次建连重新获取，不缓存 |
-| `terminalClientSessionId` | 手机页面实例 | bootstrap 时认领页面 owner；更换页面实例会结束旧 owner |
-| `bridgeSessionId + bridgeGeneration + recoveryId?` | 一次 workspace RPC 通道及恢复代际 | raw RPC 每帧必须匹配；失效后必须用新 identity 重建 |
-| `remoteSessionId` | Desktop 到某 Source 的逻辑会话路由 | 远程 bridge 必填；与 workspaceIdentity 一起校验 |
-| `workspaceIdentity` | 远程业务隔离身份 | 与路径分离；远程任务不能只按路径猜测归属 |
+| 名称                                               | 含义                               | 持久性 / 信任边界                                                               |
+| -------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------- |
+| 账号 `userId` + endpoint origin                    | 远控和通知的租户身份               | 登录变化或 origin 变化会撤销旧窗口生命周期；JWT 由 Main/Auth 读取，不进入二维码 |
+| `deviceMid`                                        | 一台电脑/安装的设备标识            | 用于分组、重注册后的同机接续；不是本次 WS 的授权证明                            |
+| `deviceSid`                                        | 一次设备注册的服务端 ID            | 按账号+origin 持久化；失效后重新注册；也是 `windowControlSessionId`             |
+| 临时 Relay token                                   | 本次 WS 连接凭证                   | HTTP 获取，拼入 WS URL；手机/桌面每次建连重新获取，不缓存                       |
+| `terminalClientSessionId`                          | 手机页面实例                       | bootstrap 时认领页面 owner；更换页面实例会结束旧 owner                          |
+| `bridgeSessionId + bridgeGeneration + recoveryId?` | 一次 workspace RPC 通道及恢复代际  | raw RPC 每帧必须匹配；失效后必须用新 identity 重建                              |
+| `remoteSessionId`                                  | Desktop 到某 Source 的逻辑会话路由 | 远程 bridge 必填；与 workspaceIdentity 一起校验                                 |
+| `workspaceIdentity`                                | 远程业务隔离身份                   | 与路径分离；远程任务不能只按路径猜测归属                                        |
 
 设备注册复用条件与串行队列见 `packages/desktop/src/main/webRemoteControlManager.ts:412-465`；bridge 身份见 `packages/shared/src/validation.ts:188-213`；workspace key 见 `packages/shared/src/web-remote-control.ts:753-765`。
 
@@ -72,14 +72,14 @@ flowchart TD
 
 公共 base 为当前账号 endpoint origin；请求使用 `Authorization: Bearer <JWT>`，POST 为 JSON，重定向拒绝。`packages/shared/src/web-remote-relay/contract.ts:118-170`
 
-| 操作 | HTTP | 请求体 | 成功 data |
-| --- | --- | --- | --- |
-| 注册设备 | `POST /api/v1/remote/device` | `{device_mid}` | `{device_sid,device_mid,online,created_at,meta}` |
-| 设备列表 | `GET /api/v1/remote/device` | 无 | 上述 device 数组 |
-| 删除设备 | `POST /api/v1/remote/device/delete` | `{device_sid}` | `null` 或缺省 |
-| 申请 token | `POST /api/v1/remote/token` | `role` 为 `device` 或 `terminal` | `{token,expires_in}` |
-| 通知资格 | `GET /api/v1/remote/notification/status` | 无 | `protocol_version=1`、`event_transport="http"`、status |
-| 通知上报 | `POST /api/v1/remote/notification/events` | `{device_sid,event}` | `{event_id,status:accepted/ignored/rejected}` |
+| 操作       | HTTP                                      | 请求体                           | 成功 data                                              |
+| ---------- | ----------------------------------------- | -------------------------------- | ------------------------------------------------------ |
+| 注册设备   | `POST /api/v1/remote/device`              | `{device_mid}`                   | `{device_sid,device_mid,online,created_at,meta}`       |
+| 设备列表   | `GET /api/v1/remote/device`               | 无                               | 上述 device 数组                                       |
+| 删除设备   | `POST /api/v1/remote/device/delete`       | `{device_sid}`                   | `null` 或缺省                                          |
+| 申请 token | `POST /api/v1/remote/token`               | `role` 为 `device` 或 `terminal` | `{token,expires_in}`                                   |
+| 通知资格   | `GET /api/v1/remote/notification/status`  | 无                               | `protocol_version=1`、`event_transport="http"`、status |
+| 通知上报   | `POST /api/v1/remote/notification/events` | `{device_sid,event}`             | `{event_id,status:accepted/ignored/rejected}`          |
 
 通用响应为 `{code:0,msg,data}` 或非零 code 的 `{code,msg,data?:null}`。token 是符合特定 Base64URL 形状且带正数 expires_in 的短期值；本报告不记录真实 token/JWT。`packages/shared/src/web-remote-relay/contract.ts:127-163`
 
@@ -91,15 +91,15 @@ flowchart TD
 
 端点为 `/api/v1/remote/ws2`；实际 URL 从 endpoint 配置读取，并带一次性 token 和 mid。`packages/shared/src/web-remote-relay/contract.ts:118-125`、`packages/desktop/src/main/web-remote-relay/webRemoteControlTransport.ts:98-125`
 
-| 方向 | type | 字段 |
-| --- | --- | --- |
-| client→relay | `auth_init` | device_sid、meta?:name/platform/version、client_ts?（Unix 秒） |
-| client→relay | `pair_status_query` | client_ts? |
-| client→relay | `data` | payload:any JSON、client_ts? |
-| relay→client | `auth_ack` | device_sid、terminal_sid?、pair_status=waiting/matched、server_ts? |
-| relay→client | `pair_status_ack` | terminal_sid?、pair_status、server_ts? |
-| relay→client | `data` | payload、server_ts? |
-| relay→client | `error` | code=AUTH_FAILED/WRONG_PARAM/KICKED/INTERNAL/DEVICE_OFFLINE、message?、server_ts? |
+| 方向         | type                | 字段                                                                              |
+| ------------ | ------------------- | --------------------------------------------------------------------------------- |
+| client→relay | `auth_init`         | device_sid、meta?:name/platform/version、client_ts?（Unix 秒）                    |
+| client→relay | `pair_status_query` | client_ts?                                                                        |
+| client→relay | `data`              | payload:any JSON、client_ts?                                                      |
+| relay→client | `auth_ack`          | device_sid、terminal_sid?、pair_status=waiting/matched、server_ts?                |
+| relay→client | `pair_status_ack`   | terminal_sid?、pair_status、server_ts?                                            |
+| relay→client | `data`              | payload、server_ts?                                                               |
+| relay→client | `error`             | code=AUTH_FAILED/WRONG_PARAM/KICKED/INTERNAL/DEVICE_OFFLINE、message?、server_ts? |
 
 严格 schema：`packages/shared/src/web-remote-relay/contract.ts:3-116`。
 
@@ -246,10 +246,10 @@ Host attachment registry 在暴露前先 resolve scope；同 attachmentId 替换
 
 ### 6.1 两层不能混淆
 
-| 层 | 输入 | 物理形态 | 主要限制 |
-| --- | --- | --- | --- |
-| V4 topic wire | logical Conversation/SessionsIndex/WorkspaceConfig frame | complete 或 Base64 fragment | 单帧 1 MiB、logical 16 MiB、最多 1,024 片 |
-| Mobile raw RPC relay | 已 Channel 序列化的二进制消息 | `data.payload` 内的 `rpc-frame` / `rpc-frame-ack` | 单外壳 1 MiB、单 RPC 16 MiB、最多 64 片、assembly 30 秒 |
+| 层                   | 输入                                                     | 物理形态                                          | 主要限制                                                |
+| -------------------- | -------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------- |
+| V4 topic wire        | logical Conversation/SessionsIndex/WorkspaceConfig frame | complete 或 Base64 fragment                       | 单帧 1 MiB、logical 16 MiB、最多 1,024 片               |
+| Mobile raw RPC relay | 已 Channel 序列化的二进制消息                            | `data.payload` 内的 `rpc-frame` / `rpc-frame-ack` | 单外壳 1 MiB、单 RPC 16 MiB、最多 64 片、assembly 30 秒 |
 
 V4 规范见 [07-protocol-specification.md](07-protocol-specification.md) §6；raw 限制与字段见 `packages/shared/src/web-remote-control-rpc-transport.ts:10-143`。
 
@@ -354,12 +354,12 @@ Main 每分钟刷新资格；发送前检查 status=available、当前账号/end
 
 ### 9.1 Profile、Source 与 workspace 的分离
 
-| 对象 | 身份 / 作用 |
-| --- | --- |
+| 对象              | 身份 / 作用                                                                                               |
+| ----------------- | --------------------------------------------------------------------------------------------------------- |
 | ConnectionProfile | profileId；一条连接线路，transport=ssh/wsl/docker；含 target、sourceServerId?、显示名、连接错误和生命周期 |
-| SourceServer | sourceServerId；远端常驻服务身份，含版本、osUser/hostname、preferredProfileId、声明的 workspaces |
-| workspace | workspacePath 用于执行/展示，workspaceIdentity 用于业务隔离 |
-| remoteSessionId | Desktop 对已连接 Source 的逻辑路由和 attachment 代际边界 |
+| SourceServer      | sourceServerId；远端常驻服务身份，含版本、osUser/hostname、preferredProfileId、声明的 workspaces          |
+| workspace         | workspacePath 用于执行/展示，workspaceIdentity 用于业务隔离                                               |
+| remoteSessionId   | Desktop 对已连接 Source 的逻辑路由和 attachment 代际边界                                                  |
 
 schema：`packages/shared/src/source-server/contracts.ts:14-61`、`packages/shared/src/source-server/contracts.ts:147-223`。Profile.target 必须与 transport 相同；`target.kind=server` 不能直接进入 Source Server manager 的 probe 链。`packages/desktop/src/host/sourceServerConnectionManager.ts:1214-1223`
 
@@ -445,17 +445,17 @@ SSH 优先 direct-tcpip 到 ingress port，失败回退 `server proxy-stdio`；W
 
 ## 11. 断线、重连与换代的完整矩阵
 
-| 事件 | Relay/device WS | 手机页面/bridge | Source 连接 | Agent/会话事实 |
-| --- | --- | --- | --- | --- |
-| 手机短暂后台 | suspend 心跳和发送门，可保留已认证 socket | 保存导航和草稿；健康 bridge 不重建 | 不变 | 不变 |
-| 手机/桌面短网络抖动 | 指数退避、重新 token、auth_init、pair status | 同 bridge 重放未 ACK raw RPC；3 秒宽限后才确认断开 | 不变 | 不变 |
-| raw RPC gap/checksum/future ACK/超时 | Relay 可仍 paired | 当前 bridge degraded，新 identity 重建 | 不变 | 由 V4 resync/snapshot 恢复 |
-| V4 seq/epoch 断档 | 无需重 pairing | 同 bridge 可发 resync | 不变 | base 有效则 resume，否则 snapshot |
-| 单个 Source 断开 | 手机与 Desktop 的 device WS 可保持 paired | 仅受影响 bridge 报 workspace-bridge-error | retry 2s/4s/8s，耗尽后 offline 120s probe | runtime 仍由其持久 store 恢复 |
-| Source update/restart | 不改变账号配对 | 收到 source-session-replaced 后以新 bridge identity 重建 | 先失效旧 owner，再连接新 Core | 不将旧 runtime 输入自动重放 |
-| 远端 session id 换代 | 不需要新二维码 | 当前 bridge invalidated；列表与状态使用新 session | 新物理/逻辑 owner | 沿用会话存储，不沿用旧 port |
-| 登出/切账号/切 endpoint | 中止旧全部窗口生命周期 | 释放 owner、bridge、通知 run ownership | 按窗口/来源释放相关 attachment | 不把旧账号事件交给新账号 |
-| KICKED 重复冲突 | session-conflict 终态 | 当前远控关闭 | Source 本身不因此停止 | 不变 |
+| 事件                                 | Relay/device WS                              | 手机页面/bridge                                          | Source 连接                               | Agent/会话事实                    |
+| ------------------------------------ | -------------------------------------------- | -------------------------------------------------------- | ----------------------------------------- | --------------------------------- |
+| 手机短暂后台                         | suspend 心跳和发送门，可保留已认证 socket    | 保存导航和草稿；健康 bridge 不重建                       | 不变                                      | 不变                              |
+| 手机/桌面短网络抖动                  | 指数退避、重新 token、auth_init、pair status | 同 bridge 重放未 ACK raw RPC；3 秒宽限后才确认断开       | 不变                                      | 不变                              |
+| raw RPC gap/checksum/future ACK/超时 | Relay 可仍 paired                            | 当前 bridge degraded，新 identity 重建                   | 不变                                      | 由 V4 resync/snapshot 恢复        |
+| V4 seq/epoch 断档                    | 无需重 pairing                               | 同 bridge 可发 resync                                    | 不变                                      | base 有效则 resume，否则 snapshot |
+| 单个 Source 断开                     | 手机与 Desktop 的 device WS 可保持 paired    | 仅受影响 bridge 报 workspace-bridge-error                | retry 2s/4s/8s，耗尽后 offline 120s probe | runtime 仍由其持久 store 恢复     |
+| Source update/restart                | 不改变账号配对                               | 收到 source-session-replaced 后以新 bridge identity 重建 | 先失效旧 owner，再连接新 Core             | 不将旧 runtime 输入自动重放       |
+| 远端 session id 换代                 | 不需要新二维码                               | 当前 bridge invalidated；列表与状态使用新 session        | 新物理/逻辑 owner                         | 沿用会话存储，不沿用旧 port       |
+| 登出/切账号/切 endpoint              | 中止旧全部窗口生命周期                       | 释放 owner、bridge、通知 run ownership                   | 按窗口/来源释放相关 attachment            | 不把旧账号事件交给新账号          |
+| KICKED 重复冲突                      | session-conflict 终态                        | 当前远控关闭                                             | Source 本身不因此停止                     | 不变                              |
 
 证据：手机恢复 `packages/web/src/main.tsx:1059-1137`；Source 断开与远控隔离 `packages/desktop/src/main/webRemoteControlManager.ts:2324-2367`；session replacement `packages/desktop/src/main/webRemoteControlManager.ts:2264-2312`；Source 重试 `packages/desktop/src/host/sourceServerConnectionManager.ts:1688-1888`。
 
@@ -475,18 +475,18 @@ Source 公开状态里的 `available:false` 只表示设备没有提供可信运
 
 ## 12. 状态所有权与安全边界汇总
 
-| 状态/秘密 | 唯一所有者 | 其他层能持有什么 |
-| --- | --- | --- |
-| 会话正文、turn、工具、输入准入 | CLI/Core + session store | Host/Renderer 只持有投影和路由 |
-| Relay 配对与设备状态 | Desktop `WebRemoteControlManager` + 两端 transport | Relay 转发消息；外部服务端内部实现不在仓库 |
-| 当前手机 workspace/task | 页面报告 + Main 校验后的视图状态 | 桌面状态弹层只能读 Main 投影 |
-| workspace bridge raw 序号 | 每方向 acknowledged adapter | Main/Web 不自行重拼或修改业务 ACK |
-| Source online services | SourceServerConnectionManager / remote registry | Main 只保 port/request/session 路由和脱敏 descriptor |
-| JWT | 当前 Auth/Main 登录上下文 | 不写二维码、不写入日志、不由 Renderer 自报 |
-| Relay token | 当次连接 | 每次建连重新申请，错误日志不含带 token URL |
-| Source ingress token | 远端 Server 运行目录 + 当前 transport | 只在受控 duplex 握手使用 |
-| Host capability | Source Core 内存一次性 store | 30 秒、一次消费，不能作为长期 role 凭据 |
-| 手机草稿 | 手机 UI 对应 clientNamespace | 不属于服务端 accepted queue |
+| 状态/秘密                      | 唯一所有者                                         | 其他层能持有什么                                     |
+| ------------------------------ | -------------------------------------------------- | ---------------------------------------------------- |
+| 会话正文、turn、工具、输入准入 | CLI/Core + session store                           | Host/Renderer 只持有投影和路由                       |
+| Relay 配对与设备状态           | Desktop `WebRemoteControlManager` + 两端 transport | Relay 转发消息；外部服务端内部实现不在仓库           |
+| 当前手机 workspace/task        | 页面报告 + Main 校验后的视图状态                   | 桌面状态弹层只能读 Main 投影                         |
+| workspace bridge raw 序号      | 每方向 acknowledged adapter                        | Main/Web 不自行重拼或修改业务 ACK                    |
+| Source online services         | SourceServerConnectionManager / remote registry    | Main 只保 port/request/session 路由和脱敏 descriptor |
+| JWT                            | 当前 Auth/Main 登录上下文                          | 不写二维码、不写入日志、不由 Renderer 自报           |
+| Relay token                    | 当次连接                                           | 每次建连重新申请，错误日志不含带 token URL           |
+| Source ingress token           | 远端 Server 运行目录 + 当前 transport              | 只在受控 duplex 握手使用                             |
+| Host capability                | Source Core 内存一次性 store                       | 30 秒、一次消费，不能作为长期 role 凭据              |
+| 手机草稿                       | 手机 UI 对应 clientNamespace                       | 不属于服务端 accepted queue                          |
 
 证据：Main remote route 的职责见 `packages/desktop/src/main/desktopRemoteSessions.ts:73-97`；可信 V4 字段清写见 `packages/services/src/zcode-agent/zcodeAgentConnectionScope.ts:70-115`；Relay 错误脱敏见 `packages/desktop/src/main/web-remote-relay/webRemoteControlTransport.ts:136-159`。
 

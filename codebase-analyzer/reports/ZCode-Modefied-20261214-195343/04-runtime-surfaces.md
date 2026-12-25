@@ -6,30 +6,30 @@
 
 ## 1. 运行形态总表
 
-| 形态 | 真实入口与启动方式 | 业务进程所有权 | 输入/输出通道 | 证据 |
-| --- | --- | --- | --- | --- |
-| CLI 开发态 | `pnpm --dir apps/zcode-cli dev` → `tsx src/main.ts` | 当前终端进程内创建 Core | stdin/stdout/stderr；app-server 时 stdout 专用于 NDJSON | `apps/zcode-cli/packages/cli/package.json:15-23` |
-| CLI 普通 bundle | `zcode` / `zcode-modefied` → `dist/zcode.cjs` | 同终端进程 | 同上 | `apps/zcode-cli/packages/cli/package.json:6-15` |
-| CLI headless | `-p/--prompt` 或 `--target` → `runPrompt` | 单进程 App；后台工作在退出前 settle | text、json 或 stream-json | `apps/zcode-cli/packages/cli/src/run.ts:635-672`；`prompt-command.ts:353-465` |
-| CLI TUI | 无位置参数或 `tui` → `runTuiCommand` | `createTuiSubmitPrompt` 管理 App | OpenTUI、stdin/stdout、事件订阅、权限请求 | `apps/zcode-cli/packages/cli/src/tui-command.ts:18-31`、`70-119` |
-| CLI 协议服务 | `app-server` 或 `agent-server` → `runZCodeProtocolCommand` | 进程级 Registry、SessionResidentPool、多个会话 record | stdin/stdout NDJSON，日志 stderr | `apps/zcode-cli/packages/cli/src/run.ts:261-303`、`682-690` |
-| CLI SEA | Node 可执行文件内嵌 `zcode.cjs` 与资产；DWF 通过隐藏子命令自 re-exec | 单文件 Agent；DWF 另起进程 | 同 CLI；子进程参数不走常规 parseArgs | `apps/zcode-cli/packages/cli/scripts/build-sea.mjs:144-208`；`apps/zcode-cli/packages/cli/src/run.ts:359-363` |
-| Desktop 开发态 | `dev-desktop-env` 准备资产和 Agent → tsup watch + Vite + Electron | Main、每窗口 Host、辅助进程、Agent | Electron IPC、MessagePort、stdio | `scripts/dev-desktop-env.mjs:103-125`；`packages/desktop/scripts/dev.mjs:42-67`、`93-122` |
-| Desktop 打包态 | electron-builder → Main `out/main/index.js` | 同开发态；Agent 用 Electron 的 Node 模式运行 bundle | 同开发态 | `packages/desktop/package.json:7`；`zcodeAgentProcessManager.ts:416-439` |
-| Desktop 字节码实验 | 构建 Agent bytecode，并设置 `ZCODE_DESKTOP_AGENT_BYTECODE=1` | Agent 入口切到 `zcode.bytecode.cjs`；存储准备仍走 JS | 同 app-server | `zcodeAgentProcessManager.ts:357-380`；`scripts/dev-desktop-env.mjs:75-77` |
-| Web 开发态 | `pnpm dev:web` 并行 Server 与 Vite Web | Server 内服务图 + 按需 Agent | 浏览器 WebSocket `/ws` | `package.json:16`；`packages/server/src/http.ts:369-383` |
-| Web 发行态 | 发行 runner `--web` → 子进程 `server/entry-http.js` + 静态 Web | runner 管理 Server；Server 管 Agent | HTTP 静态文件、WS、鉴权 token | `scripts/zcode-distribution/runner.mjs:170-209` |
-| 手机/Web 远控 | `/remote/v4` → 账号/QR/设备选择 → Relay → Desktop Host | 复用桌面 Host、App 和会话 | Relay envelope、ACK protocol、replayable V4 | `packages/web/src/web-remote-control/app/webRemoteControlEntry.ts:97-118`；`packages/web/src/main.tsx:1443-1541` |
-| Source Server 前台 | `zcode-modefied serve` → 当前 CLI 内 Supervisor → fork Core | Supervisor 持锁和控制端点，Core 持服务与 Agent | 本机控制 IPC；Core loopback HTTP/WS；父子 IPC | `packages/zcode-server-cli/src/cli.ts:488-525`；`server-core/core.ts:88-116` |
-| Source Server daemon | `serve --daemon` → OS service 或 detached Supervisor | 已有 ready/starting daemon 优先复用 | 同上 | `packages/zcode-server-cli/src/cli.ts:302-335`、`366-486` |
-| Source Server 代理 | `proxy-stdio` → 连接 ready daemon 的本机端口 | 不另建 Core | 原样 pipe 字节，不加 framing | `packages/zcode-server-cli/src/server-core/proxyStdio.ts:24-87` |
-| SSH/WSL/Docker 工作区 | 对应 backend → detect → 可选 deploy → exec → hello/ack → RPC | Window Host 管连接；远端 Host 管 Agent | 后端流 → ISocket → Channel RPC | `packages/server/src/remote/connect.ts:120-169`、`172-236` |
-| 已存在 Source Server | `kind:"server"` 不走部署 backend；走 Host → `/ws/host` | 远端 Supervisor/Core 保持所有权 | ingress token、一次性 capability、WS | `packages/server/src/remote/create-backend.ts:6-36`；`packages/zcode-server-cli/src/server-core/http.ts:263-331` |
-| 插件宿主 | CLI 入口先识别 plugin-host，跳过整套 Agent 求值 | 单独插件/MCP 子进程 | stdio MCP；父进程端口保活 | `apps/zcode-cli/packages/cli/src/main.ts:21-28`、`74-79`、`114-119` |
-| 动态工作流沙箱 | Node 或 SEA 子命令执行生成的 `.mjs` | 父 Run service + WorkflowEngine 管生命周期 | 子进程 stdin/stdout NDJSON；stderr 有界收集 | `apps/zcode-cli/packages/dynamic-workflow-runtime/src/harness.ts:289-332` |
-| Extension Host | Main 监管器 fork 唯一扩展进程；按需牵到 Window Host | ExtensionRegistry 管激活，Host 管声明 | parentPort 控制；MessagePort 业务 | `packages/desktop/src/extension-host/index.ts:1-6`、`44-84` |
-| 预装工具进程 | Main fork；初始化后按命令准备/同步/删除工具 | PreinstalledToolsCoordinator | `postMessage` + requestId | `packages/desktop/src/preinstalled-tools/process.ts:58-100`、`102-159` |
-| 数据/存储 Worker | Main 包内的独立 Worker 入口 | Main 持有服务和 Worker 生命周期 | Node Worker 消息 | 入口清单见 `packages/desktop/tsup.config.ts:255-265`、`355-359` |
+| 形态                  | 真实入口与启动方式                                                   | 业务进程所有权                                        | 输入/输出通道                                           | 证据                                                                                                             |
+| --------------------- | -------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| CLI 开发态            | `pnpm --dir apps/zcode-cli dev` → `tsx src/main.ts`                  | 当前终端进程内创建 Core                               | stdin/stdout/stderr；app-server 时 stdout 专用于 NDJSON | `apps/zcode-cli/packages/cli/package.json:15-23`                                                                 |
+| CLI 普通 bundle       | `zcode` / `zcode-modefied` → `dist/zcode.cjs`                        | 同终端进程                                            | 同上                                                    | `apps/zcode-cli/packages/cli/package.json:6-15`                                                                  |
+| CLI headless          | `-p/--prompt` 或 `--target` → `runPrompt`                            | 单进程 App；后台工作在退出前 settle                   | text、json 或 stream-json                               | `apps/zcode-cli/packages/cli/src/run.ts:635-672`；`prompt-command.ts:353-465`                                    |
+| CLI TUI               | 无位置参数或 `tui` → `runTuiCommand`                                 | `createTuiSubmitPrompt` 管理 App                      | OpenTUI、stdin/stdout、事件订阅、权限请求               | `apps/zcode-cli/packages/cli/src/tui-command.ts:18-31`、`70-119`                                                 |
+| CLI 协议服务          | `app-server` 或 `agent-server` → `runZCodeProtocolCommand`           | 进程级 Registry、SessionResidentPool、多个会话 record | stdin/stdout NDJSON，日志 stderr                        | `apps/zcode-cli/packages/cli/src/run.ts:261-303`、`682-690`                                                      |
+| CLI SEA               | Node 可执行文件内嵌 `zcode.cjs` 与资产；DWF 通过隐藏子命令自 re-exec | 单文件 Agent；DWF 另起进程                            | 同 CLI；子进程参数不走常规 parseArgs                    | `apps/zcode-cli/packages/cli/scripts/build-sea.mjs:144-208`；`apps/zcode-cli/packages/cli/src/run.ts:359-363`    |
+| Desktop 开发态        | `dev-desktop-env` 准备资产和 Agent → tsup watch + Vite + Electron    | Main、每窗口 Host、辅助进程、Agent                    | Electron IPC、MessagePort、stdio                        | `scripts/dev-desktop-env.mjs:103-125`；`packages/desktop/scripts/dev.mjs:42-67`、`93-122`                        |
+| Desktop 打包态        | electron-builder → Main `out/main/index.js`                          | 同开发态；Agent 用 Electron 的 Node 模式运行 bundle   | 同开发态                                                | `packages/desktop/package.json:7`；`zcodeAgentProcessManager.ts:416-439`                                         |
+| Desktop 字节码实验    | 构建 Agent bytecode，并设置 `ZCODE_DESKTOP_AGENT_BYTECODE=1`         | Agent 入口切到 `zcode.bytecode.cjs`；存储准备仍走 JS  | 同 app-server                                           | `zcodeAgentProcessManager.ts:357-380`；`scripts/dev-desktop-env.mjs:75-77`                                       |
+| Web 开发态            | `pnpm dev:web` 并行 Server 与 Vite Web                               | Server 内服务图 + 按需 Agent                          | 浏览器 WebSocket `/ws`                                  | `package.json:16`；`packages/server/src/http.ts:369-383`                                                         |
+| Web 发行态            | 发行 runner `--web` → 子进程 `server/entry-http.js` + 静态 Web       | runner 管理 Server；Server 管 Agent                   | HTTP 静态文件、WS、鉴权 token                           | `scripts/zcode-distribution/runner.mjs:170-209`                                                                  |
+| 手机/Web 远控         | `/remote/v4` → 账号/QR/设备选择 → Relay → Desktop Host               | 复用桌面 Host、App 和会话                             | Relay envelope、ACK protocol、replayable V4             | `packages/web/src/web-remote-control/app/webRemoteControlEntry.ts:97-118`；`packages/web/src/main.tsx:1443-1541` |
+| Source Server 前台    | `zcode-modefied serve` → 当前 CLI 内 Supervisor → fork Core          | Supervisor 持锁和控制端点，Core 持服务与 Agent        | 本机控制 IPC；Core loopback HTTP/WS；父子 IPC           | `packages/zcode-server-cli/src/cli.ts:488-525`；`server-core/core.ts:88-116`                                     |
+| Source Server daemon  | `serve --daemon` → OS service 或 detached Supervisor                 | 已有 ready/starting daemon 优先复用                   | 同上                                                    | `packages/zcode-server-cli/src/cli.ts:302-335`、`366-486`                                                        |
+| Source Server 代理    | `proxy-stdio` → 连接 ready daemon 的本机端口                         | 不另建 Core                                           | 原样 pipe 字节，不加 framing                            | `packages/zcode-server-cli/src/server-core/proxyStdio.ts:24-87`                                                  |
+| SSH/WSL/Docker 工作区 | 对应 backend → detect → 可选 deploy → exec → hello/ack → RPC         | Window Host 管连接；远端 Host 管 Agent                | 后端流 → ISocket → Channel RPC                          | `packages/server/src/remote/connect.ts:120-169`、`172-236`                                                       |
+| 已存在 Source Server  | `kind:"server"` 不走部署 backend；走 Host → `/ws/host`               | 远端 Supervisor/Core 保持所有权                       | ingress token、一次性 capability、WS                    | `packages/server/src/remote/create-backend.ts:6-36`；`packages/zcode-server-cli/src/server-core/http.ts:263-331` |
+| 插件宿主              | CLI 入口先识别 plugin-host，跳过整套 Agent 求值                      | 单独插件/MCP 子进程                                   | stdio MCP；父进程端口保活                               | `apps/zcode-cli/packages/cli/src/main.ts:21-28`、`74-79`、`114-119`                                              |
+| 动态工作流沙箱        | Node 或 SEA 子命令执行生成的 `.mjs`                                  | 父 Run service + WorkflowEngine 管生命周期            | 子进程 stdin/stdout NDJSON；stderr 有界收集             | `apps/zcode-cli/packages/dynamic-workflow-runtime/src/harness.ts:289-332`                                        |
+| Extension Host        | Main 监管器 fork 唯一扩展进程；按需牵到 Window Host                  | ExtensionRegistry 管激活，Host 管声明                 | parentPort 控制；MessagePort 业务                       | `packages/desktop/src/extension-host/index.ts:1-6`、`44-84`                                                      |
+| 预装工具进程          | Main fork；初始化后按命令准备/同步/删除工具                          | PreinstalledToolsCoordinator                          | `postMessage` + requestId                               | `packages/desktop/src/preinstalled-tools/process.ts:58-100`、`102-159`                                           |
+| 数据/存储 Worker      | Main 包内的独立 Worker 入口                                          | Main 持有服务和 Worker 生命周期                       | Node Worker 消息                                        | 入口清单见 `packages/desktop/tsup.config.ts:255-265`、`355-359`                                                  |
 
 ## 2. CLI 进程入口的精确分派
 
@@ -59,66 +59,66 @@ flowchart TD
 
 参数注册统一在 `apps/zcode-cli/packages/cli/src/arguments.ts:3-118`。下表列出定义、实际归一化和使用边界；“已注册”不表示对任意子命令有效。
 
-| 参数 | 类型/值 | 实际语义与约束 | 证据 |
-| --- | --- | --- | --- |
-| `--help`, `-h` | boolean | 全局帮助；早于会话创建 | `arguments.ts:8-11`；`run.ts:521-524` |
-| `--json` | boolean | 兼容的 JSON 总结开关；显式 `--output-format text` 可覆盖 | `arguments.ts:12-14`；`prompt-command.ts:46-57` |
-| `--output-format` | `text` / `json` / `stream-json` | 非法值直接失败；stream-json 逐事件输出 NDJSON | `arguments.ts:15-17`；`run.ts:131-144`；`prompt-command.ts:59-61` |
-| `--no-color` | boolean | 禁止 CLI 颜色 | `arguments.ts:18-20`；`run.ts:117-128` |
-| `--no-browser` | boolean | 登录不自动打开浏览器 | `arguments.ts:21-23`；`run.ts:693-700` |
-| `--browser-use` | 仅 `headless` | 创建 CLI Browser Runtime；仅 prompt/target/TUI | `arguments.ts:24-26`；`run.ts:168-172`、`539-549` |
-| `--browser-executable` | path string | 指定浏览器；必须同时 `--browser-use=headless` | `arguments.ts:27-29`；`run.ts:421-425` |
-| `--browser-state` | path string | 显式浏览器状态文件 | `arguments.ts:30-32`；`run.ts:613-632` |
-| `--no-browser-state` | boolean | 禁用状态恢复；与显式 path 经校验互斥 | `arguments.ts:33-35`；`run.ts:426-436` |
-| `--prompt`, `-p` | string | headless 正文；空字符串拒绝 | `arguments.ts:36-39`；`prompt-command.ts:88-91` |
-| `--memory-bench` | boolean | 只与单个 `-p` 搭配；要求 Project Memory 可用 | `arguments.ts:40-42`；`run.ts:531-537`；`prompt-command.ts:292-294` |
-| `--attach` | 可重复 string | headless 附件；按扩展名推成 image/video/pdf/file | `arguments.ts:43-46`；`prompt-command.ts:337-346`、`485-491` |
-| `--cwd` | path string | 统一解析本次工作目录 | `arguments.ts:47-49`；`run.ts:587-597` |
-| `--locale` | 已支持 UI locale | 非法 locale 失败，不影响系统区域回退 | `arguments.ts:50-52`；`run.ts:146-150`、`383-390` |
-| `--resume` | sessionId | 指定恢复会话 | `arguments.ts:53-55`；`run.ts:438-445` |
-| `--continue`, `-c` | boolean | 恢复当前目录最近根会话 | `arguments.ts:62-65`；`run.ts:438-445` |
-| `--target` | 非空目标文本 | 转换为 `/goal ...` headless 输入 | `arguments.ts:56-58`；`run.ts:180-206`、`655-672` |
-| `--target-replace` | boolean | 生成 `/goal replace ...`；必须配 `--target` | `arguments.ts:59-61`；`run.ts:180-200` |
-| `--force`, `-f` | boolean | 插件等破坏性管理操作的显式确认 | `arguments.ts:66-69`；`run.ts:117-128` |
-| `--mode` | build/edit/plan/yolo/guarded | 非法值失败；headless 缺省 yolo | `arguments.ts:76-78`；`run.ts:152-166` |
-| `--verbose` | boolean | 错误附带 cause/stack 或更多诊断 | `arguments.ts:79-81`；`prompt-command.ts:466-477` |
-| `--version`, `-v` | boolean | 打印 CLI 版本并返回 | `arguments.ts:82-85`；`run.ts:526-529` |
-| `--prepare-storage` | boolean | 协议入口只准备存储 | `arguments.ts:86`；`run.ts:261-303`、`684-690` |
-| `--stdio` | boolean | 协议客户端/启动模式的注册参数；角色由位置命令共同决定 | `arguments.ts:87-89`；`run.ts:682-690` |
-| `--surface` | terminal/desktop | 仅 prompt/target/app-server/agent-server；转 PresentationSurface | `arguments.ts:90-92`；`run.ts:174-178`、`509-519` |
-| `--workflow-mode` | disabled/onDemand/alwaysOn | 独立 CLI 缺省 disabled；仅 prompt/target/TUI | `arguments.ts:93-95`；`workflow-mode.ts:10-16`、`39-50` |
-| `--toolsearch-mode` | auto/native/local/off | 决定工具搜索暴露；仅 prompt/target/TUI | `arguments.ts:70`；`run.ts:465-472`、`566-585` |
-| `--total-tokens-reminder` | on/off | 是否启用本轮 token 提醒；非法值失败 | `arguments.ts:71`；`run.ts:473-482` |
-| `--agent-always-background` | on/off | 缺省 on；Agent 子代理默认后台 | `arguments.ts:72`；`run.ts:483-493` |
-| `--force-mcs` | boolean | 强制 mid-conversation system 模式；限 prompt/target/TUI | `arguments.ts:73-75`；`run.ts:566-585`；`prompt-command.ts:265-277` |
-| `--all`, `-a` | boolean | 插件管理旗标，透传 plugins command | `arguments.ts:96-101`；`run.ts:74-82` |
-| `--available` | boolean | 插件可用项过滤 | `arguments.ts:102-104`；`run.ts:74-82` |
-| `--keep-data` | boolean | 卸载保留 per-plugin data | `arguments.ts:105-107`；`run.ts:74-82` |
-| `--scope`, `-s` | string | 插件 user/workspace 管理范围 | `arguments.ts:108-111`；`run.ts:74-82` |
-| `--sparse` | 可重复 string | Marketplace sparse 子目录 | `arguments.ts:112-115`；`run.ts:74-82` |
-| `--disallowedTools`, `--disallowed-tools` | 逗号/空白分隔或等号形式 | 先提取再 parse；去重，兼容 `web_search` → `WebSearch` | `arguments.ts:137-188`、`234-239` |
+| 参数                                      | 类型/值                         | 实际语义与约束                                                   | 证据                                                                |
+| ----------------------------------------- | ------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `--help`, `-h`                            | boolean                         | 全局帮助；早于会话创建                                           | `arguments.ts:8-11`；`run.ts:521-524`                               |
+| `--json`                                  | boolean                         | 兼容的 JSON 总结开关；显式 `--output-format text` 可覆盖         | `arguments.ts:12-14`；`prompt-command.ts:46-57`                     |
+| `--output-format`                         | `text` / `json` / `stream-json` | 非法值直接失败；stream-json 逐事件输出 NDJSON                    | `arguments.ts:15-17`；`run.ts:131-144`；`prompt-command.ts:59-61`   |
+| `--no-color`                              | boolean                         | 禁止 CLI 颜色                                                    | `arguments.ts:18-20`；`run.ts:117-128`                              |
+| `--no-browser`                            | boolean                         | 登录不自动打开浏览器                                             | `arguments.ts:21-23`；`run.ts:693-700`                              |
+| `--browser-use`                           | 仅 `headless`                   | 创建 CLI Browser Runtime；仅 prompt/target/TUI                   | `arguments.ts:24-26`；`run.ts:168-172`、`539-549`                   |
+| `--browser-executable`                    | path string                     | 指定浏览器；必须同时 `--browser-use=headless`                    | `arguments.ts:27-29`；`run.ts:421-425`                              |
+| `--browser-state`                         | path string                     | 显式浏览器状态文件                                               | `arguments.ts:30-32`；`run.ts:613-632`                              |
+| `--no-browser-state`                      | boolean                         | 禁用状态恢复；与显式 path 经校验互斥                             | `arguments.ts:33-35`；`run.ts:426-436`                              |
+| `--prompt`, `-p`                          | string                          | headless 正文；空字符串拒绝                                      | `arguments.ts:36-39`；`prompt-command.ts:88-91`                     |
+| `--memory-bench`                          | boolean                         | 只与单个 `-p` 搭配；要求 Project Memory 可用                     | `arguments.ts:40-42`；`run.ts:531-537`；`prompt-command.ts:292-294` |
+| `--attach`                                | 可重复 string                   | headless 附件；按扩展名推成 image/video/pdf/file                 | `arguments.ts:43-46`；`prompt-command.ts:337-346`、`485-491`        |
+| `--cwd`                                   | path string                     | 统一解析本次工作目录                                             | `arguments.ts:47-49`；`run.ts:587-597`                              |
+| `--locale`                                | 已支持 UI locale                | 非法 locale 失败，不影响系统区域回退                             | `arguments.ts:50-52`；`run.ts:146-150`、`383-390`                   |
+| `--resume`                                | sessionId                       | 指定恢复会话                                                     | `arguments.ts:53-55`；`run.ts:438-445`                              |
+| `--continue`, `-c`                        | boolean                         | 恢复当前目录最近根会话                                           | `arguments.ts:62-65`；`run.ts:438-445`                              |
+| `--target`                                | 非空目标文本                    | 转换为 `/goal ...` headless 输入                                 | `arguments.ts:56-58`；`run.ts:180-206`、`655-672`                   |
+| `--target-replace`                        | boolean                         | 生成 `/goal replace ...`；必须配 `--target`                      | `arguments.ts:59-61`；`run.ts:180-200`                              |
+| `--force`, `-f`                           | boolean                         | 插件等破坏性管理操作的显式确认                                   | `arguments.ts:66-69`；`run.ts:117-128`                              |
+| `--mode`                                  | build/edit/plan/yolo/guarded    | 非法值失败；headless 缺省 yolo                                   | `arguments.ts:76-78`；`run.ts:152-166`                              |
+| `--verbose`                               | boolean                         | 错误附带 cause/stack 或更多诊断                                  | `arguments.ts:79-81`；`prompt-command.ts:466-477`                   |
+| `--version`, `-v`                         | boolean                         | 打印 CLI 版本并返回                                              | `arguments.ts:82-85`；`run.ts:526-529`                              |
+| `--prepare-storage`                       | boolean                         | 协议入口只准备存储                                               | `arguments.ts:86`；`run.ts:261-303`、`684-690`                      |
+| `--stdio`                                 | boolean                         | 协议客户端/启动模式的注册参数；角色由位置命令共同决定            | `arguments.ts:87-89`；`run.ts:682-690`                              |
+| `--surface`                               | terminal/desktop                | 仅 prompt/target/app-server/agent-server；转 PresentationSurface | `arguments.ts:90-92`；`run.ts:174-178`、`509-519`                   |
+| `--workflow-mode`                         | disabled/onDemand/alwaysOn      | 独立 CLI 缺省 disabled；仅 prompt/target/TUI                     | `arguments.ts:93-95`；`workflow-mode.ts:10-16`、`39-50`             |
+| `--toolsearch-mode`                       | auto/native/local/off           | 决定工具搜索暴露；仅 prompt/target/TUI                           | `arguments.ts:70`；`run.ts:465-472`、`566-585`                      |
+| `--total-tokens-reminder`                 | on/off                          | 是否启用本轮 token 提醒；非法值失败                              | `arguments.ts:71`；`run.ts:473-482`                                 |
+| `--agent-always-background`               | on/off                          | 缺省 on；Agent 子代理默认后台                                    | `arguments.ts:72`；`run.ts:483-493`                                 |
+| `--force-mcs`                             | boolean                         | 强制 mid-conversation system 模式；限 prompt/target/TUI          | `arguments.ts:73-75`；`run.ts:566-585`；`prompt-command.ts:265-277` |
+| `--all`, `-a`                             | boolean                         | 插件管理旗标，透传 plugins command                               | `arguments.ts:96-101`；`run.ts:74-82`                               |
+| `--available`                             | boolean                         | 插件可用项过滤                                                   | `arguments.ts:102-104`；`run.ts:74-82`                              |
+| `--keep-data`                             | boolean                         | 卸载保留 per-plugin data                                         | `arguments.ts:105-107`；`run.ts:74-82`                              |
+| `--scope`, `-s`                           | string                          | 插件 user/workspace 管理范围                                     | `arguments.ts:108-111`；`run.ts:74-82`                              |
+| `--sparse`                                | 可重复 string                   | Marketplace sparse 子目录                                        | `arguments.ts:112-115`；`run.ts:74-82`                              |
+| `--disallowedTools`, `--disallowed-tools` | 逗号/空白分隔或等号形式         | 先提取再 parse；去重，兼容 `web_search` → `WebSearch`            | `arguments.ts:137-188`、`234-239`                                   |
 
 `--target` 与 `--prompt` 互斥，`--resume` 与 `--continue` 互斥；对应失败发生在建 App 前（`apps/zcode-cli/packages/cli/src/run.ts:438-445`、`504-507`）。
 
 ### 2.3 CLI 位置命令全集
 
-| 命令 | 进入的实现 | 证据 |
-| --- | --- | --- |
-| 无位置参数 | `commandName` 缺省为 `tui` | `apps/zcode-cli/packages/cli/src/run.ts:84` |
-| `help` / `version` | 本地输出 | `run.ts:675-681` |
-| `doctor` | 输出 CLI/runtime/packaging 诊断 | `run.ts:691-692`；实现 `216-258` |
-| `app-server` / `agent-server` | `runZCodeProtocolCommand` | `run.ts:682-690` |
-| `login` / `logout` | 本地账号流程 | `run.ts:693-702` |
-| `commands` | 自定义命令发现与详情 | `run.ts:703-704` |
-| `plugin` / `plugins` | 插件市场与安装管理 | `run.ts:705-713` |
-| `skills` | 技能目录管理 | `run.ts:714-715` |
-| `tui` | 终端 UI | `run.ts:716-730` |
-| `hooks` | 在常规 parse 前进入 hooks trust 管理 | `run.ts:365-367` |
-| `storage-migrate` | 只开启动迁移存储，不启动 Provider/MCP/Agent | `run.ts:314-344` |
-| `__internal-search` | 内嵌搜索进程入口 | `run.ts:346-353` |
-| 隐藏 DWF child | 自 re-exec 沙箱入口 | `run.ts:359-363` |
-| 隐藏 plugin-host | 只加载插件宿主依赖 | `main.ts:74-79` |
-| 未知位置命令 | stderr + 帮助 + 1 | `run.ts:731-735` |
+| 命令                          | 进入的实现                                  | 证据                                        |
+| ----------------------------- | ------------------------------------------- | ------------------------------------------- |
+| 无位置参数                    | `commandName` 缺省为 `tui`                  | `apps/zcode-cli/packages/cli/src/run.ts:84` |
+| `help` / `version`            | 本地输出                                    | `run.ts:675-681`                            |
+| `doctor`                      | 输出 CLI/runtime/packaging 诊断             | `run.ts:691-692`；实现 `216-258`            |
+| `app-server` / `agent-server` | `runZCodeProtocolCommand`                   | `run.ts:682-690`                            |
+| `login` / `logout`            | 本地账号流程                                | `run.ts:693-702`                            |
+| `commands`                    | 自定义命令发现与详情                        | `run.ts:703-704`                            |
+| `plugin` / `plugins`          | 插件市场与安装管理                          | `run.ts:705-713`                            |
+| `skills`                      | 技能目录管理                                | `run.ts:714-715`                            |
+| `tui`                         | 终端 UI                                     | `run.ts:716-730`                            |
+| `hooks`                       | 在常规 parse 前进入 hooks trust 管理        | `run.ts:365-367`                            |
+| `storage-migrate`             | 只开启动迁移存储，不启动 Provider/MCP/Agent | `run.ts:314-344`                            |
+| `__internal-search`           | 内嵌搜索进程入口                            | `run.ts:346-353`                            |
+| 隐藏 DWF child                | 自 re-exec 沙箱入口                         | `run.ts:359-363`                            |
+| 隐藏 plugin-host              | 只加载插件宿主依赖                          | `main.ts:74-79`                             |
+| 未知位置命令                  | stderr + 帮助 + 1                           | `run.ts:731-735`                            |
 
 ## 3. Agent 命令选择与进程所有权
 
@@ -184,14 +184,14 @@ Renderer 的服务解析优先 remoteSessionId 对应 session；远端未就绪�
 
 `runner.mjs` 对非 `--web` 调用改写 `process.argv[1]` 后导入真实 Agent，保留 TTY 和原参数；只有 `--web` 才启动 Server 子进程（`scripts/zcode-distribution/runner.mjs:252-270`）。
 
-| Web 参数 | 解析与控制 | 证据 |
-| --- | --- | --- |
-| `--host` | 缺省 127.0.0.1；非 loopback 默认启用 token | `runner.mjs:34-43`、`55-59`、`101-110` |
-| `--port` | 0–65535 整数；0/未指定时自动选择空闲端口 | `runner.mjs:61-68`、`113-129`、`170-175` |
-| `--workspace` | 解析为绝对路径，同时作为 Server cwd 和默认 workspace | `runner.mjs:70-74`、`178-190` |
+| Web 参数               | 解析与控制                                             | 证据                                     |
+| ---------------------- | ------------------------------------------------------ | ---------------------------------------- |
+| `--host`               | 缺省 127.0.0.1；非 loopback 默认启用 token             | `runner.mjs:34-43`、`55-59`、`101-110`   |
+| `--port`               | 0–65535 整数；0/未指定时自动选择空闲端口               | `runner.mjs:61-68`、`113-129`、`170-175` |
+| `--workspace`          | 解析为绝对路径，同时作为 Server cwd 和默认 workspace   | `runner.mjs:70-74`、`178-190`            |
 | `--open` / `--no-open` | 缺省仅 loopback 自动打开；按平台调用 open/cmd/xdg-open | `runner.mjs:76-83`、`151-159`、`222-224` |
-| `--token` | 使用调用者给定 token 并强制鉴权 | `runner.mjs:84-90`、`170-190` |
-| `--no-token` | 显式清空继承的 `ZCODE_SERVER_AUTH_TOKEN` | `runner.mjs:91-94`、`188-190` |
+| `--token`              | 使用调用者给定 token 并强制鉴权                        | `runner.mjs:84-90`、`170-190`            |
+| `--no-token`           | 显式清空继承的 `ZCODE_SERVER_AUTH_TOKEN`               | `runner.mjs:91-94`、`188-190`            |
 
 Server 子进程收到 `PORT`、静态 Web 根、workspace、Agent entry/args 和 token；runner 将 stdout/stderr 转发给终端，并在退出或信号时回收（`scripts/zcode-distribution/runner.mjs:178-209`、`226-249`）。
 
@@ -199,19 +199,19 @@ Server 子进程收到 `PORT`、静态 Web 根、workspace、Agent entry/args �
 
 ### 6.1 Server CLI 路由
 
-| 命令 | 行为与副作用 | 证据 |
-| --- | --- | --- |
-| `version` / `--version` | 直接输出 Server 版本，不委托 Agent | `packages/zcode-server-cli/src/cli.ts:125-132` |
-| `serve` | 前台 Supervisor；`--daemon` 走 daemon 复用/注册/拉起 | `cli.ts:186-189`、`295-335` |
-| `serve --supervisor` | 当前进程成为 Supervisor，不再次注册 daemon | `cli.ts:302-304`、`488-510` |
-| `stop` | 控制端点 stop；`--wait` 必须等真正退出 | `cli.ts:189-194` |
-| `restart` | 生命周期锁内停止并重启整棵进程树 | `cli.ts:194-206` |
-| `status` / `running-tasks` | 控制端点只读查询 | `cli.ts:207-209` |
-| `update` | 生命周期锁内准备/应用候选 release；支持 archive | `cli.ts:210-238` |
-| `uninstall` | 生命周期锁内守卫、确认和卸载 | `cli.ts:240-249` |
-| `migrate retry --path` | 必须绝对路径，重试 workspace identity 迁移 | `cli.ts:175-184` |
-| `proxy-stdio` / `server proxy-stdio` | 连接 ready daemon 并纯字节转发 | `cli.ts:133-173`；`server-core/proxyStdio.ts:24-87` |
-| 无命令或未知命令 | 委托现有 Agent CLI，不吞掉 Agent 参数 | `cli.ts:136-138`、`251-253` |
+| 命令                                 | 行为与副作用                                         | 证据                                                |
+| ------------------------------------ | ---------------------------------------------------- | --------------------------------------------------- |
+| `version` / `--version`              | 直接输出 Server 版本，不委托 Agent                   | `packages/zcode-server-cli/src/cli.ts:125-132`      |
+| `serve`                              | 前台 Supervisor；`--daemon` 走 daemon 复用/注册/拉起 | `cli.ts:186-189`、`295-335`                         |
+| `serve --supervisor`                 | 当前进程成为 Supervisor，不再次注册 daemon           | `cli.ts:302-304`、`488-510`                         |
+| `stop`                               | 控制端点 stop；`--wait` 必须等真正退出               | `cli.ts:189-194`                                    |
+| `restart`                            | 生命周期锁内停止并重启整棵进程树                     | `cli.ts:194-206`                                    |
+| `status` / `running-tasks`           | 控制端点只读查询                                     | `cli.ts:207-209`                                    |
+| `update`                             | 生命周期锁内准备/应用候选 release；支持 archive      | `cli.ts:210-238`                                    |
+| `uninstall`                          | 生命周期锁内守卫、确认和卸载                         | `cli.ts:240-249`                                    |
+| `migrate retry --path`               | 必须绝对路径，重试 workspace identity 迁移           | `cli.ts:175-184`                                    |
+| `proxy-stdio` / `server proxy-stdio` | 连接 ready daemon 并纯字节转发                       | `cli.ts:133-173`；`server-core/proxyStdio.ts:24-87` |
+| 无命令或未知命令                     | 委托现有 Agent CLI，不吞掉 Agent 参数                | `cli.ts:136-138`、`251-253`                         |
 
 生命周期命令先规范化物理 server root，避免同一目录的 symlink 别名派生第二份 control endpoint（`packages/zcode-server-cli/src/cli.ts:139-146`）。`--server-root` 只允许一次且必须绝对路径（同文件 `274-292`）。
 
@@ -262,15 +262,15 @@ sequenceDiagram
 
 ## 8. 辅助进程与 Worker 入口
 
-| 进程/Worker | 消息与控制 | 异常与退出 | 证据 |
-| --- | --- | --- | --- |
-| Extension Host | Main 控制 init/attach/probe/dispose；业务只走牵线端口 | 5 分钟最多 3 次自动重启；1s/2s/4s；dispose 内 deactivate | `packages/desktop/src/extension-host/index.ts:44-84`；`main/extensionHostSupervisor.ts:25-36` |
-| 预装工具 | initialize/get-state/command/dispose；按 requestId 回状态 | 初始化失败退出；Main 初始化前失败不无限重启；已初始化后可不自动 prepare 重启 | `packages/desktop/src/preinstalled-tools/process.ts:102-159`；`mainBridge.ts:97-114` |
-| Scheduler | Main 与 Scheduler 的 dispatch/result/wake/dispose | 20s tick 防重入；无 Host 为 transient | `packages/desktop/src/scheduler/index.ts:87-118`；`main/desktopCronScheduler.ts:107-199` |
-| Main 存储扫描 Worker | `storageScanWorker`、`zcodeDataSizeWorker` 为独立构建入口 | 归 Main 生命周期管理 | `packages/desktop/tsup.config.ts:255-265` |
-| 数据库准备 Worker | `host/tasksStorageWorker` 与 Host 分开打包 | 在 Host 数据库启动边界内交接 | `packages/desktop/tsup.config.ts:355-359`；`packages/desktop/src/host/index.ts:4164-4204` |
-| DWF 沙箱 | lowered payload 写入文件，stdio NDJSON 调 `__host` | 启动失败由引擎 stopped(interrupted)；结算后 first-wins 清理子进程 | `apps/zcode-cli/packages/dynamic-workflow-runtime/src/harness.ts:289-332`、`360-448` |
-| REPL/插件 MCP | tools/list、tools/call；按 session key 串行 | abort + timeout + disposed 检查 | `apps/zcode-cli/packages/node-repl-host/src/server.ts:217-290` |
+| 进程/Worker          | 消息与控制                                                | 异常与退出                                                                   | 证据                                                                                          |
+| -------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Extension Host       | Main 控制 init/attach/probe/dispose；业务只走牵线端口     | 5 分钟最多 3 次自动重启；1s/2s/4s；dispose 内 deactivate                     | `packages/desktop/src/extension-host/index.ts:44-84`；`main/extensionHostSupervisor.ts:25-36` |
+| 预装工具             | initialize/get-state/command/dispose；按 requestId 回状态 | 初始化失败退出；Main 初始化前失败不无限重启；已初始化后可不自动 prepare 重启 | `packages/desktop/src/preinstalled-tools/process.ts:102-159`；`mainBridge.ts:97-114`          |
+| Scheduler            | Main 与 Scheduler 的 dispatch/result/wake/dispose         | 20s tick 防重入；无 Host 为 transient                                        | `packages/desktop/src/scheduler/index.ts:87-118`；`main/desktopCronScheduler.ts:107-199`      |
+| Main 存储扫描 Worker | `storageScanWorker`、`zcodeDataSizeWorker` 为独立构建入口 | 归 Main 生命周期管理                                                         | `packages/desktop/tsup.config.ts:255-265`                                                     |
+| 数据库准备 Worker    | `host/tasksStorageWorker` 与 Host 分开打包                | 在 Host 数据库启动边界内交接                                                 | `packages/desktop/tsup.config.ts:355-359`；`packages/desktop/src/host/index.ts:4164-4204`     |
+| DWF 沙箱             | lowered payload 写入文件，stdio NDJSON 调 `__host`        | 启动失败由引擎 stopped(interrupted)；结算后 first-wins 清理子进程            | `apps/zcode-cli/packages/dynamic-workflow-runtime/src/harness.ts:289-332`、`360-448`          |
+| REPL/插件 MCP        | tools/list、tools/call；按 session key 串行               | abort + timeout + disposed 检查                                              | `apps/zcode-cli/packages/node-repl-host/src/server.ts:217-290`                                |
 
 ## 9. SEA 与打包形态的执行差异
 

@@ -10,13 +10,13 @@
 
 ## 1. 公共标识、trace 与 WorkspaceRef
 
-| 对象 | 字段与类型 | 证据 |
-| --- | --- | --- |
-| `ZCodeProtocolTrace` | `traceId?:string`、`parentId?:string`、`spanId?:string`、`traceparent?:string`，均非空，strict | `packages/shared/src/zcode-protocol/trace.ts:1-11` |
-| `ZCodeWorkspaceRef` | `workspacePath:nonEmpty`、`workspaceIdentity?:nonEmpty`、`remoteSessionId?:nonEmpty`、`workspaceKey:nonEmpty`，strict | `packages/shared/src/zcode-protocol-legacy-types.ts:36-43` |
-| `ModelSelection` | `providerId:trimmed nonEmpty`、`modelId:trimmed nonEmpty`、`options?:{reasoningLevel?:trimmed nonEmpty}`；两层 strict | `packages/shared/src/model-selection.ts:1-17` |
-| `ModelExecution` | `memoryExtraction?:"skip"`、`selectionScope:"execution"`、`offPeak?`、`requestAuth?`、`subagents?`、`selectionFallback?`，strict | `packages/shared/src/model-execution.ts:14-75` |
-| `AttachmentRef` | `ref:string`、`fileName:string`、`mime:string`、`bytes:number`、`sourceKind?`、`messageCount?:int≥0`、`previewRef?`，strict | `packages/shared/src/zcode-protocol-v4/attachment-ref.ts:4-17` |
+| 对象                 | 字段与类型                                                                                                                       | 证据                                                           |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `ZCodeProtocolTrace` | `traceId?:string`、`parentId?:string`、`spanId?:string`、`traceparent?:string`，均非空，strict                                   | `packages/shared/src/zcode-protocol/trace.ts:1-11`             |
+| `ZCodeWorkspaceRef`  | `workspacePath:nonEmpty`、`workspaceIdentity?:nonEmpty`、`remoteSessionId?:nonEmpty`、`workspaceKey:nonEmpty`，strict            | `packages/shared/src/zcode-protocol-legacy-types.ts:36-43`     |
+| `ModelSelection`     | `providerId:trimmed nonEmpty`、`modelId:trimmed nonEmpty`、`options?:{reasoningLevel?:trimmed nonEmpty}`；两层 strict            | `packages/shared/src/model-selection.ts:1-17`                  |
+| `ModelExecution`     | `memoryExtraction?:"skip"`、`selectionScope:"execution"`、`offPeak?`、`requestAuth?`、`subagents?`、`selectionFallback?`，strict | `packages/shared/src/model-execution.ts:14-75`                 |
+| `AttachmentRef`      | `ref:string`、`fileName:string`、`mime:string`、`bytes:number`、`sourceKind?`、`messageCount?:int≥0`、`previewRef?`，strict      | `packages/shared/src/zcode-protocol-v4/attachment-ref.ts:4-17` |
 
 `ModelExecution.offPeak = {executionId,ticketId,providerErrorCode}`；`requestAuth` 可含 apiKey/apiKeyId/accountScope/headers；`subagents={foregroundModel:"submission",background:"deny"|"allow"}`；`selectionFallback={providerId,rules:[{reason,providerErrorCode?}],target?:ModelSelection}`。`reason` 只接受 highspeed_card_expired、highspeed_request_failed、highspeed_selection_unavailable。`packages/shared/src/model-execution.ts:19-71`
 
@@ -28,14 +28,14 @@
 
 `ZCodeSessionInfo`：`sessionId`、`directorySessionId?`、`workspace`、`parentSessionId?`、`traceId?`、`sessionKind`、`title`、`titleSource?`、`mode`、`status`、`model?`、`target?:Goal|null`、`createdAt`、`updatedAt`，strict。`packages/shared/src/zcode-protocol-legacy-types.ts:148-166`
 
-| 字段 | 闭集 |
-| --- | --- |
-| `sessionKind` | interactive、fork、selection_side_chat、workflow_parent、workflow_child、subagent_child、nested_workflow_child |
-| `mode` | plan、build、edit、yolo、guarded、auto |
-| `status` | idle、running、waiting、paused、completed、error |
-| `titleSource` | default、first_input、generated、custom |
-| `deliveryKind` | desktop-continuous、web-remote-replayable |
-| `messageVisibility` | user-visible、model-only |
+| 字段                | 闭集                                                                                                           |
+| ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `sessionKind`       | interactive、fork、selection_side_chat、workflow_parent、workflow_child、subagent_child、nested_workflow_child |
+| `mode`              | plan、build、edit、yolo、guarded、auto                                                                         |
+| `status`            | idle、running、waiting、paused、completed、error                                                               |
+| `titleSource`       | default、first_input、generated、custom                                                                        |
+| `deliveryKind`      | desktop-continuous、web-remote-replayable                                                                      |
+| `messageVisibility` | user-visible、model-only                                                                                       |
 
 `subagent_child`、`workflow_child`、`nested_workflow_child` 是只读 Agent 会话；`selection_side_chat` 是辅助对话但仍可继续输入；fork 和 workflow_parent 即使有 parentSessionId 也不沿父链改项目。`packages/shared/src/zcode-protocol-legacy-types.ts:85-103`
 
@@ -45,9 +45,9 @@ Legacy `Goal` 包含 sessionId/targetId/objective/summaryTitle?、status=`active
 
 公共 time 为 `{created:int≥0,completed?:int≥0}`；TokenUsage 为可选 total + 必填 input/output/reasoning + `{cache:{read,write}}`。`packages/shared/src/zcode-protocol-legacy-types.ts:181-200`
 
-| role | 字段 |
-| --- | --- |
-| user | messageId、sessionId、role=user、time、agent、model?、system?、tools?:Record<string,bool>、synthetic?、source?、visibility?、semantics?、metadata? |
+| role      | 字段                                                                                                                                                |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| user      | messageId、sessionId、role=user、time、agent、model?、system?、tools?:Record<string,bool>、synthetic?、source?、visibility?、semantics?、metadata?  |
 | assistant | messageId、sessionId、role=assistant、time、parentMessageId、agent、model?、path:{cwd,root}、cost、tokens、finish?、error?、semantics?、structured? |
 
 均为 strict；完整定义：`packages/shared/src/zcode-protocol-legacy-types.ts:225-270`。
@@ -66,32 +66,32 @@ Legacy `Goal` 包含 sessionId/targetId/objective/summaryTitle?、status=`active
 
 所有 part 都有 partId/sessionId/messageId；完整 union 为 `MessageWithParts={info,parts[]}`。`packages/shared/src/zcode-protocol-legacy-types.ts:271-275`、`packages/shared/src/zcode-protocol-legacy-types.ts:469-475`
 
-| type | 额外字段 |
-| --- | --- |
-| text | text、synthetic?、ignored?、metadata? |
-| reasoning | text、metadata? |
-| file | mime、filename?、url、metadata? |
-| tool | callId、tool、state、metadata? |
-| step-start | snapshot? |
-| step-finish | reason、snapshot?、cost、tokens |
-| snapshot | snapshot |
-| patch | hash、files:string[] |
-| compaction | auto、reason?、summaryMessageId?、metadata? |
-| timeline | timelineType、display 以及 compact/goal/fork/model/worktree 对应的可选元数据 |
-| subagent | prompt、description、agent、model?、command? |
-| agent | name |
-| retry | attempt、error |
+| type        | 额外字段                                                                     |
+| ----------- | ---------------------------------------------------------------------------- |
+| text        | text、synthetic?、ignored?、metadata?                                        |
+| reasoning   | text、metadata?                                                              |
+| file        | mime、filename?、url、metadata?                                              |
+| tool        | callId、tool、state、metadata?                                               |
+| step-start  | snapshot?                                                                    |
+| step-finish | reason、snapshot?、cost、tokens                                              |
+| snapshot    | snapshot                                                                     |
+| patch       | hash、files:string[]                                                         |
+| compaction  | auto、reason?、summaryMessageId?、metadata?                                  |
+| timeline    | timelineType、display 以及 compact/goal/fork/model/worktree 对应的可选元数据 |
+| subagent    | prompt、description、agent、model?、command?                                 |
+| agent       | name                                                                         |
+| retry       | attempt、error                                                               |
 
 逐字段来源：`packages/shared/src/zcode-protocol-legacy-types.ts:324-467`。
 
 Tool state：
 
-| status | 额外字段 |
-| --- | --- |
-| pending | input:Record、raw:string |
-| running | input、title?、metadata?、startedAt |
+| status    | 额外字段                                               |
+| --------- | ------------------------------------------------------ |
+| pending   | input:Record、raw:string                               |
+| running   | input、title?、metadata?、startedAt                    |
 | completed | input、output、title、metadata、startedAt、completedAt |
-| error | input、error、metadata?、startedAt、completedAt |
+| error     | input、error、metadata?、startedAt、completedAt        |
 
 `packages/shared/src/zcode-protocol-legacy-types.ts:276-314`
 
@@ -105,30 +105,30 @@ Tool state：
 
 ### 3.1 ConversationInputIntent 全字段
 
-| 字段 | 类型 / 语义 |
-| --- | --- |
-| `inputOrigin?` | desktop 或 mobile，由可信 Host 注入 |
-| `botGroupSource?` | 共享 Bot group 来源 |
-| `conversationQuotes?` | 选区引用数组 |
-| `sourceCommandId` | 非空命令身份 |
-| `queueItemId` | 非空队列项身份 |
-| `clientId` | 非空客户端身份 |
-| `kind` | sendText、sendGoalCommand、compact |
-| `text` | 输入正文 |
-| `attachments` | AttachmentRef[]，默认 `[]` |
-| `modelSelection?` | 本次完整模型选择 |
-| `mode?` | build/edit/plan/yolo/guarded |
-| `planEnabled?` | 独立 Plan 状态 |
-| `genUiContext?` | Gen UI 模型上下文 |
-| `sharedContextRefs?` | 最多一个 `{kind:"shared_context_import",context_id}` |
-| `delivery` | requested=auto/startNow/queue/guide；admitted=startNow/queue/guide；fallbackReasonCode? |
-| `order` | admissionSeq:int≥0、queuePosition?:int≥0 |
-| `steer` | state=notRequested/submitting/steering/guided/fellBack、reasonCode? |
-| `dispatch` | state=admitted/queued/reserved/promoting/drained、reservationId? |
-| `admittedAt` | timestamp |
-| `highspeed?` | Highspeed 消息元数据 |
-| `provenance?` | `{sourceCommandId,queueItemId?,clientId?}` |
-| `source?` | 输入来源判别联合 |
+| 字段                  | 类型 / 语义                                                                             |
+| --------------------- | --------------------------------------------------------------------------------------- |
+| `inputOrigin?`        | desktop 或 mobile，由可信 Host 注入                                                     |
+| `botGroupSource?`     | 共享 Bot group 来源                                                                     |
+| `conversationQuotes?` | 选区引用数组                                                                            |
+| `sourceCommandId`     | 非空命令身份                                                                            |
+| `queueItemId`         | 非空队列项身份                                                                          |
+| `clientId`            | 非空客户端身份                                                                          |
+| `kind`                | sendText、sendGoalCommand、compact                                                      |
+| `text`                | 输入正文                                                                                |
+| `attachments`         | AttachmentRef[]，默认 `[]`                                                              |
+| `modelSelection?`     | 本次完整模型选择                                                                        |
+| `mode?`               | build/edit/plan/yolo/guarded                                                            |
+| `planEnabled?`        | 独立 Plan 状态                                                                          |
+| `genUiContext?`       | Gen UI 模型上下文                                                                       |
+| `sharedContextRefs?`  | 最多一个 `{kind:"shared_context_import",context_id}`                                    |
+| `delivery`            | requested=auto/startNow/queue/guide；admitted=startNow/queue/guide；fallbackReasonCode? |
+| `order`               | admissionSeq:int≥0、queuePosition?:int≥0                                                |
+| `steer`               | state=notRequested/submitting/steering/guided/fellBack、reasonCode?                     |
+| `dispatch`            | state=admitted/queued/reserved/promoting/drained、reservationId?                        |
+| `admittedAt`          | timestamp                                                                               |
+| `highspeed?`          | Highspeed 消息元数据                                                                    |
+| `provenance?`         | `{sourceCommandId,queueItemId?,clientId?}`                                              |
+| `source?`             | 输入来源判别联合                                                                        |
 
 整个 intent 为 strict；queue/guide/runtime/transcript 共用同一对象，不能各层自行重建。`packages/shared/src/zcode-protocol-v4/input-intent.ts:65-130`
 
@@ -173,14 +173,14 @@ Tool state：
 
 额外字段：
 
-| 字段组 | 内容 |
-| --- | --- |
-| 来源 | origin=userInput/backgroundResult/goalContinuation/editRerun/workflowLaunch；originMeta?；workflowLaunch? |
-| 执行 | executionKind?=agent/controlOnly；sourceCommandId?；historyRoundCount? |
-| 状态 | state=running/completedSuccess/completedInterrupted/failed；startedAt、endedAt? |
-| 工时与 token | activeMs?、outputTokens?、modelDurationMs?、toolDurationMs?、otherDurationMs? |
-| guide 工作段 | workSegments?:`{segmentId,triggerEntityId?,startedAt,endedAt?,activeMs?}[]` |
-| 文件摘要 | fileChanges?:`{version?,discontinuous?,additions,deletions,files,state?:active/reverted}` |
+| 字段组       | 内容                                                                                                      |
+| ------------ | --------------------------------------------------------------------------------------------------------- |
+| 来源         | origin=userInput/backgroundResult/goalContinuation/editRerun/workflowLaunch；originMeta?；workflowLaunch? |
+| 执行         | executionKind?=agent/controlOnly；sourceCommandId?；historyRoundCount?                                    |
+| 状态         | state=running/completedSuccess/completedInterrupted/failed；startedAt、endedAt?                           |
+| 工时与 token | activeMs?、outputTokens?、modelDurationMs?、toolDurationMs?、otherDurationMs?                             |
+| guide 工作段 | workSegments?:`{segmentId,triggerEntityId?,startedAt,endedAt?,activeMs?}[]`                               |
+| 文件摘要     | fileChanges?:`{version?,discontinuous?,additions,deletions,files,state?:active/reverted}`                 |
 
 `activeMs` 的“排除权限/输入/verifier 等待”是 producer 语义；schema 只校类型。`packages/shared/src/zcode-protocol-v4/rows.ts:57-118`
 
@@ -192,11 +192,11 @@ origin 为 realUser/backgroundResult/goalContinuation/mailbox/synthetic/workflow
 
 ### 4.4 assistantText、reasoning、subagent
 
-| kind | 字段 |
-| --- | --- |
-| assistantText | assistantResponseId?、text、state=streaming/complete/interrupted/failed、model?、feedback?=like/dislike |
-| reasoning | assistantResponseId?、text、state=streaming/complete/interrupted、durationMs? |
-| subagent | parentToolCallId?、subagentType、status=running/success/failed/cancelled、summaryText、childSessionId?、backgrounded?:true、workId?、startedAt?、endedAt? |
+| kind          | 字段                                                                                                                                                      |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| assistantText | assistantResponseId?、text、state=streaming/complete/interrupted/failed、model?、feedback?=like/dislike                                                   |
+| reasoning     | assistantResponseId?、text、state=streaming/complete/interrupted、durationMs?                                                                             |
+| subagent      | parentToolCallId?、subagentType、status=running/success/failed/cancelled、summaryText、childSessionId?、backgrounded?:true、workId?、startedAt?、endedAt? |
 
 `assistantResponseId` 把同一模型响应的 reasoning、正文与工具关联；`childSessionId` 允许下钻独立 child topic，不把 child rows 内嵌父行。`packages/shared/src/zcode-protocol-v4/rows.ts:178-203`、`packages/shared/src/zcode-protocol-v4/rows.ts:277-293`
 
@@ -224,18 +224,18 @@ status 闭集：inputStreaming、pendingApproval、running、success、error、c
 
 `ToolResultDisplay` 的成员包括：
 
-| kind | 核心字段 |
-| --- | --- |
-| bash_output | 共享 Bash 展示 schema |
-| file_diff | filePath、additions、deletions、structuredPatch、hunk lines、truncated? |
-| local_agent_message | status=success/failed、error?、message? |
-| task_stop | taskId、taskType、command?、message、truncated? |
-| task_output | retrievalStatus=success/not_ready/timeout、taskStatus?、output?≤2000、truncated? |
-| respond_to_coordinator | status=success/failed |
-| cua | schemaVersion=1、toolName、status、历史 input?、structuredContent?、text?、errorCode?、suggestedAction?、permissionStatus?、targetApp?、media?、truncated? |
-| mcp_tool | serverName、toolName、description?、unavailable?.code、ui? |
-| create_workflow | ok、errorCount、diagnostics[]、causalityGraph?、truncated?、fill? |
-| workflow observation | GetWorkflowRun、ListWorkflowRuns、EvalWorkflowSnippet、SavedWorkflowList、ListModels、ResumeWorkflowRun 等共享 schema |
+| kind                   | 核心字段                                                                                                                                                   |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| bash_output            | 共享 Bash 展示 schema                                                                                                                                      |
+| file_diff              | filePath、additions、deletions、structuredPatch、hunk lines、truncated?                                                                                    |
+| local_agent_message    | status=success/failed、error?、message?                                                                                                                    |
+| task_stop              | taskId、taskType、command?、message、truncated?                                                                                                            |
+| task_output            | retrievalStatus=success/not_ready/timeout、taskStatus?、output?≤2000、truncated?                                                                           |
+| respond_to_coordinator | status=success/failed                                                                                                                                      |
+| cua                    | schemaVersion=1、toolName、status、历史 input?、structuredContent?、text?、errorCode?、suggestedAction?、permissionStatus?、targetApp?、media?、truncated? |
+| mcp_tool               | serverName、toolName、description?、unavailable?.code、ui?                                                                                                 |
+| create_workflow        | ok、errorCount、diagnostics[]、causalityGraph?、truncated?、fill?                                                                                          |
+| workflow observation   | GetWorkflowRun、ListWorkflowRuns、EvalWorkflowSnippet、SavedWorkflowList、ListModels、ResumeWorkflowRun 等共享 schema                                      |
 
 成员与限制：`packages/shared/src/zcode-protocol-v4/toolDisplay.ts:20-153`。`toolCallDisplaySchema` 另含 node_repl_images/task_output/respond_to_coordinator/mcp_tool 与 workflow 观察分支。`packages/shared/src/zcode-protocol-v4/toolDisplay.ts:205-292`
 
@@ -253,15 +253,15 @@ status 闭集：inputStreaming、pendingApproval、running、success、error、c
 
 `workflowRunsState={revision:int≥0,runs:WorkflowRun[]}`，最多 8 个 run。`packages/shared/src/zcode-protocol-v4/workflow-runs.ts:585-589`
 
-| 字段组 | 字段 |
-| --- | --- |
+| 字段组     | 字段                                                                                                                         |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | 身份与终态 | runId、toolCallId?、status=pending/running/completed/errored/stopped、stopReason?=user/model/provider/interrupted/superseded |
-| lineage | resumedFrom?、supersededBy? |
-| 结果 | usage、error?、resumable?:true、resultPreview?、lastEventSequence |
-| 表 | actors[]、nodes[]、reports?、pendingQuestions?、artifacts?、phases?、holes?、unlistedByPhase? |
-| 并发与模型 | concurrency?、concurrencyCeiling?、subagentModel? |
-| 阶段轨道 | currentPhase?、phaseNames?、phaseAlongside?、phaseHoles? |
-| 截断 | truncated? |
+| lineage    | resumedFrom?、supersededBy?                                                                                                  |
+| 结果       | usage、error?、resumable?:true、resultPreview?、lastEventSequence                                                            |
+| 表         | actors[]、nodes[]、reports?、pendingQuestions?、artifacts?、phases?、holes?、unlistedByPhase?                                |
+| 并发与模型 | concurrency?、concurrencyCeiling?、subagentModel?                                                                            |
+| 阶段轨道   | currentPhase?、phaseNames?、phaseAlongside?、phaseHoles?                                                                     |
+| 截断       | truncated?                                                                                                                   |
 
 逐字段：`packages/shared/src/zcode-protocol-v4/workflow-runs.ts:419-582`。
 
@@ -336,37 +336,37 @@ SessionRef 分 CLI 与 App：
 
 ### 8.2 每个操作的参数
 
-| 操作 | CLI 工具面 | App 工具面 / 可信端口补充 |
-| --- | --- | --- |
-| listProjects | CLI 无此操作 | query? |
-| listSessions | query?、cursor?、limit? | project?、archived=exclude/include/only 默认 exclude、query?、cursor?、limit? |
-| readSession | sessionId、view=summary/messages、cursor?、limit? | 同 CLI；端口可带完整 App session |
-| createSession | prompt、model?、retryOf? | project、prompt、model?、retryOf?；可信客户端端口可加 mode=build/guarded/yolo |
-| forkSession | sessionId、atMessage、retryOf? | 同 CLI |
-| sendToSession | sessionId、prompt、retryOf? | 同 CLI；可信客户端端口可加 model |
-| waitSessions | 1–100 个 `{sessionId,commandId}`、mode=any/all、timeoutMs 默认 30000/最大 300000 | 同 CLI；端口允许 session 与 sessionId 同时存在但必须一致 |
-| interruptSession | sessionId、expectedExecutionId、retryOf? | 同 CLI |
-| renameSession | sessionId、title、retryOf? | 同 CLI |
-| openSession | 无 | sessionId；uiTarget 由可信上下文决定，不开放给模型 |
-| setSessionArchived | 无 | sessionId、archived、retryOf? |
-| setSessionPinned | 无 | sessionId、pinned、retryOf? |
+| 操作               | CLI 工具面                                                                       | App 工具面 / 可信端口补充                                                     |
+| ------------------ | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| listProjects       | CLI 无此操作                                                                     | query?                                                                        |
+| listSessions       | query?、cursor?、limit?                                                          | project?、archived=exclude/include/only 默认 exclude、query?、cursor?、limit? |
+| readSession        | sessionId、view=summary/messages、cursor?、limit?                                | 同 CLI；端口可带完整 App session                                              |
+| createSession      | prompt、model?、retryOf?                                                         | project、prompt、model?、retryOf?；可信客户端端口可加 mode=build/guarded/yolo |
+| forkSession        | sessionId、atMessage、retryOf?                                                   | 同 CLI                                                                        |
+| sendToSession      | sessionId、prompt、retryOf?                                                      | 同 CLI；可信客户端端口可加 model                                              |
+| waitSessions       | 1–100 个 `{sessionId,commandId}`、mode=any/all、timeoutMs 默认 30000/最大 300000 | 同 CLI；端口允许 session 与 sessionId 同时存在但必须一致                      |
+| interruptSession   | sessionId、expectedExecutionId、retryOf?                                         | 同 CLI                                                                        |
+| renameSession      | sessionId、title、retryOf?                                                       | 同 CLI                                                                        |
+| openSession        | 无                                                                               | sessionId；uiTarget 由可信上下文决定，不开放给模型                            |
+| setSessionArchived | 无                                                                               | sessionId、archived、retryOf?                                                 |
+| setSessionPinned   | 无                                                                               | sessionId、pinned、retryOf?                                                   |
 
 字段来源：`packages/session-control/src/contract/cli.ts:39-68`、`packages/session-control/src/contract/app.ts:42-110`、`packages/session-control/src/contract/observation.ts:92-152`。
 
 ### 8.3 结果结构与跨字段不变量
 
-| 结果 | 字段 / 不变量 |
-| --- | --- |
-| SessionSummary | session、title、status=unknown/idle/running/needs_attention、availableActions[]、updatedAt?、executionId?、archived?、pinned? |
-| ListSessions | sessions[]、nextCursor?；App 还返回 searchScope |
-| ReadSession | summary 分支含 view+summary；messages 分支含 view+session+messages[]+nextCursor? |
-| SendToSession | requestId、session、operation、admission=accepted/rejected/unknown、delivery=start_now/queued/none/unknown、reason? |
-| CreateSession | requestId、creation=created/rejected/unknown、firstInput、delivery、session?、operation?、reason? |
-| ForkSession | status=created/rejected/unknown、session?、requestId、reason? |
-| Mutation | status=applied/rejected/unknown、requestId、reason? |
-| OpenSession | status=opened/unavailable、uiTarget?、reason? |
-| OperationSnapshot | operation、epoch、revision、status、executionId?、reason?、attention? |
-| WaitSessions | status=completed/timed_out/cancelled/unknown、operations[] |
+| 结果              | 字段 / 不变量                                                                                                                 |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| SessionSummary    | session、title、status=unknown/idle/running/needs_attention、availableActions[]、updatedAt?、executionId?、archived?、pinned? |
+| ListSessions      | sessions[]、nextCursor?；App 还返回 searchScope                                                                               |
+| ReadSession       | summary 分支含 view+summary；messages 分支含 view+session+messages[]+nextCursor?                                              |
+| SendToSession     | requestId、session、operation、admission=accepted/rejected/unknown、delivery=start_now/queued/none/unknown、reason?           |
+| CreateSession     | requestId、creation=created/rejected/unknown、firstInput、delivery、session?、operation?、reason?                             |
+| ForkSession       | status=created/rejected/unknown、session?、requestId、reason?                                                                 |
+| Mutation          | status=applied/rejected/unknown、requestId、reason?                                                                           |
+| OpenSession       | status=opened/unavailable、uiTarget?、reason?                                                                                 |
+| OperationSnapshot | operation、epoch、revision、status、executionId?、reason?、attention?                                                         |
+| WaitSessions      | status=completed/timed_out/cancelled/unknown、operations[]                                                                    |
 
 证据：`packages/session-control/src/contract/results.ts:11-130`、`packages/session-control/src/contract/observation.ts:18-75`、`packages/session-control/src/contract/observation.ts:155-162`。
 
@@ -386,10 +386,10 @@ App 的 searchScope 为 `{scopes:AppScope[],unavailableSources:[{sourceServerId,
 
 `McpAppInstance={runtimeId,generation:int>0,appIdentity:64hex,token}`，strict。`packages/shared/src/mcp-apps/instance.ts:1-12`
 
-Sampling 请求字段：messages[]（role=user/assistant，content 为 text/image block 或非空数组）、systemPrompt?、maxTokens、includeContext?:"none"、modelPreferences?、metadata?、_meta?。仅开放宿主实现的子集。`packages/shared/src/mcp-apps/sampling.ts:20-102`
+Sampling 请求字段：messages[]（role=user/assistant，content 为 text/image block 或非空数组）、systemPrompt?、maxTokens、includeContext?:"none"、modelPreferences?、metadata?、\_meta?。仅开放宿主实现的子集。`packages/shared/src/mcp-apps/sampling.ts:20-102`
 
-- text block：text、annotations?、_meta?；
-- image block：mimeType=png/jpeg/webp、Base64 data、annotations?、_meta?；
+- text block：text、annotations?、\_meta?；
+- image block：mimeType=png/jpeg/webp、Base64 data、annotations?、\_meta?；
 - annotations：audience?=user/assistant[]、priority?:0..1、lastModified?；
 - preferences：hints?≤16、cost/speed/intelligencePriority?；
 - 默认总内容/元数据预算 8 MiB，最多 64 blocks，图片单张≤4 MiB；
@@ -413,7 +413,7 @@ ZCode 自有扩展键包括 `zcode/csp`、`zcode/widgetState`、`zcode/resourceS
 
 沙箱注册公共字段：instance、requestId、workspacePath?/workspaceIdentity?、ownerWebContentsId、scopeId、html、csp?、cspRelaxations?、permissions?、prefersBorder?、heightHint?、minFrameHeight?、showInline?、backgroundRetention?；内容分支为 MCP App、Gen UI、Extension view，各有不同的 session/plugin/server 必填约束。`packages/shared/src/mcp-apps/contract.ts:215-298`
 
-UI 资源读取上限 8 MiB；允许 text/*、指定 JSON/XML/YAML、Office/PDF、图片、音视频、归档、字体、模型和 octet-stream MIME，精确匹配忽略参数与大小写。`packages/shared/src/mcp-apps/resourceMime.ts:1-73`
+UI 资源读取上限 8 MiB；允许 text/\*、指定 JSON/XML/YAML、Office/PDF、图片、音视频、归档、字体、模型和 octet-stream MIME，精确匹配忽略参数与大小写。`packages/shared/src/mcp-apps/resourceMime.ts:1-73`
 
 ## 10. Browser 的嵌套结果与页面状态
 

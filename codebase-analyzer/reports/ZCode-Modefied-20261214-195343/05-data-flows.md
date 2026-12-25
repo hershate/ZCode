@@ -6,28 +6,28 @@
 
 ## 1. 核心数据载体总表
 
-| 载体 | 生成者 → 消费者 | 必带身份/不变量 | 证据 |
-| --- | --- | --- | --- |
-| `PromptInput` | CLI/Composer → InputFacade | 字符串或 `{text,attachments}` | `apps/zcode-cli/packages/bootstrap/src/app/prompt-input.ts:12-23` |
-| `AttachmentRef` | Composer/上传事务 → V4 命令 | `ref,fileName,mime,bytes`，另有 sourceKind/previewRef；不含内容本体 | `packages/shared/src/zcode-protocol-v4/attachment-ref.ts:4-15` |
-| `TurnAttachment` | 命令适配 → Core | path/content + image/video/pdf/file/url 类型和展示元信息 | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/commands/attachment-refs.ts:24-45`、`62-118` |
-| `ResolvedTurnAttachment` | Core 附件解析 → 消息持久化/模型请求 | contentBlock + URL/MIME + recoverability/storageKind | `apps/zcode-cli/packages/core/src/runtime/helpers/attachments.ts:77-85`、`93-104` |
-| `CommandEnvelope` | Renderer → Host → CLI Inbox | commandId、clientId、sessionId、type、payload、workspace；按类型补 revision/epoch | `packages/shared/src/zcode-protocol-v4/command.ts:439-489` |
-| `ConversationInputIntent` | V4 admission → 队列/持久消息 | 固定输入类型、模型、mode、Plan、交付方式、sourceCommandId | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/commands/input-admission.ts:132-181` |
-| `RuntimeCommand` | Core admission → drain | 六种 mode、priority、createdAt、traceContext；prompt 可携 reservation | `apps/zcode-cli/packages/core/src/runtime/command-queue.ts:10-29`、`110-116` |
-| `MessageInfo` / `MessagePart` | Core → SQLite / 冷恢复 | sessionID、messageID、role、语义、时间与 anchor；parts 按类型存正文/文件/tool | `apps/zcode-cli/packages/core/src/runtime/methods/message-persistence.ts:80-160` |
-| `SessionEvent` | Core → EventStore → Gateway | eventId、sessionId、turnId、traceId、type、timestamp、sequenceNumber、payload | `apps/zcode-cli/packages/contracts/src/events/session.events.ts:72-82` |
-| `ModelInputMessage` / `ModelToolContract` | Core → Provider | system/messages、tools、模型有效选项；不暴露 handler | `apps/zcode-cli/packages/core/src/runtime/methods/model.ts:155-163`；`tool/registry.ts:104-128` |
-| `RuntimeModelTextResult` | Provider → Core | text/reasoning/toolCalls、finishReason、usage、provider metadata | `apps/zcode-cli/packages/core/src/runtime/methods/turn-model-step.ts:594-611`、`787-824` |
-| `ToolExecutionResult` | Executor → Core → SessionStore | toolCallId、toolName、输入、状态、output/error、文件变更与用量 | `apps/zcode-cli/packages/core/src/runtime/methods/turn-tools.ts:47-86`、`265-299` |
-| `ConversationDelta` | CLI ProductProjection → 客户端 | 对 snapshot 的字段替换、row 增删改、queue/workflow 状态等操作 | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/product-projection.ts:8-15`；`packages/ui/src/v4/conversationProjectionStore.ts:1004-1043` |
-| `ConversationSnapshot` | CLI → 客户端重建状态 | protocolVersion=1、sessionId、logEpoch、seq、revision、control/config/usage/queue/rows 等 | `packages/shared/src/zcode-protocol-v4/snapshot.ts:559-609` |
-| `ConversationTopicFrame` | Publisher → subscriber | topic、subscriptionId、`fromSeq,toSeq`、sentAt、snapshot 或 deltas | `packages/shared/src/zcode-protocol-v4/transport.ts:176-221` |
-| `TopicWireFrame` | 逻辑帧 → 物理传输 | complete 或 fragment；逻辑 id/ordinal、topic、subscriptionId；fragment 另有 count/index/bytes/crc32/base64 | `packages/shared/src/zcode-protocol-v4/wire.ts:15-43` |
-| `CommandAck` | CLI → Host → Renderer | accepted/rejected/stale/duplicate/noop/failed、reasonCode、result、revisionAtDecision | `packages/shared/src/zcode-protocol-v4/command.ts:564-578` |
-| `RunRecord` / `NodeRecord` / `RunEvent` | DWF 引擎 → Journal → 观察面 | runId、siteId、ordinal、actorSeq、inputHash、sequence、终态 | `apps/zcode-cli/packages/adapters/src/storage/session-store/repositories/dwf-journal.ts:86-138` |
-| `TraceContext` | 全调用链 | root traceId 贯穿；query/turn/tool/span/parentSpan 组成子上下文 | `apps/zcode-cli/packages/core/src/runtime/methods/prompt-admission.ts:107-120`；`turn-model-step.ts:185-192` |
-| `IPlatformService` 参数/结果 | UI → Desktop Main / Web proxy | 平台方法仅使用显式 payload；原生能力不直接暴露给业务组件 | `packages/shared/src/platform.ts:847-921`；`desktopPlatform.ts:14-34` |
+| 载体                                      | 生成者 → 消费者                     | 必带身份/不变量                                                                                            | 证据                                                                                                                                                |
+| ----------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PromptInput`                             | CLI/Composer → InputFacade          | 字符串或 `{text,attachments}`                                                                              | `apps/zcode-cli/packages/bootstrap/src/app/prompt-input.ts:12-23`                                                                                   |
+| `AttachmentRef`                           | Composer/上传事务 → V4 命令         | `ref,fileName,mime,bytes`，另有 sourceKind/previewRef；不含内容本体                                        | `packages/shared/src/zcode-protocol-v4/attachment-ref.ts:4-15`                                                                                      |
+| `TurnAttachment`                          | 命令适配 → Core                     | path/content + image/video/pdf/file/url 类型和展示元信息                                                   | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/commands/attachment-refs.ts:24-45`、`62-118`                                               |
+| `ResolvedTurnAttachment`                  | Core 附件解析 → 消息持久化/模型请求 | contentBlock + URL/MIME + recoverability/storageKind                                                       | `apps/zcode-cli/packages/core/src/runtime/helpers/attachments.ts:77-85`、`93-104`                                                                   |
+| `CommandEnvelope`                         | Renderer → Host → CLI Inbox         | commandId、clientId、sessionId、type、payload、workspace；按类型补 revision/epoch                          | `packages/shared/src/zcode-protocol-v4/command.ts:439-489`                                                                                          |
+| `ConversationInputIntent`                 | V4 admission → 队列/持久消息        | 固定输入类型、模型、mode、Plan、交付方式、sourceCommandId                                                  | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/commands/input-admission.ts:132-181`                                                       |
+| `RuntimeCommand`                          | Core admission → drain              | 六种 mode、priority、createdAt、traceContext；prompt 可携 reservation                                      | `apps/zcode-cli/packages/core/src/runtime/command-queue.ts:10-29`、`110-116`                                                                        |
+| `MessageInfo` / `MessagePart`             | Core → SQLite / 冷恢复              | sessionID、messageID、role、语义、时间与 anchor；parts 按类型存正文/文件/tool                              | `apps/zcode-cli/packages/core/src/runtime/methods/message-persistence.ts:80-160`                                                                    |
+| `SessionEvent`                            | Core → EventStore → Gateway         | eventId、sessionId、turnId、traceId、type、timestamp、sequenceNumber、payload                              | `apps/zcode-cli/packages/contracts/src/events/session.events.ts:72-82`                                                                              |
+| `ModelInputMessage` / `ModelToolContract` | Core → Provider                     | system/messages、tools、模型有效选项；不暴露 handler                                                       | `apps/zcode-cli/packages/core/src/runtime/methods/model.ts:155-163`；`tool/registry.ts:104-128`                                                     |
+| `RuntimeModelTextResult`                  | Provider → Core                     | text/reasoning/toolCalls、finishReason、usage、provider metadata                                           | `apps/zcode-cli/packages/core/src/runtime/methods/turn-model-step.ts:594-611`、`787-824`                                                            |
+| `ToolExecutionResult`                     | Executor → Core → SessionStore      | toolCallId、toolName、输入、状态、output/error、文件变更与用量                                             | `apps/zcode-cli/packages/core/src/runtime/methods/turn-tools.ts:47-86`、`265-299`                                                                   |
+| `ConversationDelta`                       | CLI ProductProjection → 客户端      | 对 snapshot 的字段替换、row 增删改、queue/workflow 状态等操作                                              | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/product-projection.ts:8-15`；`packages/ui/src/v4/conversationProjectionStore.ts:1004-1043` |
+| `ConversationSnapshot`                    | CLI → 客户端重建状态                | protocolVersion=1、sessionId、logEpoch、seq、revision、control/config/usage/queue/rows 等                  | `packages/shared/src/zcode-protocol-v4/snapshot.ts:559-609`                                                                                         |
+| `ConversationTopicFrame`                  | Publisher → subscriber              | topic、subscriptionId、`fromSeq,toSeq`、sentAt、snapshot 或 deltas                                         | `packages/shared/src/zcode-protocol-v4/transport.ts:176-221`                                                                                        |
+| `TopicWireFrame`                          | 逻辑帧 → 物理传输                   | complete 或 fragment；逻辑 id/ordinal、topic、subscriptionId；fragment 另有 count/index/bytes/crc32/base64 | `packages/shared/src/zcode-protocol-v4/wire.ts:15-43`                                                                                               |
+| `CommandAck`                              | CLI → Host → Renderer               | accepted/rejected/stale/duplicate/noop/failed、reasonCode、result、revisionAtDecision                      | `packages/shared/src/zcode-protocol-v4/command.ts:564-578`                                                                                          |
+| `RunRecord` / `NodeRecord` / `RunEvent`   | DWF 引擎 → Journal → 观察面         | runId、siteId、ordinal、actorSeq、inputHash、sequence、终态                                                | `apps/zcode-cli/packages/adapters/src/storage/session-store/repositories/dwf-journal.ts:86-138`                                                     |
+| `TraceContext`                            | 全调用链                            | root traceId 贯穿；query/turn/tool/span/parentSpan 组成子上下文                                            | `apps/zcode-cli/packages/core/src/runtime/methods/prompt-admission.ts:107-120`；`turn-model-step.ts:185-192`                                        |
+| `IPlatformService` 参数/结果              | UI → Desktop Main / Web proxy       | 平台方法仅使用显式 payload；原生能力不直接暴露给业务组件                                                   | `packages/shared/src/platform.ts:847-921`；`desktopPlatform.ts:14-34`                                                                               |
 
 ## 2. 普通对话：逐段数据变换
 
@@ -103,14 +103,14 @@ V4 的全局限额包括 20MiB 附件、上传 TTL 5 分钟、未引用 24 小�
 
 ### 3.2 `AttachmentRef` → `TurnAttachment`
 
-| 引用/类型 | 转换结果 | 失败语义 | 证据 |
-| --- | --- | --- | --- |
-| 本地绝对路径 + video | `{path,type:"video"}` | 读取交给 Core 媒体链 | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/commands/attachment-refs.ts:62-73` |
-| 本地路径 + image/pdf/file | 对应 path 类型 + filename/mime/size | 不在命令层读取整个文件 | 同上 |
-| artifact URI + topic-history/clipboard-text | `{content:URI,type:"file"}` | 保留 durable 引用，避免全文注入 | `attachment-refs.ts:75-78` |
-| artifact URI + image/video/pdf | content 保留 URI，path 放文件名 | 模型请求阶段再解析 | `attachment-refs.ts:79-90` |
-| artifact URI + 普通文本 | 读 artifact；data URL 解码为 UTF-8 文本 | 超过 64KiB、解码失败、引用失效仅保留元信息 | `attachment-refs.ts:92-105` |
-| 空附件列表 | `undefined` | 不产生无意义字段 | `attachment-refs.ts:108-119` |
+| 引用/类型                                   | 转换结果                                | 失败语义                                   | 证据                                                                                        |
+| ------------------------------------------- | --------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| 本地绝对路径 + video                        | `{path,type:"video"}`                   | 读取交给 Core 媒体链                       | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/commands/attachment-refs.ts:62-73` |
+| 本地路径 + image/pdf/file                   | 对应 path 类型 + filename/mime/size     | 不在命令层读取整个文件                     | 同上                                                                                        |
+| artifact URI + topic-history/clipboard-text | `{content:URI,type:"file"}`             | 保留 durable 引用，避免全文注入            | `attachment-refs.ts:75-78`                                                                  |
+| artifact URI + image/video/pdf              | content 保留 URI，path 放文件名         | 模型请求阶段再解析                         | `attachment-refs.ts:79-90`                                                                  |
+| artifact URI + 普通文本                     | 读 artifact；data URL 解码为 UTF-8 文本 | 超过 64KiB、解码失败、引用失效仅保留元信息 | `attachment-refs.ts:92-105`                                                                 |
+| 空附件列表                                  | `undefined`                             | 不产生无意义字段                           | `attachment-refs.ts:108-119`                                                                |
 
 ### 3.3 Core 的附件解析与模型可见形态
 
@@ -220,22 +220,22 @@ flowchart LR
 
 `builtInTools` 的权威注册表位于 `apps/zcode-cli/packages/core/src/tool/handlers/index.ts:89-166`。下表按数据/副作用类型完整归组，而非假定每个工具都操作文件。
 
-| 工具族 | 成员 | 输入 → 输出/外部边界 | 证据 |
-| --- | --- | --- | --- |
-| 本地文件与搜索 | `Read`、`Write`、`Edit`、`Glob`、`Grep`；`ApplyPatch` 有实现但未列入默认表 | path/patch/search → 文本、变更、文件 checkpoint | `handlers/index.ts:95-101`；文件变更见 `runtime/methods/tools.ts:208-273` |
-| Shell | `Bash` | command/cwd/timeout → ExecutionPort → stdout/stderr/exit/文件输出 | `handlers/bash.ts:645-705`；`adapters/exec/execution-command.ts:72-143` |
-| 网络 | `WebFetch`、`WebSearch`、Provider `web_search` | URL/query → 网络适配器 → 有界结果 | `handlers/index.ts:102-103`；`websearch.ts:159-182` |
-| Agent | `Agent`、兼容 `Task`、`SendMessage` | profile、prompt、session/execution 身份 → child runtime/结果文件/后台通知 | `handlers/agent.ts:296-373`；`runtime/methods/subagent.ts:82-157` |
-| 任务观察 | `TaskOutput`、`TaskStop` | task/execution identity → 读取输出或精确取消 | `handlers/index.ts:124-125` |
-| Skill/Todo | `Skill`、`TodoRead`、`TodoWrite` | 技能名/待办 → 会话指令或 todo 持久状态 | `handlers/skill.ts:92-154`；`handlers/index.ts:104-105` |
-| 定时/闲时 | `CronCreate/List/Update/Delete/PauseSelf`、`OffPeakCreate/List` | 调度规则/workspace/ticket → Automation 或 OffPeak service | `handlers/index.ts:106-112`；`services/session/automationService.ts:79-175` |
-| Plan/问答 | `EnterPlanMode`、`ExitPlanMode`、`AskUserQuestion` | 计划或问题 → 模式状态/pending interaction/答案 | `handlers/index.ts:113-115`；`interaction-broker.ts:66-103` |
-| 工作流 | 10 个动态工作流工具 + `ListModels` | 脚本/run/定义/模型目录 → DWF 端口/journal | `handlers/index.ts:133-164`、`178-189` |
-| 会话控制 | 共享 8 个 + App 独有 4 个 | 模型输入 → 可信 binding → 对应会话/项目用例 | `tool/session-control/index.ts:80-166`、`283-329` |
-| 插件发现 | `SearchPlugins`、`SuggestPluginInstall` | 查询/插件 id → 目录/待确认安装交互 | `handlers/index.ts:90-92`、`301-305` |
-| Workflow child 协作 | `submit_result`、`escalate`、`RespondToCoordinator`、`ResolveWorkflowQuestion` | 子代理结果/升级 → 父运行或用户问答 | `handlers/index.ts:115-123`、`149-156` |
-| REPL/Browser/CUA | `js`、MCP tools、App-provided tools | JS/工具参数 → Node REPL broker/MCP/宿主 | `node-repl-host/server.ts:192-250`；`runtime/methods/mcp.ts:188-253` |
-| Topic/协调 | `ReadTopicResource`、`WaitForMcpServers` | 资源/MCP server → 当前授权资源或连接状态 | `handlers/index.ts:126`、`163-164` |
+| 工具族              | 成员                                                                           | 输入 → 输出/外部边界                                                      | 证据                                                                        |
+| ------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| 本地文件与搜索      | `Read`、`Write`、`Edit`、`Glob`、`Grep`；`ApplyPatch` 有实现但未列入默认表     | path/patch/search → 文本、变更、文件 checkpoint                           | `handlers/index.ts:95-101`；文件变更见 `runtime/methods/tools.ts:208-273`   |
+| Shell               | `Bash`                                                                         | command/cwd/timeout → ExecutionPort → stdout/stderr/exit/文件输出         | `handlers/bash.ts:645-705`；`adapters/exec/execution-command.ts:72-143`     |
+| 网络                | `WebFetch`、`WebSearch`、Provider `web_search`                                 | URL/query → 网络适配器 → 有界结果                                         | `handlers/index.ts:102-103`；`websearch.ts:159-182`                         |
+| Agent               | `Agent`、兼容 `Task`、`SendMessage`                                            | profile、prompt、session/execution 身份 → child runtime/结果文件/后台通知 | `handlers/agent.ts:296-373`；`runtime/methods/subagent.ts:82-157`           |
+| 任务观察            | `TaskOutput`、`TaskStop`                                                       | task/execution identity → 读取输出或精确取消                              | `handlers/index.ts:124-125`                                                 |
+| Skill/Todo          | `Skill`、`TodoRead`、`TodoWrite`                                               | 技能名/待办 → 会话指令或 todo 持久状态                                    | `handlers/skill.ts:92-154`；`handlers/index.ts:104-105`                     |
+| 定时/闲时           | `CronCreate/List/Update/Delete/PauseSelf`、`OffPeakCreate/List`                | 调度规则/workspace/ticket → Automation 或 OffPeak service                 | `handlers/index.ts:106-112`；`services/session/automationService.ts:79-175` |
+| Plan/问答           | `EnterPlanMode`、`ExitPlanMode`、`AskUserQuestion`                             | 计划或问题 → 模式状态/pending interaction/答案                            | `handlers/index.ts:113-115`；`interaction-broker.ts:66-103`                 |
+| 工作流              | 10 个动态工作流工具 + `ListModels`                                             | 脚本/run/定义/模型目录 → DWF 端口/journal                                 | `handlers/index.ts:133-164`、`178-189`                                      |
+| 会话控制            | 共享 8 个 + App 独有 4 个                                                      | 模型输入 → 可信 binding → 对应会话/项目用例                               | `tool/session-control/index.ts:80-166`、`283-329`                           |
+| 插件发现            | `SearchPlugins`、`SuggestPluginInstall`                                        | 查询/插件 id → 目录/待确认安装交互                                        | `handlers/index.ts:90-92`、`301-305`                                        |
+| Workflow child 协作 | `submit_result`、`escalate`、`RespondToCoordinator`、`ResolveWorkflowQuestion` | 子代理结果/升级 → 父运行或用户问答                                        | `handlers/index.ts:115-123`、`149-156`                                      |
+| REPL/Browser/CUA    | `js`、MCP tools、App-provided tools                                            | JS/工具参数 → Node REPL broker/MCP/宿主                                   | `node-repl-host/server.ts:192-250`；`runtime/methods/mcp.ts:188-253`        |
+| Topic/协调          | `ReadTopicResource`、`WaitForMcpServers`                                       | 资源/MCP server → 当前授权资源或连接状态                                  | `handlers/index.ts:126`、`163-164`                                          |
 
 共享会话控制工具为 ListSessions、ReadSession、CreateSession、ForkSession、SendToSession、WaitSessions、InterruptSession、RenameSession；App 独有 ListProjects、OpenSession、SetSessionArchived、SetSessionPinned（`apps/zcode-cli/packages/core/src/tool/session-control/index.ts:80-166`、`283-329`）。写工具由可信执行上下文注入 `requestId`，模型重试通过 `retryOf` 复用同一身份（同文件 `20-49`、`260-279`）。
 
@@ -278,23 +278,23 @@ sequenceDiagram
 
 当前 `SessionEventType` 定义见 `apps/zcode-cli/packages/contracts/src/events/session.events.ts:84-195`。按用途完整归组如下；同一事件的 payload 必须回看该定义及 `product-projection.ts` 的 reducer 分支。
 
-| 事件族 | 当前成员 | 证据 |
-| --- | --- | --- |
-| 会话生命周期 | `session_created`、`session_resumed`、`session_forked`、`worktree_created`、`session_compacted`、`session_title_updated`、`session_mode_changed`、`session_ended` | `session.events.ts:85-93` |
-| Turn 与输入准入 | `turn_started`、`turn_input_received`、`turn_complete`、`turn_error`、`turn_steer_queued`、`turn_steer_delivery_changed`、`turn_steer_dispatch_changed`、`turn_steer_edit_lock_changed`、`turn_steer_drained`、`turn_steer_rejected`、`turn_steer_discarded`、`session_input_promoted`、`turn_steer_reordered`、`queue_auto_drain_changed`、`followup_mode_changed` | `session.events.ts:94-115` |
-| 消息与反馈 | `user_message`、`assistant_message`、`assistant_feedback_updated`、`highspeed_metrics_updated`、`system_message` | `session.events.ts:116-122` |
-| 模型与流恢复 | `model_request`、`model_selected`、`turn_execution_model_fallback`、`model_streaming`、`streaming_tool_ledger_updated`、`stream_recovery_anchor_created`、`stream_recovery_started`、`stream_recovery_anchor_selected`、`stream_recovery_tail_discarded`、`stream_recovery_retry_started`、`stream_recovery_blocked`、`model_network_status`、`model_anomaly_warning`、`network_request_status`、`model_complete`、`model_error` | `session.events.ts:123-138` |
-| 工具 | `tool_call_scheduled`、`tool_call_started`、`tool_call_progress`、`tool_call_result`、`tool_call_error`、`tool_batch_complete` | `session.events.ts:139-144` |
-| 后台与工作流 | `background_task_started`、`background_task_updated`、`background_task_completed`、`dynamic_workflow_run_progress` | `session.events.ts:145-152` |
-| 权限与插件安装 | `permission_requested`、`permission_resolved`、`permission_denied`、`plugin_install_requested`、`plugin_install_resolved` | `session.events.ts:153-157` |
-| 插件 UI 与 MCP App | `plugin_ui_resource_updated`、`plugin_ui_resource_list_changed`、`plugin_ui_instance_closed`、`plugin_ui_app_tool_call_requested` | `session.events.ts:158-163`；其中若标注 live-only，就不能把冷恢复当作等价来源 |
-| 交互与 workspace 门 | `user_input_auto_resolution_updated`、`workspace_hook_review_requested`、`workspace_hook_review_settled`、`workspace_hook_review_superseded`、`workspace_hook_admission_updated`、`workspace_mcp_admission_updated` | `session.events.ts:164-170` |
-| Hooks | `hook_run_started`、`hook_run_progress`、`hook_run_completed`、`hook_run_failed`、`hook_run_blocked` | `session.events.ts:171-175` |
-| Compact | `compact_started`、`compact_completed`、`compact_failed`、`compact_boundary`、`microcompact_boundary` | `session.events.ts:176-180` |
-| 文件历史 | `rewind_triggered`、`checkpoint_created`、`workspace_file_change_summary` | `session.events.ts:181-183` |
-| Goal | `target_changed`、`target_completion_verification` | `session.events.ts:184-185` |
-| 子代理 | `subagent_spawned`、`subagent_message`、`subagent_stopped` | `session.events.ts:186-188` |
-| 通用控制/错误 | `interrupt`、`cancel`、`resume`、`error` | `session.events.ts:189-192` |
+| 事件族              | 当前成员                                                                                                                                                                                                                                                                                                                                                                                                                         | 证据                                                                          |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| 会话生命周期        | `session_created`、`session_resumed`、`session_forked`、`worktree_created`、`session_compacted`、`session_title_updated`、`session_mode_changed`、`session_ended`                                                                                                                                                                                                                                                                | `session.events.ts:85-93`                                                     |
+| Turn 与输入准入     | `turn_started`、`turn_input_received`、`turn_complete`、`turn_error`、`turn_steer_queued`、`turn_steer_delivery_changed`、`turn_steer_dispatch_changed`、`turn_steer_edit_lock_changed`、`turn_steer_drained`、`turn_steer_rejected`、`turn_steer_discarded`、`session_input_promoted`、`turn_steer_reordered`、`queue_auto_drain_changed`、`followup_mode_changed`                                                              | `session.events.ts:94-115`                                                    |
+| 消息与反馈          | `user_message`、`assistant_message`、`assistant_feedback_updated`、`highspeed_metrics_updated`、`system_message`                                                                                                                                                                                                                                                                                                                 | `session.events.ts:116-122`                                                   |
+| 模型与流恢复        | `model_request`、`model_selected`、`turn_execution_model_fallback`、`model_streaming`、`streaming_tool_ledger_updated`、`stream_recovery_anchor_created`、`stream_recovery_started`、`stream_recovery_anchor_selected`、`stream_recovery_tail_discarded`、`stream_recovery_retry_started`、`stream_recovery_blocked`、`model_network_status`、`model_anomaly_warning`、`network_request_status`、`model_complete`、`model_error` | `session.events.ts:123-138`                                                   |
+| 工具                | `tool_call_scheduled`、`tool_call_started`、`tool_call_progress`、`tool_call_result`、`tool_call_error`、`tool_batch_complete`                                                                                                                                                                                                                                                                                                   | `session.events.ts:139-144`                                                   |
+| 后台与工作流        | `background_task_started`、`background_task_updated`、`background_task_completed`、`dynamic_workflow_run_progress`                                                                                                                                                                                                                                                                                                               | `session.events.ts:145-152`                                                   |
+| 权限与插件安装      | `permission_requested`、`permission_resolved`、`permission_denied`、`plugin_install_requested`、`plugin_install_resolved`                                                                                                                                                                                                                                                                                                        | `session.events.ts:153-157`                                                   |
+| 插件 UI 与 MCP App  | `plugin_ui_resource_updated`、`plugin_ui_resource_list_changed`、`plugin_ui_instance_closed`、`plugin_ui_app_tool_call_requested`                                                                                                                                                                                                                                                                                                | `session.events.ts:158-163`；其中若标注 live-only，就不能把冷恢复当作等价来源 |
+| 交互与 workspace 门 | `user_input_auto_resolution_updated`、`workspace_hook_review_requested`、`workspace_hook_review_settled`、`workspace_hook_review_superseded`、`workspace_hook_admission_updated`、`workspace_mcp_admission_updated`                                                                                                                                                                                                              | `session.events.ts:164-170`                                                   |
+| Hooks               | `hook_run_started`、`hook_run_progress`、`hook_run_completed`、`hook_run_failed`、`hook_run_blocked`                                                                                                                                                                                                                                                                                                                             | `session.events.ts:171-175`                                                   |
+| Compact             | `compact_started`、`compact_completed`、`compact_failed`、`compact_boundary`、`microcompact_boundary`                                                                                                                                                                                                                                                                                                                            | `session.events.ts:176-180`                                                   |
+| 文件历史            | `rewind_triggered`、`checkpoint_created`、`workspace_file_change_summary`                                                                                                                                                                                                                                                                                                                                                        | `session.events.ts:181-183`                                                   |
+| Goal                | `target_changed`、`target_completion_verification`                                                                                                                                                                                                                                                                                                                                                                               | `session.events.ts:184-185`                                                   |
+| 子代理              | `subagent_spawned`、`subagent_message`、`subagent_stopped`                                                                                                                                                                                                                                                                                                                                                                       | `session.events.ts:186-188`                                                   |
+| 通用控制/错误       | `interrupt`、`cancel`、`resume`、`error`                                                                                                                                                                                                                                                                                                                                                                                         | `session.events.ts:189-192`                                                   |
 
 ### 6.3 冷恢复：消息与事件的归一
 
@@ -365,27 +365,27 @@ V4 的 complete/fragment 外形先支持路由，完整 inner 校验在 ownershi
 
 ### 8.1 V4 读写方法
 
-| 方法族 | 当前方法与数据流 | 证据 |
-| --- | --- | --- |
-| 连接/订阅 | `connectionFlow`、`conversationSubscribe`、`conversationResync`、`conversationUnsubscribe`；按 topic 前缀分派 conversation/sessions-index/workspace-config | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol/server.ts:657-708` |
-| 查询 | rowsRange、inputPrediction、plans、backgroundBashOutput、offPeakControl、fileChanges、fileRewindPreview | `server.ts:709-730` |
-| 工作流观察 | workflowRunEvents、workflowRuns、workflowRunArtifacts、workflowRunArtifactData、workflowRunArtifactRead、workflowRunWorkspace、workflowRunNodeResult | `server.ts:731-749` |
-| 附件 | attachmentBegin/Chunk/Commit/Abort/Read、conversationAttachmentRead/Stat、attachmentPreviewSource | `server.ts:750-767` |
-| 使用与上下文 | usageStats、conversationUsage、conversationContextComposition | `server.ts:768-776` |
-| 会话数据治理 | sessionDeletionPreview/PreviewBatch/Execute、sessionDataMeasure/Purge | `server.ts:777-787` |
-| 命令与列表恢复 | command、commandsQuery、sessionsIndexReconcile | `server.ts:788-793` |
+| 方法族         | 当前方法与数据流                                                                                                                                           | 证据                                                                     |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| 连接/订阅      | `connectionFlow`、`conversationSubscribe`、`conversationResync`、`conversationUnsubscribe`；按 topic 前缀分派 conversation/sessions-index/workspace-config | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol/server.ts:657-708` |
+| 查询           | rowsRange、inputPrediction、plans、backgroundBashOutput、offPeakControl、fileChanges、fileRewindPreview                                                    | `server.ts:709-730`                                                      |
+| 工作流观察     | workflowRunEvents、workflowRuns、workflowRunArtifacts、workflowRunArtifactData、workflowRunArtifactRead、workflowRunWorkspace、workflowRunNodeResult       | `server.ts:731-749`                                                      |
+| 附件           | attachmentBegin/Chunk/Commit/Abort/Read、conversationAttachmentRead/Stat、attachmentPreviewSource                                                          | `server.ts:750-767`                                                      |
+| 使用与上下文   | usageStats、conversationUsage、conversationContextComposition                                                                                              | `server.ts:768-776`                                                      |
+| 会话数据治理   | sessionDeletionPreview/PreviewBatch/Execute、sessionDataMeasure/Purge                                                                                      | `server.ts:777-787`                                                      |
+| 命令与列表恢复 | command、commandsQuery、sessionsIndexReconcile                                                                                                             | `server.ts:788-793`                                                      |
 
 ### 8.2 兼容协议方法族
 
-| 方法族 | 方法范围 | 证据 |
-| --- | --- | --- |
-| 会话与生命周期 | sessionCreate、sessionLifecycleGetState/Stop/EnsureReady/Restart、sessionResume/List/Subagents/Read/Messages/Events/Subscribe/Send/Stop/CancelBackgroundTask/Fork/Compact/Goal/SetModel/SetThoughtLevel/SetMode/Close/ReleaseUnderDirectory | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol/server.ts:794-855` |
-| Workspace/Provider/偏好 | workspaceReadPresentation、workspaceHookTrustGrant、providerUpdateAccountConfig/RefreshRegistry、workspaceUpdateInteractionPreferences/ModelIoPreferences/OffPeakToolPolicy/DynamicWorkflowPolicy、workspaceGenerateText/CancelGenerateText、providerTestModelConnectivity、workspaceMcpTrust | `server.ts:855-895` |
-| MCP App 与资源 | mcpList、mcpReadResource，以及 mcpUiOpen/Close/Validate/Call/Sampling/Cancel/Read/List/Subscribe/Register/Claim/Resolve 系列 | `server.ts:895-930` |
-| 插件与引用目录 | pluginsList、pluginsReferenceCatalog(WithCategory)、pluginsListUiSurfaces、skillsReferenceCatalog、pluginsResolveSuggestedReference | `server.ts:931-940`、`957-959` |
-| 已保存工作流 | workflowsList/Get/UpdateMeta/Delete/Runs/Move/Save/ForRun | `server.ts:941-956` |
-| 插件管理 | pluginsSetEnabled、WorkspaceTrust、Overview、MarketplaceAdd/Remove/Update、Install/CancelOperation/Uninstall/Update/RestoreBuiltin/Configure/ResetConfig/Validate/Describe/ReadUserOptions/MentionItems | `server.ts:961-1034` |
-| 诊断与统计 | processChildProcesses、runtimeCapabilities、usageStats、sessionDebug、sessionUsage | `server.ts:969-971`、`1035-1039` |
+| 方法族                  | 方法范围                                                                                                                                                                                                                                                                                      | 证据                                                                     |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| 会话与生命周期          | sessionCreate、sessionLifecycleGetState/Stop/EnsureReady/Restart、sessionResume/List/Subagents/Read/Messages/Events/Subscribe/Send/Stop/CancelBackgroundTask/Fork/Compact/Goal/SetModel/SetThoughtLevel/SetMode/Close/ReleaseUnderDirectory                                                   | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol/server.ts:794-855` |
+| Workspace/Provider/偏好 | workspaceReadPresentation、workspaceHookTrustGrant、providerUpdateAccountConfig/RefreshRegistry、workspaceUpdateInteractionPreferences/ModelIoPreferences/OffPeakToolPolicy/DynamicWorkflowPolicy、workspaceGenerateText/CancelGenerateText、providerTestModelConnectivity、workspaceMcpTrust | `server.ts:855-895`                                                      |
+| MCP App 与资源          | mcpList、mcpReadResource，以及 mcpUiOpen/Close/Validate/Call/Sampling/Cancel/Read/List/Subscribe/Register/Claim/Resolve 系列                                                                                                                                                                  | `server.ts:895-930`                                                      |
+| 插件与引用目录          | pluginsList、pluginsReferenceCatalog(WithCategory)、pluginsListUiSurfaces、skillsReferenceCatalog、pluginsResolveSuggestedReference                                                                                                                                                           | `server.ts:931-940`、`957-959`                                           |
+| 已保存工作流            | workflowsList/Get/UpdateMeta/Delete/Runs/Move/Save/ForRun                                                                                                                                                                                                                                     | `server.ts:941-956`                                                      |
+| 插件管理                | pluginsSetEnabled、WorkspaceTrust、Overview、MarketplaceAdd/Remove/Update、Install/CancelOperation/Uninstall/Update/RestoreBuiltin/Configure/ResetConfig/Validate/Describe/ReadUserOptions/MentionItems                                                                                       | `server.ts:961-1034`                                                     |
+| 诊断与统计              | processChildProcesses、runtimeCapabilities、usageStats、sessionDebug、sessionUsage                                                                                                                                                                                                            | `server.ts:969-971`、`1035-1039`                                         |
 
 这些兼容方法与 V4 并存，共享 App/SessionStore 等底层能力；V4 不是对所有兼容方法的简单字符串替换。示例：usage 查询可以复用数据访问层但不经过会话投影（`apps/zcode-cli/packages/bootstrap/src/zcode-protocol/server.ts:768-776`）。
 
@@ -399,22 +399,22 @@ Host attachment registry 在替换同 attachmentId 时先验证 scope，再创�
 
 ### 10.1 CLI 会话库
 
-| 表族 | 数据与关系 | 证据 |
-| --- | --- | --- |
-| `session` | id、project/workspace、parent、目录、标题、权限、revert、创建/更新/compact/delete 等时间 | `apps/zcode-cli/packages/adapters/src/storage/session-store/migrations.ts:23-48` |
-| `message` | id、session_id、时间、JSON data；session 删除级联 | `migrations.ts:50-59` |
-| `part` | id、message_id、session_id、时间、JSON data；消息删除级联 | `migrations.ts:61-71` |
-| `todo` | session + position 主键，content/status/priority/time | `migrations.ts:73-84` |
-| `session_entry` | 可扩展类型化事实：模型、执行状态、compact、checkpoint、激活等 | `migrations.ts:86-97` |
-| `permission` | project 级规则 JSON 与时间 | `migrations.ts:99-104` |
-| `input_history` | 项目/会话、正文、kind、时间与附件投影 | `migrations.ts:106-118` |
-| `session_target` / `session_target_next` | goal、状态、运行轮与恢复事实 | `migrations.ts:178-193` |
-| `workflow_*` | 旧 expert/script workflow 的定义、run、activity、event | `migrations.ts:256-362` |
-| `session_task_link` | 父会话与子工作流的关联 | `migrations.ts:362` |
-| `model_usage` / `turn_usage` / `tool_usage` | 模型、Turn、工具用量事实 | `migrations.ts:421-506` |
-| `session_input` | admitted/promoted/discarded 等输入账本；用于重启对账 | `migrations.ts:722-796` |
-| `dwf_*` | 新动态工作流 run、actor、node、event | `migrations.ts:865-945` |
-| `session_runtime_presence` | 运行实例存在性与恢复辅助 | `migrations.ts:1007` |
+| 表族                                        | 数据与关系                                                                               | 证据                                                                             |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `session`                                   | id、project/workspace、parent、目录、标题、权限、revert、创建/更新/compact/delete 等时间 | `apps/zcode-cli/packages/adapters/src/storage/session-store/migrations.ts:23-48` |
+| `message`                                   | id、session_id、时间、JSON data；session 删除级联                                        | `migrations.ts:50-59`                                                            |
+| `part`                                      | id、message_id、session_id、时间、JSON data；消息删除级联                                | `migrations.ts:61-71`                                                            |
+| `todo`                                      | session + position 主键，content/status/priority/time                                    | `migrations.ts:73-84`                                                            |
+| `session_entry`                             | 可扩展类型化事实：模型、执行状态、compact、checkpoint、激活等                            | `migrations.ts:86-97`                                                            |
+| `permission`                                | project 级规则 JSON 与时间                                                               | `migrations.ts:99-104`                                                           |
+| `input_history`                             | 项目/会话、正文、kind、时间与附件投影                                                    | `migrations.ts:106-118`                                                          |
+| `session_target` / `session_target_next`    | goal、状态、运行轮与恢复事实                                                             | `migrations.ts:178-193`                                                          |
+| `workflow_*`                                | 旧 expert/script workflow 的定义、run、activity、event                                   | `migrations.ts:256-362`                                                          |
+| `session_task_link`                         | 父会话与子工作流的关联                                                                   | `migrations.ts:362`                                                              |
+| `model_usage` / `turn_usage` / `tool_usage` | 模型、Turn、工具用量事实                                                                 | `migrations.ts:421-506`                                                          |
+| `session_input`                             | admitted/promoted/discarded 等输入账本；用于重启对账                                     | `migrations.ts:722-796`                                                          |
+| `dwf_*`                                     | 新动态工作流 run、actor、node、event                                                     | `migrations.ts:865-945`                                                          |
+| `session_runtime_presence`                  | 运行实例存在性与恢复辅助                                                                 | `migrations.ts:1007`                                                             |
 
 `projectInputHistoryAttachments` 对输入历史显式收窄类型，video 不进入该旧端口；image/pdf/file 保留 path/content（`apps/zcode-cli/packages/bootstrap/src/app/prompt-input.ts:25-41`）。读取历史时只有 `zcode-artifact://` 内容才需要重新物化（同文件 `79-101`）。
 
@@ -430,32 +430,32 @@ Host attachment registry 在替换同 attachmentId 时先验证 scope，再创�
 
 ## 11. 遥测、日志与业务数据的分流
 
-| 数据 | 去向 | 是否成为会话事实 | 证据 |
-| --- | --- | --- | --- |
-| 模型正文、工具结果、权限、队列 | SessionEvent + SessionStore → V4 projection | 是 | `core/runtime/methods/events.ts:83-111` |
-| 事件 append 聚合 | turn/type 聚合为低频 debug 统计 | 否 | `events.ts:151-193` |
-| 请求指标、Turn 归因、插件发现事实 | Gateway normalizer → Host 专用 emitter | 否；旁路失败不阻断对话 | `v4-gateway.ts:944-1000` |
-| 进程/MCP/工具资源 | Host → Main 的资源与遥测通道 | 否；不给普通手机 attachment | `zcodeAgentConnectionScope.ts:971-1000` |
-| 高频 NDJSON/流 chunk | debug 日志或协议专用出口 | 取决于事件是否显式持久化；日志本身不是业务事实 | `packages/services/AGENTS.md:5-17` |
-| 本地 pending 命令线索 | Renderer localStorage，含 payload 或敏感摘要 | 否；只用于对账，不自动重放 | `packages/ui/src/v4/pendingCommandRegistry.ts:113-181` |
-| 草稿/临时 UI | Composer/store 的本地作用域 | 否；被接纳后才进入 Core | `packages/ui/src/v4/ConversationComposer.tsx:1691-1775` |
+| 数据                              | 去向                                         | 是否成为会话事实                               | 证据                                                    |
+| --------------------------------- | -------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------- |
+| 模型正文、工具结果、权限、队列    | SessionEvent + SessionStore → V4 projection  | 是                                             | `core/runtime/methods/events.ts:83-111`                 |
+| 事件 append 聚合                  | turn/type 聚合为低频 debug 统计              | 否                                             | `events.ts:151-193`                                     |
+| 请求指标、Turn 归因、插件发现事实 | Gateway normalizer → Host 专用 emitter       | 否；旁路失败不阻断对话                         | `v4-gateway.ts:944-1000`                                |
+| 进程/MCP/工具资源                 | Host → Main 的资源与遥测通道                 | 否；不给普通手机 attachment                    | `zcodeAgentConnectionScope.ts:971-1000`                 |
+| 高频 NDJSON/流 chunk              | debug 日志或协议专用出口                     | 取决于事件是否显式持久化；日志本身不是业务事实 | `packages/services/AGENTS.md:5-17`                      |
+| 本地 pending 命令线索             | Renderer localStorage，含 payload 或敏感摘要 | 否；只用于对账，不自动重放                     | `packages/ui/src/v4/pendingCommandRegistry.ts:113-181`  |
+| 草稿/临时 UI                      | Composer/store 的本地作用域                  | 否；被接纳后才进入 Core                        | `packages/ui/src/v4/ConversationComposer.tsx:1691-1775` |
 
 敏感交互的 pending 记录只保存稳定摘要，不把权限答案或 Hook 审核内容当作普通 prompt 重放（`packages/ui/src/v4/pendingCommandReplay.ts:20-55`、`72-80`）。V4 `snapshot` 中 plugin UI widget state 已不属于 CLI 会话事实（`packages/shared/src/zcode-protocol-v4/snapshot.ts:603-605`）。
 
 ## 12. 数据流完整性与失败边界
 
-| 边界 | 不允许的静默结果 | 实际处理 | 证据 |
-| --- | --- | --- | --- |
-| 附件上传 | 服务端跳过片、Base64 损坏仍成功 | invalid progress/invalidBase64；已 begin 则 abort | `packages/ui/src/v4/attachmentUploadTransaction.ts:161-210` |
-| 本地/远端工作区 | 同路径远端会话误回落本机 | remoteSessionId/identity 精确选择；缺失返回 disconnected error | `packages/ui/src/hooks/useWorkspaceServices.tsx:23-74` |
-| 用户输入 | ACK 丢失被当成未执行并自动重发 | 持久 pending 线索 + commands/query + transcript 对账 | `packages/ui/src/v4/pendingCommandRegistry.ts:113-181` |
-| 队列提升 | 已消费输入但 transcript 无消息 | session_input promotion 与 message/parts 同事务 | `core/runtime/methods/message-persistence.ts:162-200` |
-| 模型工具 | Provider 已执行工具被本地重复执行 | 过滤 providerToolRounds 对应调用 | `core/runtime/methods/turn-model-step.ts:602-611` |
-| 工具副作用 | Stop 后实际文件改动没有恢复记录 | checkpoint 收尾不沿用已取消的 turn signal | `core/runtime/methods/tools.ts:225-288` |
-| 会话恢复 | 软删除会话被复活 | resume 前置拒绝 | `core/runtime/methods/resume.ts:93-102` |
-| V4 帧 | 分片、epoch 或序号断裂仍拼接 | fail closed → resync/snapshot | `ui/v4/conversationProjectionStore.ts:919-1004` |
-| DWF 恢复 | 不同脚本复用旧站点结果 | scriptHash 二次校验与结构化拒绝 | `bootstrap/app/dynamic-workflow-run-submit.ts:467-480`；`dynamic-workflow/engine.ts:296-313` |
-| RPC 连接结束 | pending RPC 永不 settle | ChannelClient dispose 全部拒绝 | `packages/rpc/src/channelClient.ts:265-290` |
+| 边界            | 不允许的静默结果                  | 实际处理                                                       | 证据                                                                                         |
+| --------------- | --------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 附件上传        | 服务端跳过片、Base64 损坏仍成功   | invalid progress/invalidBase64；已 begin 则 abort              | `packages/ui/src/v4/attachmentUploadTransaction.ts:161-210`                                  |
+| 本地/远端工作区 | 同路径远端会话误回落本机          | remoteSessionId/identity 精确选择；缺失返回 disconnected error | `packages/ui/src/hooks/useWorkspaceServices.tsx:23-74`                                       |
+| 用户输入        | ACK 丢失被当成未执行并自动重发    | 持久 pending 线索 + commands/query + transcript 对账           | `packages/ui/src/v4/pendingCommandRegistry.ts:113-181`                                       |
+| 队列提升        | 已消费输入但 transcript 无消息    | session_input promotion 与 message/parts 同事务                | `core/runtime/methods/message-persistence.ts:162-200`                                        |
+| 模型工具        | Provider 已执行工具被本地重复执行 | 过滤 providerToolRounds 对应调用                               | `core/runtime/methods/turn-model-step.ts:602-611`                                            |
+| 工具副作用      | Stop 后实际文件改动没有恢复记录   | checkpoint 收尾不沿用已取消的 turn signal                      | `core/runtime/methods/tools.ts:225-288`                                                      |
+| 会话恢复        | 软删除会话被复活                  | resume 前置拒绝                                                | `core/runtime/methods/resume.ts:93-102`                                                      |
+| V4 帧           | 分片、epoch 或序号断裂仍拼接      | fail closed → resync/snapshot                                  | `ui/v4/conversationProjectionStore.ts:919-1004`                                              |
+| DWF 恢复        | 不同脚本复用旧站点结果            | scriptHash 二次校验与结构化拒绝                                | `bootstrap/app/dynamic-workflow-run-submit.ts:467-480`；`dynamic-workflow/engine.ts:296-313` |
+| RPC 连接结束    | pending RPC 永不 settle           | ChannelClient dispose 全部拒绝                                 | `packages/rpc/src/channelClient.ts:265-290`                                                  |
 
 ## 13. 数据流覆盖说明
 

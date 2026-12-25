@@ -8,45 +8,45 @@
 
 ## 1. 报告目录
 
-| 报告 | 内容 | 篇幅 |
-| --- | --- | ---: |
-| [项目架构](01-architecture.md) | 技术栈、57 个 workspace manifest 归类、进程/依赖/协议拓扑、状态所有权、双 SQLite、函数级调用链 | 346 行 |
-| [运行原理](02-operation-principles.md) | Desktop/CLI/Web 启动、普通对话、工具权限、`/workflow` 时序、会话维护、MCP、远控、恢复、错误矩阵 | 660 行 |
-| [工作流分析](03-workflow.md) | 20 个内建斜杠命令、39 个 V4 命令类型、用户/插件命令、工作流、开发测试、Windows 打包与发布 | 414 行 |
-| [运行方式详卷](04-runtime-surfaces.md) | 全部启动形态、CLI 参数与位置命令、Agent 命令选择、Desktop/Server 进程和关闭传递 | 306 行 |
-| [数据流详卷](05-data-flows.md) | 输入、附件、模型、工具、事件、V4 分片、RPC、远程身份、SQLite 与遥测的逐段转换 | 464 行 |
-| [控制流详卷](06-control-flows.md) | CAS/幂等、队列、权限、模型恢复、会话、DWF、MCP、订阅恢复和 Supervisor 状态机 | 549 行 |
-| [协议规范](07-protocol-specification.md) | NDJSON、二进制 Channel、V4 的 40 个 RPC 方法与 39 种命令、topic、附件、旧协议、交互和偏斜恢复 | 814 行 |
-| [远程设备详卷](08-remote-devices.md) | Relay V2、二维码/账号/设备、手机 owner 与 bridge、raw ACK/replay、Source 握手/安装/换代 | 497 行 |
-| [功能专题](09-feature-flows.md) | Service Channel 全集、Provider、worktree、插件/MCP、Browser、Office、自动化、分享、数据治理、终端/语音/CUA | 555 行 |
-| [协议数据字典](10-protocol-data-dictionary.md) | 行模型、输入 intent、交互、Workflow、App Control、MCP Apps、Browser 与共享嵌套字段 | 466 行 |
-| [远程进程控制](11-remote-process-control.md) | Supervisor JSONL、Core 活性、release 更新回滚、Source Directory、attachment ready 与 Provider Provisioning | 373 行 |
-| [工具与外部功能](12-tool-and-external-feature-flows.md) | 59 个工具候选名、工具全生命周期、32 种 Bot 解析结果、Web/stdio、SSH/WSL/Docker、文件/Git/记忆/分享 | 601 行 |
+| 报告                                                    | 内容                                                                                                       |   篇幅 |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | -----: |
+| [项目架构](01-architecture.md)                          | 技术栈、57 个 workspace manifest 归类、进程/依赖/协议拓扑、状态所有权、双 SQLite、函数级调用链             | 346 行 |
+| [运行原理](02-operation-principles.md)                  | Desktop/CLI/Web 启动、普通对话、工具权限、`/workflow` 时序、会话维护、MCP、远控、恢复、错误矩阵            | 660 行 |
+| [工作流分析](03-workflow.md)                            | 20 个内建斜杠命令、39 个 V4 命令类型、用户/插件命令、工作流、开发测试、Windows 打包与发布                  | 414 行 |
+| [运行方式详卷](04-runtime-surfaces.md)                  | 全部启动形态、CLI 参数与位置命令、Agent 命令选择、Desktop/Server 进程和关闭传递                            | 306 行 |
+| [数据流详卷](05-data-flows.md)                          | 输入、附件、模型、工具、事件、V4 分片、RPC、远程身份、SQLite 与遥测的逐段转换                              | 464 行 |
+| [控制流详卷](06-control-flows.md)                       | CAS/幂等、队列、权限、模型恢复、会话、DWF、MCP、订阅恢复和 Supervisor 状态机                               | 549 行 |
+| [协议规范](07-protocol-specification.md)                | NDJSON、二进制 Channel、V4 的 40 个 RPC 方法与 39 种命令、topic、附件、旧协议、交互和偏斜恢复              | 814 行 |
+| [远程设备详卷](08-remote-devices.md)                    | Relay V2、二维码/账号/设备、手机 owner 与 bridge、raw ACK/replay、Source 握手/安装/换代                    | 497 行 |
+| [功能专题](09-feature-flows.md)                         | Service Channel 全集、Provider、worktree、插件/MCP、Browser、Office、自动化、分享、数据治理、终端/语音/CUA | 555 行 |
+| [协议数据字典](10-protocol-data-dictionary.md)          | 行模型、输入 intent、交互、Workflow、App Control、MCP Apps、Browser 与共享嵌套字段                         | 466 行 |
+| [远程进程控制](11-remote-process-control.md)            | Supervisor JSONL、Core 活性、release 更新回滚、Source Directory、attachment ready 与 Provider Provisioning | 373 行 |
+| [工具与外部功能](12-tool-and-external-feature-flows.md) | 59 个工具候选名、工具全生命周期、32 种 Bot 解析结果、Web/stdio、SSH/WSL/Docker、文件/Git/记忆/分享         | 601 行 |
 
 按用户指定范围，本次没有 AI 工作流替代报告或 Skill Blueprint，也没有对应 `blueprints/` 目录。
 
 ## 2. 核心阅读入口
 
-| 目标 | 报告位置 | 主要源码入口 |
-| --- | --- | --- |
-| 建立整体结构 | [技术栈与目录](01-architecture.md#2-技术栈与运行形态)、[总体进程拓扑](01-architecture.md#4-总体进程与依赖拓扑) | `packages/desktop/src/main/index.ts:2630`、`apps/zcode-cli/packages/cli/src/main.ts:18` |
-| 理解普通聊天 | [正常对话完整执行链](02-operation-principles.md#3-正常对话的完整执行链) | `apps/zcode-cli/packages/core/src/runtime/methods/prompt-admission.ts:21`、`turn-loop.ts:68` |
-| 理解 `/workflow` | [完整时序](02-operation-principles.md#6-workflow-的完整运行时序)、[业务步骤](03-workflow.md#5-workflow-端到端业务工作流) | `apps/zcode-cli/packages/bootstrap/src/builtin-workflow-command.ts:32`、`apps/zcode-cli/packages/core/src/tool/handlers/create-workflow.ts:86` |
-| 查找内建命令 | [20 个内建命令表](03-workflow.md#3-20-个内建斜杠命令逐项路由) | `packages/shared/src/zcode-slash-command-help.ts:9`、`apps/zcode-cli/packages/cli/src/command-center/create.ts:39` |
-| 查找桌面操作 | [V4 用户操作全集](03-workflow.md#6-v4-用户操作全集) | `packages/shared/src/zcode-protocol-v4/command.ts:88` |
-| 理解权限 | [权限决策树](02-operation-principles.md#42-权限决策树) | `apps/zcode-cli/packages/core/src/permission/service.ts:112`、`tool/executor/permission-flow.ts:132` |
-| 理解插件和自定义命令 | [插件、命令与技能](02-operation-principles.md#10-插件命令与技能)、[自定义命令工作流](03-workflow.md#4-用户插件自定义命令) | `apps/zcode-cli/packages/adapters/src/plugins/index.ts:185`、`apps/zcode-cli/packages/adapters/src/commands/index.ts:41` |
-| 理解手机/远程恢复 | [手机配对与设备连接](08-remote-devices.md#1-身份二维码与设备列表)、[Source Server](08-remote-devices.md#9-sshwsldocker-source-server设备与目录模型)、[恢复矩阵](08-remote-devices.md#11-断线重连与换代的完整矩阵) | `packages/desktop/src/main/webRemoteControlManager.ts:1820-2045`、`packages/desktop/src/host/serverRemoteConnection.ts:372-437` |
-| 开发、测试和构建 | [开发工作流](03-workflow.md#8-开发工作流)、[构建打包](03-workflow.md#9-构建与打包工作流) | `package.json:15-95`、`packages/desktop/scripts/bundle.mjs:744` |
-| 枚举全部运行方式 | [运行形态总表](04-runtime-surfaces.md#1-运行形态总表)、[CLI 参数全集](04-runtime-surfaces.md#22-全部已注册全局参数) | `apps/zcode-cli/packages/cli/src/arguments.ts:3-118`、`packages/zcode-server-cli/src/cli.ts:118-272` |
-| 追踪数据形态与序列化 | [核心数据载体](05-data-flows.md#1-核心数据载体总表)、[附件转换](05-data-flows.md#3-附件与媒体的全部转换路径)、[RPC 与网络传递](05-data-flows.md#7-rpc-与网络传递) | `packages/shared/src/zcode-protocol-v4/attachment-ref.ts:4-15`、`packages/rpc/src/protocol.ts:184-230` |
-| 查询协议字段与命令 | [协议分层](07-protocol-specification.md#1-五层协议栈与数据方向)、[39 种命令](07-protocol-specification.md#7-v4command39-种命令的完整参数面)、[40 个 RPC 方法](07-protocol-specification.md#8-v4-全部-40-个-rpc-方法及查询载荷) | `packages/shared/src/zcode-protocol-v4/command.ts:88-489`、`packages/shared/src/zcode-protocol-v4/transport.ts:349-417` |
-| 追踪每个控制分支 | [命令准入](06-control-flows.md#2-命令准入的完整控制链)、[权限优先级](06-control-flows.md#5-权限控制的精确优先级)、[V4 恢复](06-control-flows.md#11-v4-订阅断档与恢复控制) | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/command-inbox.ts:182-293`、`apps/zcode-cli/packages/core/src/permission/service.ts:112-313` |
-| 查询具体功能的真实执行路径 | [功能总路由](09-feature-flows.md#01-全部用户交互的总分派)、[远程之外的功能专题](09-feature-flows.md#2-登录provider-与模型执行材料) | `packages/services/src/model-provider/providerRuntime.ts:65-140`、`packages/client/src/remoteServiceAccess.ts:77-171` |
-| 展开协议嵌套字段 | [输入 intent](10-protocol-data-dictionary.md#3-v4-输入-intent-与提交解析)、[行模型](10-protocol-data-dictionary.md#4-v4-conversationrow-逐字段字典)、[App Control](10-protocol-data-dictionary.md#8-app-control--session-control-的完整参数和结果) | `packages/shared/src/zcode-protocol-v4/rows.ts:16-535`、`packages/shared/src/zcode-protocol-v4/input-intent.ts:19-130` |
-| 追踪远端进程与换代 | [Supervisor 协议](11-remote-process-control.md#2-supervisor-控制协议)、[远程会话创建与 attachment](11-remote-process-control.md#5-远程会话从创建到可用) | `packages/zcode-server-cli/src/contracts.ts:118-182`、`packages/zcode-server-cli/src/supervisor/supervisor.ts:498-542` |
-| 追踪工具、Bot 与外部服务 | [工具注册](12-tool-and-external-feature-flows.md#1-工具注册与模型投影)、[Bot 全链](12-tool-and-external-feature-flows.md#4-bot第三方消息到同一任务运行时)、[远端后端](12-tool-and-external-feature-flows.md#6-ssh--wsl--docker-后端的真实传输) | `apps/zcode-cli/packages/core/src/tool/executor/call-runner.ts:84-905`、`packages/services/src/bots/botsService.ts:8960-9907` |
-| 既有项目说明 | [note 项目理解索引](../../../note/index.md) | 已有架构、数据安全和分包文档 |
+| 目标                       | 报告位置                                                                                                                                                                                                                                           | 主要源码入口                                                                                                                                         |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 建立整体结构               | [技术栈与目录](01-architecture.md#2-技术栈与运行形态)、[总体进程拓扑](01-architecture.md#4-总体进程与依赖拓扑)                                                                                                                                     | `packages/desktop/src/main/index.ts:2630`、`apps/zcode-cli/packages/cli/src/main.ts:18`                                                              |
+| 理解普通聊天               | [正常对话完整执行链](02-operation-principles.md#3-正常对话的完整执行链)                                                                                                                                                                            | `apps/zcode-cli/packages/core/src/runtime/methods/prompt-admission.ts:21`、`turn-loop.ts:68`                                                         |
+| 理解 `/workflow`           | [完整时序](02-operation-principles.md#6-workflow-的完整运行时序)、[业务步骤](03-workflow.md#5-workflow-端到端业务工作流)                                                                                                                           | `apps/zcode-cli/packages/bootstrap/src/builtin-workflow-command.ts:32`、`apps/zcode-cli/packages/core/src/tool/handlers/create-workflow.ts:86`       |
+| 查找内建命令               | [20 个内建命令表](03-workflow.md#3-20-个内建斜杠命令逐项路由)                                                                                                                                                                                      | `packages/shared/src/zcode-slash-command-help.ts:9`、`apps/zcode-cli/packages/cli/src/command-center/create.ts:39`                                   |
+| 查找桌面操作               | [V4 用户操作全集](03-workflow.md#6-v4-用户操作全集)                                                                                                                                                                                                | `packages/shared/src/zcode-protocol-v4/command.ts:88`                                                                                                |
+| 理解权限                   | [权限决策树](02-operation-principles.md#42-权限决策树)                                                                                                                                                                                             | `apps/zcode-cli/packages/core/src/permission/service.ts:112`、`tool/executor/permission-flow.ts:132`                                                 |
+| 理解插件和自定义命令       | [插件、命令与技能](02-operation-principles.md#10-插件命令与技能)、[自定义命令工作流](03-workflow.md#4-用户插件自定义命令)                                                                                                                          | `apps/zcode-cli/packages/adapters/src/plugins/index.ts:185`、`apps/zcode-cli/packages/adapters/src/commands/index.ts:41`                             |
+| 理解手机/远程恢复          | [手机配对与设备连接](08-remote-devices.md#1-身份二维码与设备列表)、[Source Server](08-remote-devices.md#9-sshwsldocker-source-server设备与目录模型)、[恢复矩阵](08-remote-devices.md#11-断线重连与换代的完整矩阵)                                  | `packages/desktop/src/main/webRemoteControlManager.ts:1820-2045`、`packages/desktop/src/host/serverRemoteConnection.ts:372-437`                      |
+| 开发、测试和构建           | [开发工作流](03-workflow.md#8-开发工作流)、[构建打包](03-workflow.md#9-构建与打包工作流)                                                                                                                                                           | `package.json:15-95`、`packages/desktop/scripts/bundle.mjs:744`                                                                                      |
+| 枚举全部运行方式           | [运行形态总表](04-runtime-surfaces.md#1-运行形态总表)、[CLI 参数全集](04-runtime-surfaces.md#22-全部已注册全局参数)                                                                                                                                | `apps/zcode-cli/packages/cli/src/arguments.ts:3-118`、`packages/zcode-server-cli/src/cli.ts:118-272`                                                 |
+| 追踪数据形态与序列化       | [核心数据载体](05-data-flows.md#1-核心数据载体总表)、[附件转换](05-data-flows.md#3-附件与媒体的全部转换路径)、[RPC 与网络传递](05-data-flows.md#7-rpc-与网络传递)                                                                                  | `packages/shared/src/zcode-protocol-v4/attachment-ref.ts:4-15`、`packages/rpc/src/protocol.ts:184-230`                                               |
+| 查询协议字段与命令         | [协议分层](07-protocol-specification.md#1-五层协议栈与数据方向)、[39 种命令](07-protocol-specification.md#7-v4command39-种命令的完整参数面)、[40 个 RPC 方法](07-protocol-specification.md#8-v4-全部-40-个-rpc-方法及查询载荷)                     | `packages/shared/src/zcode-protocol-v4/command.ts:88-489`、`packages/shared/src/zcode-protocol-v4/transport.ts:349-417`                              |
+| 追踪每个控制分支           | [命令准入](06-control-flows.md#2-命令准入的完整控制链)、[权限优先级](06-control-flows.md#5-权限控制的精确优先级)、[V4 恢复](06-control-flows.md#11-v4-订阅断档与恢复控制)                                                                          | `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/command-inbox.ts:182-293`、`apps/zcode-cli/packages/core/src/permission/service.ts:112-313` |
+| 查询具体功能的真实执行路径 | [功能总路由](09-feature-flows.md#01-全部用户交互的总分派)、[远程之外的功能专题](09-feature-flows.md#2-登录provider-与模型执行材料)                                                                                                                 | `packages/services/src/model-provider/providerRuntime.ts:65-140`、`packages/client/src/remoteServiceAccess.ts:77-171`                                |
+| 展开协议嵌套字段           | [输入 intent](10-protocol-data-dictionary.md#3-v4-输入-intent-与提交解析)、[行模型](10-protocol-data-dictionary.md#4-v4-conversationrow-逐字段字典)、[App Control](10-protocol-data-dictionary.md#8-app-control--session-control-的完整参数和结果) | `packages/shared/src/zcode-protocol-v4/rows.ts:16-535`、`packages/shared/src/zcode-protocol-v4/input-intent.ts:19-130`                               |
+| 追踪远端进程与换代         | [Supervisor 协议](11-remote-process-control.md#2-supervisor-控制协议)、[远程会话创建与 attachment](11-remote-process-control.md#5-远程会话从创建到可用)                                                                                            | `packages/zcode-server-cli/src/contracts.ts:118-182`、`packages/zcode-server-cli/src/supervisor/supervisor.ts:498-542`                               |
+| 追踪工具、Bot 与外部服务   | [工具注册](12-tool-and-external-feature-flows.md#1-工具注册与模型投影)、[Bot 全链](12-tool-and-external-feature-flows.md#4-bot第三方消息到同一任务运行时)、[远端后端](12-tool-and-external-feature-flows.md#6-ssh--wsl--docker-后端的真实传输)     | `apps/zcode-cli/packages/core/src/tool/executor/call-runner.ts:84-905`、`packages/services/src/bots/botsService.ts:8960-9907`                        |
+| 既有项目说明               | [note 项目理解索引](../../../note/index.md)                                                                                                                                                                                                        | 已有架构、数据安全和分包文档                                                                                                                         |
 
 ## 3. 主要结论
 
@@ -90,15 +90,15 @@
 
 ## 5. 校验与交付
 
-| 项目 | 结果 |
-| --- | --- |
-| Markdown 校验器 | `C:/Users/Z/.kimi-code/skills/codebase-analyzer/scripts/validate-markdown.py`，使用本机已有 Python 标准库 |
-| 校验范围 | 本目录全部 `.md`，递归检查代码围栏、表格、Mermaid、相对链接与 frontmatter |
-| 首次结果 | 主体 3 份报告仅缺少尚未创建的 `index.md` 链接；无其他 ERROR/WARN |
-| 最终结果 | 本目录全部 13 个 Markdown 文件与 `note/index.md` 均为 0 ERROR、0 WARN；1,443 处带行号源码引用均通过文件存在性与范围复核 |
-| `pnpm typecheck` | 通过；本机 Node 24.22.1 高于声明的 24.14.0，pnpm 输出 engine 提示，无类型错误 |
-| `pnpm lint` | 通过；现有源码 525 条 warning、0 error，session-control 边界、LibreOffice 启动器和 Python 解释器检查通过 |
-| CodeGraph | `codegraph sync` 完成；随后 `codegraph status` 显示 9,592 files、199,564 nodes、626,757 edges，索引为 up to date |
-| 运行时验证 | 本次未启动应用、模型、真实远端或第三方 Bot，静态分析结论与运行时通过证明分开记录 |
+| 项目             | 结果                                                                                                                    |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Markdown 校验器  | `C:/Users/Z/.kimi-code/skills/codebase-analyzer/scripts/validate-markdown.py`，使用本机已有 Python 标准库               |
+| 校验范围         | 本目录全部 `.md`，递归检查代码围栏、表格、Mermaid、相对链接与 frontmatter                                               |
+| 首次结果         | 主体 3 份报告仅缺少尚未创建的 `index.md` 链接；无其他 ERROR/WARN                                                        |
+| 最终结果         | 本目录全部 13 个 Markdown 文件与 `note/index.md` 均为 0 ERROR、0 WARN；1,443 处带行号源码引用均通过文件存在性与范围复核 |
+| `pnpm typecheck` | 通过；本机 Node 24.22.1 高于声明的 24.14.0，pnpm 输出 engine 提示，无类型错误                                           |
+| `pnpm lint`      | 通过；现有源码 525 条 warning、0 error，session-control 边界、LibreOffice 启动器和 Python 解释器检查通过                |
+| CodeGraph        | `codegraph sync` 完成；随后 `codegraph status` 显示 9,592 files、199,564 nodes、626,757 edges，索引为 up to date        |
+| 运行时验证       | 本次未启动应用、模型、真实远端或第三方 Bot，静态分析结论与运行时通过证明分开记录                                        |
 
 所有路径引用均指向当前检出源码。报告生成后的 Git 提交属于文档变化，不改变上述源码基线。

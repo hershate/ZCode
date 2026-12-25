@@ -26,15 +26,15 @@ CLI 的 Server 命令入口为 `runServerCli`；它统一处理 version、serve�
 
 `ServerLayout` 统一派生：
 
-| 类别 | 相对路径 / 用途 |
-| --- | --- |
-| 不可变制品 | `releases/`、`current.json`、`pending.json`、`downgrade.json`、`cache/components/` |
-| 稳定入口 | `bin/`，入口脚本只从 current 指针选择 release |
-| 运行观测 | `run/status.json`、`run/supervisor-startup-failure.json` |
-| 鉴权 | `run/ingress-token`、共享 credentials 路径或 Server 自有 `credentials/credentials.json` |
-| 互斥 | `run/server.lock`、`run/update.lock` |
-| 控制 | POSIX `run/control.sock`；Windows `\\.\pipe\zcode-server-<stablePathId>` |
-| 服务与卸载 | `service/`、`uninstalled.json`、`install.json`、`update-transaction.json` |
+| 类别       | 相对路径 / 用途                                                                         |
+| ---------- | --------------------------------------------------------------------------------------- |
+| 不可变制品 | `releases/`、`current.json`、`pending.json`、`downgrade.json`、`cache/components/`      |
+| 稳定入口   | `bin/`，入口脚本只从 current 指针选择 release                                           |
+| 运行观测   | `run/status.json`、`run/supervisor-startup-failure.json`                                |
+| 鉴权       | `run/ingress-token`、共享 credentials 路径或 Server 自有 `credentials/credentials.json` |
+| 互斥       | `run/server.lock`、`run/update.lock`                                                    |
+| 控制       | POSIX `run/control.sock`；Windows `\\.\pipe\zcode-server-<stablePathId>`                |
+| 服务与卸载 | `service/`、`uninstalled.json`、`install.json`、`update-transaction.json`               |
 
 完整布局：`packages/zcode-server-cli/src/runtime/paths.ts:5-66`。`stablePathId` 是规范路径的短 FNV 风格哈希，防止完整 home path 进入 named pipe/service 名。`packages/zcode-server-cli/src/runtime/paths.ts:105-114`
 
@@ -54,13 +54,13 @@ CLI 的 Server 命令入口为 `runServerCli`；它统一处理 version、serve�
 
 请求与响应：
 
-| 形状 | 字段 |
-| --- | --- |
-| request 公共 | `id:trimmed string≤128`、`command` |
-| response | `id`、`ok:boolean`、`result?:unknown`、`error?:{code,message,retryable?}`，strict |
-| `ping/status/running-tasks/stop/runtime-identity/prepare-update/prepare-uninstall` | 仅公共字段 |
-| `apply-update` | 另加 `force?:boolean` |
-| `confirm-uninstall` | 另加 `confirmation:string`，Supervisor 要求精确 `DELETE` |
+| 形状                                                                               | 字段                                                                              |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| request 公共                                                                       | `id:trimmed string≤128`、`command`                                                |
+| response                                                                           | `id`、`ok:boolean`、`result?:unknown`、`error?:{code,message,retryable?}`，strict |
+| `ping/status/running-tasks/stop/runtime-identity/prepare-update/prepare-uninstall` | 仅公共字段                                                                        |
+| `apply-update`                                                                     | 另加 `force?:boolean`                                                             |
+| `confirm-uninstall`                                                                | 另加 `confirmation:string`，Supervisor 要求精确 `DELETE`                          |
 
 完整 union：`packages/zcode-server-cli/src/contracts.ts:118-182`。
 
@@ -76,14 +76,14 @@ LifecycleState：starting、ready、stopping、stop-failed、stopped、crashed�
 
 Core→Supervisor 消息：
 
-| type | 字段 / 作用 |
-| --- | --- |
-| ready | host、port、version、releaseId?、generation |
-| heartbeat | at、runningTaskCount、runningTasks? |
-| task-activity | runningTaskCount、runningTasks? |
-| shutdown-ack | 无额外字段 |
-| fatal | message≤500 |
-| exit | reason≤500 |
+| type          | 字段 / 作用                                 |
+| ------------- | ------------------------------------------- |
+| ready         | host、port、version、releaseId?、generation |
+| heartbeat     | at、runningTaskCount、runningTasks?         |
+| task-activity | runningTaskCount、runningTasks?             |
+| shutdown-ack  | 无额外字段                                  |
+| fatal         | message≤500                                 |
+| exit          | reason≤500                                  |
 
 `packages/zcode-server-cli/src/contracts.ts:149-182`。Supervisor 只接受当前 child 的消息，ready 还必须匹配当前 generation 且 state=starting，旧代消息不能复活新状态。`packages/zcode-server-cli/src/supervisor/supervisor.ts:498-542`
 
@@ -326,12 +326,12 @@ sequenceDiagram
 
 ### 7.1 更新/重启/停止
 
-| 操作 | 互斥与执行 | 最终确认 |
-| --- | --- | --- |
-| update | 同 Profile 单 flight；Source 更新与 stop/restart 互斥；清旧恢复 timer | 新 online owner + runtime identity 收敛 |
-| restart | 解析路由前后各检查一次互斥；执行 `restart --json` | status=ready，主动失效旧连接后重新 connect |
-| stop | 先删除恢复意图并显式断开，再执行 `stop --wait --json` | 仅 stopped/uninstalled 视为已停止；成功或失败都保持 offline |
-| disconnect/remove | 清 timer、abort flight、删除 reconnectInputs/online owner、释放 transport | 所有相关 Profile 为 offline；迟到成功不能复活 |
+| 操作              | 互斥与执行                                                                | 最终确认                                                    |
+| ----------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| update            | 同 Profile 单 flight；Source 更新与 stop/restart 互斥；清旧恢复 timer     | 新 online owner + runtime identity 收敛                     |
+| restart           | 解析路由前后各检查一次互斥；执行 `restart --json`                         | status=ready，主动失效旧连接后重新 connect                  |
+| stop              | 先删除恢复意图并显式断开，再执行 `stop --wait --json`                     | 仅 stopped/uninstalled 视为已停止；成功或失败都保持 offline |
+| disconnect/remove | 清 timer、abort flight、删除 reconnectInputs/online owner、释放 transport | 所有相关 Profile 为 offline；迟到成功不能复活               |
 
 证据：`packages/desktop/src/host/sourceServerConnectionManager.ts:689-815`、`packages/desktop/src/host/sourceServerConnectionManager.ts:927-1057`、`packages/desktop/src/host/sourceServerConnectionManager.ts:1059-1212`。
 
@@ -355,18 +355,18 @@ Main→Renderer 动作包含新 requestId；响应必须同时匹配目标 `webC
 
 ## 9. 所有权与不变量总表
 
-| 不变量 | 强制位置 |
-| --- | --- |
-| 同一 server root 只有一个当前 Supervisor owner | DataRootLock + ownerToken + process identity；`packages/zcode-server-cli/src/runtime/lock.ts:30-143` |
-| 旧 Core 消息不得改变新代 | child identity + generation + state 检查；`packages/zcode-server-cli/src/supervisor/supervisor.ts:498-542` |
-| 停止必须以真实进程终态和锁释放为证 | `packages/zcode-server-cli/src/runtime/shutdownWait.ts:28-117` |
-| current release 必须位于 releases 内且完整 | `packages/zcode-server-cli/src/runtime/releaseManager.ts:110-170`、`packages/zcode-server-cli/src/runtime/releaseManager.ts:282-301` |
-| 更新失败不能让 candidate 与 old Core 并存 | `packages/zcode-server-cli/src/supervisor/supervisor.ts:317-389` |
-| 远程会话提交以 Renderer ready 为准 | `packages/desktop/src/main/desktopRemoteSessions.ts:454-508` |
-| 旧 ready/旧 close/旧 attachment 不得删除新 route | 当前 route、attachmentId、generation 与 service identity 比对 |
-| 身份改变未经确认不得写 Profile/history | `packages/desktop/src/host/sourceServerDirectory.ts:412-431` |
-| Provisioning 重试保持同一 lane，秘密不进状态 | `packages/desktop/src/main/providerProvisioningEnvironmentCoordinator.ts:21-58` |
-| 同步回滚不得覆盖其他写入者的新状态 | `packages/services/src/model-provider/providerProvisioningTarget.ts:236-313` |
+| 不变量                                           | 强制位置                                                                                                                             |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 同一 server root 只有一个当前 Supervisor owner   | DataRootLock + ownerToken + process identity；`packages/zcode-server-cli/src/runtime/lock.ts:30-143`                                 |
+| 旧 Core 消息不得改变新代                         | child identity + generation + state 检查；`packages/zcode-server-cli/src/supervisor/supervisor.ts:498-542`                           |
+| 停止必须以真实进程终态和锁释放为证               | `packages/zcode-server-cli/src/runtime/shutdownWait.ts:28-117`                                                                       |
+| current release 必须位于 releases 内且完整       | `packages/zcode-server-cli/src/runtime/releaseManager.ts:110-170`、`packages/zcode-server-cli/src/runtime/releaseManager.ts:282-301` |
+| 更新失败不能让 candidate 与 old Core 并存        | `packages/zcode-server-cli/src/supervisor/supervisor.ts:317-389`                                                                     |
+| 远程会话提交以 Renderer ready 为准               | `packages/desktop/src/main/desktopRemoteSessions.ts:454-508`                                                                         |
+| 旧 ready/旧 close/旧 attachment 不得删除新 route | 当前 route、attachmentId、generation 与 service identity 比对                                                                        |
+| 身份改变未经确认不得写 Profile/history           | `packages/desktop/src/host/sourceServerDirectory.ts:412-431`                                                                         |
+| Provisioning 重试保持同一 lane，秘密不进状态     | `packages/desktop/src/main/providerProvisioningEnvironmentCoordinator.ts:21-58`                                                      |
+| 同步回滚不得覆盖其他写入者的新状态               | `packages/services/src/model-provider/providerProvisioningTarget.ts:236-313`                                                         |
 
 ## 10. 静态验证边界
 
