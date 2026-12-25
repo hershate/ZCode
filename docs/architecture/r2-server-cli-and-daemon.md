@@ -324,7 +324,7 @@ fork Core，通过同目录 `zcode.cjs` 委派既有 CLI，因此三个入口必
 ### 7.1 发行包 staging
 
 staging 由 `packages/zcode-server-cli/src/packaging/stage.ts` 实现，
-`pnpm --filter @zcode/server-cli stage --target <os>-<arch>` 触发，只做本地组装，不上传、不发布：
+`pnpm --filter @zcode/server-cli run stage --target <os>-<arch>` 触发，只做本地组装，不上传、不发布。脚本名 `stage` 与 pnpm 12 的内置命令同名，必须用 `run` 显式调用：
 
 - 入口 bundle 来自本包 `tsup` 产物；`zcode.cjs` 来自 `apps/zcode-cli/packages/cli/dist/zcode.cjs`
   （由 `scripts/build-desktop-agent-cli.mjs` 构建，与远端资产链同源）；

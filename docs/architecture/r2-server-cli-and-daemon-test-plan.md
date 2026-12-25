@@ -56,7 +56,7 @@ user service 验证注册、自启动与状态；本地环境无法运行 privil
 以及 bfs/rg/ugrep 和七个随包官方插件均已通过。
 
 ```bash
-pnpm --filter @zcode/server-cli stage --target linux-arm64
+pnpm --filter @zcode/server-cli run stage --target linux-arm64
 node packages/zcode-server-cli/scripts/verify-remote-ssh.mjs --target linux-arm64   # --keep 保留现场
 ```
 
