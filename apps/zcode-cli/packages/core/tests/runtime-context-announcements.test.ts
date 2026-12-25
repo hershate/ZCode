@@ -2289,7 +2289,7 @@ describe("runtime context announcements", () => {
     const directoryOf = (value: ReturnType<typeof createTestAgentRuntime>) =>
       resolveGenUiOutputDirectory(value as unknown as AgentRuntimeInternal)!;
     const noLongerDesktop =
-      "The ZCode Desktop Context above no longer applies: this session is not shown in ZCode Desktop.";
+      "The ZCode-Modefied Desktop Context above no longer applies: this session is not shown in ZCode-Modefied Desktop.";
     // 不用 MCS：环境公告留在 user 侧，system 消息只有前缀。
     const system = (request: ModelRequest) =>
       request.messages.filter((message) => message.role === "system");

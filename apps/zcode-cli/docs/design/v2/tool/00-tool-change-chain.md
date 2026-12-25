@@ -419,8 +419,8 @@ use the full task_id returned when the task started to stop it.`（1）。不列
 - InputValidationError 的逐条问题补上其他 issue 行，嵌套的多余参数写出路径（`docs/model-tool-call-validation.md`）。
 - Edit：未找到 old_string 的转义说明、`.ipynb`、文件过大（03-edit.md）。Read PDF `pages` 格式错（01-read.md）。
 - SendMessage 目标不存在（07-subagent.md）。
-- 没有审批客户端：`ZCode requested permissions to use <Tool>, but you haven't granted it yet.`；Write / Edit 写
-  `ZCode requested permissions to write to <file_path>, but you haven't granted it yet.`。Guarded 模式仍抛
+- 没有审批客户端：`ZCode-Modefied requested permissions to use <Tool>, but you haven't granted it yet.`；Write / Edit 写
+  `ZCode-Modefied requested permissions to write to <file_path>, but you haven't granted it yet.`。Guarded 模式仍抛
   `No permission client configured for <Tool>`。
 - `disallowedTools` 拒绝整个工具：`Permission to use <Tool> has been denied.`。项目权限规则的拒绝可能只针对部分输入，
   文字不变。

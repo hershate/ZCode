@@ -703,7 +703,7 @@ describe("prompt attachment provider content order", () => {
     expect(resolved).toMatchObject({
       contentBlock: {
         type: "text",
-        text: expect.stringContaining("video is larger than the ZCode video input limit"),
+        text: expect.stringContaining("video is larger than the ZCode-Modefied video input limit"),
       },
       metadata: { recoverability: "metadata_only", storageKind: "local_ref" },
     });
@@ -843,7 +843,7 @@ describe("prompt attachment provider content order", () => {
         "- Current URL: https://m.ituring.com.cn/book?tab=ebook&sort=hot\n" +
         "- Design mode: available. Design tools appear in the in-app browser on design pages (data-zcode-design, or local pages with :root CSS variables, data-variant or section.slide; the address bar element picker shows them anywhere): picked elements arrive as web element references with screenshots (Shift-click picks several), and numeric edits in the properties panel (element styles, :root CSS variables) are written straight into local HTML files by the app, so re-read the file before editing it; plus data-variant switching and slide paging.\n" +
         "</in-app-browser-context>\n\n" +
-        "## My request for ZCode:\n" +
+        "## My request for ZCode-Modefied:\n" +
         "打开这本书",
     );
     expect(buildUserContentFromTurn("打开这本书", [])).toBe("打开这本书");

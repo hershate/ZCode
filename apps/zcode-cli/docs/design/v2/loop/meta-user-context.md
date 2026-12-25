@@ -602,9 +602,9 @@ the experiment.
 The ZCode Desktop part is compared by its form: none, with a Gen UI directory,
 or without one; older metadata has no `desktopContext` and counts as none. A
 changed form is added after the bullets, with a blank line between: the whole
-ZCode Desktop Context text in the new form or, when the run is no longer shown
-in ZCode Desktop,
-`The ZCode Desktop Context above no longer applies: this session is not shown in ZCode Desktop.`
+ZCode-Modefied Desktop Context text in the new form or, when the run is no longer shown
+in ZCode-Modefied Desktop,
+`The ZCode-Modefied Desktop Context above no longer applies: this session is not shown in ZCode-Modefied Desktop.`
 When only the Desktop part changed, the update is that text alone, without the
 `# Environment update` heading. A fork that changes only the directory keeps
 the form. Returning to an earlier directory

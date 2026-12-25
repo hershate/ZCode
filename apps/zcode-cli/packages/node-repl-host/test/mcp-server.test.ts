@@ -160,7 +160,7 @@ describe("node_repl MCP server", () => {
 
     for (const text of [NODE_REPL_SERVER_INSTRUCTIONS, js?.description ?? ""]) {
       expect(text).toMatch(/^Browser Use and Computer Use only\./);
-      expect(text).toContain("runs unsandboxed with the ZCode agent's privileges");
+      expect(text).toContain("runs unsandboxed with the ZCode-Modefied agent's privileges");
       expect(text).toContain("skips Bash's dangerous-command approval");
       expect(text).toContain("never use it for shell, file, package inspection, or data processing work");
       expect(text).not.toContain("start processes");

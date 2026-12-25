@@ -249,7 +249,7 @@ export const runPrompt = async (
       browserControlPort: browserRuntime?.browserControlPort,
       env: appEnv,
       // headless 没有交互审批面，core 因此退到 deny broker，于是 CreateWorkflow 的
-      // alwaysAsk gate 在 -p 下**必然被拒**（"ZCode requested permissions to use …"）。
+      // alwaysAsk gate 在 -p 下**必然被拒**（"ZCode-Modefied requested permissions to use …"）。
       // 这个最小 broker 只按工具名放行 CreateWorkflow，其余工具委托回同一个 deny
       // broker，语义逐字不变。详见 headless-workflow.ts 的注释。
       permissionBroker: createHeadlessPermissionBroker(),

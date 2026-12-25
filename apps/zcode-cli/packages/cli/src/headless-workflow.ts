@@ -18,7 +18,7 @@ import { readRuntimeFunction } from "./runtime-event-subscriber.js";
  * `core/src/tool/executor/impl.ts`），而 CreateWorkflow 的 `alwaysAsk` gate
  * 在任何模式下都要过 broker（`yolo` 也不能跳，`core/src/permission/service.ts`
  * 的 alwaysAsk 分支在模式分支之前）。合起来的结果是 dwf 在 `-p` 下**必然被立即拒绝**，
- * 错误文案是 "ZCode requested permissions to use CreateWorkflow, but you haven't granted it yet."——不是挂起、不是超时。
+ * 错误文案是 "ZCode-Modefied requested permissions to use CreateWorkflow, but you haven't granted it yet."——不是挂起、不是超时。
  *
  * 旁路只按工具名放行 CreateWorkflow 一个，其余工具**委托给同一个 deny broker**：
  * 复用而不是复写它的拒绝语义，让「其余工具维持今日语义」成为结构性事实而不是巧合
