@@ -545,7 +545,9 @@ describe("desktop e2e runner waits", () => {
     const script = `const { waitE2EDelay } = await import(${JSON.stringify(helperUrl)}); await waitE2EDelay(50); process.exitCode = 3;`;
     const result = spawnSync(
       process.execPath,
-      ["--import", "tsx", "--input-type=module", "--eval", script],
+      // 修复原因：tsx 以 module.register() 注册 ESM loader，Node 26.15.1 会在 stderr 输出
+      // DEP0205 弃用警告，与用例断言的“等待期间进程存活”无关；与 CLI 包的 test 脚本一样关闭该警告。
+      ["--disable-warning=DEP0205", "--import", "tsx", "--input-type=module", "--eval", script],
       { cwd: fileURLToPath(new URL(".", import.meta.url)), encoding: "utf8", timeout: 30_000 },
     );
     expect(result.stderr).toBe("");
