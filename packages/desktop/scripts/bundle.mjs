@@ -24,6 +24,11 @@ import {
 } from "../../../scripts/spawn-command.mjs";
 import { resolveIntranetDepsBaseUrl } from "../../../scripts/intranetDefaults.mjs";
 import { stampMacosUpdateManifests } from "./macos-update-manifest.mjs";
+import { loadBuiltinProviderConfig } from "../../../scripts/builtin-provider-config.mjs";
+import {
+  BUNDLED_SOURCE_SERVER_TARGETS,
+  shouldBundleSourceServer,
+} from "./bundled-source-server.mjs";
 
 const desktopRoot = resolve(import.meta.dirname, "..");
 const workspaceRoot = resolve(desktopRoot, "../..");
@@ -755,6 +760,10 @@ async function main() {
   console.log(`[bundle] target=${os}/${arch}`);
   console.log(`[bundle] skipPrepare=${skipPrepare} skipBuild=${skipBuild}`);
 
+  const { environment } = await loadBuiltinProviderConfig();
+  const bundleSourceServer = shouldBundleSourceServer(process.env, environment);
+  console.log(`[bundle] sourceServer=${bundleSourceServer ? "on" : "off"}`);
+
   const { buildEnv, electronBuilderEnv } = createBundleProcessEnvs({
     os,
     arch,
@@ -768,6 +777,18 @@ async function main() {
   }
 
   if (!skipPrepare) {
+    // 生产安装包内置 linux-x64 Source Server：先 staging，供 extraResources 写入与 afterPack 校验。
+    if (bundleSourceServer) {
+      run(
+        pnpmCommand,
+        [
+          "-w",
+          "prepare:remote-assets",
+          ...BUNDLED_SOURCE_SERVER_TARGETS.flatMap((target) => ["--target", target]),
+        ],
+        buildEnv,
+      );
+    }
     run(pnpmCommand, ["prepare:runtime-assets"], buildEnv);
   }
 

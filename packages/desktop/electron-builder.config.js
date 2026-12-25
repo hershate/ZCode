@@ -51,6 +51,13 @@ import {
 } from "./scripts/desktop-native-package-policy.mjs";
 import { replaceAppAsarFromStaging } from "./scripts/app-asar-repack.mjs";
 import {
+  BUNDLED_SOURCE_SERVER_TARGETS,
+  assertBundledSourceServerRelease,
+  createBundledSourceServerExtraResources,
+  resolveBundledSourceServerReleaseDir,
+  shouldBundleSourceServer,
+} from "./scripts/bundled-source-server.mjs";
+import {
   patchNsisInstallSectionFile,
   patchNsisInstallUtilFile,
   restoreNsisInstallSectionFileSync,
@@ -63,6 +70,12 @@ const targetPlatform = getTargetPlatform();
 const shouldPackageWindowsBrowserImportHelper =
   targetPlatform.os === "win32" && process.env.ZCODE_ENABLE_WINDOWS_BROWSER_IMPORT === "1";
 const builtinProviderConfig = await loadBuiltinProviderConfig();
+// 生产构建默认内置 linux-x64 Source Server。这里只决定是否写入与校验：工程测试直接导入本配置，
+// mock-cdn 可能不存在，缺失或不符的失败点放在 afterPack。
+const bundledSourceServer = shouldBundleSourceServer(
+  process.env,
+  builtinProviderConfig.environment,
+);
 const desktopProductIdentity = resolveDesktopProductIdentity({
   ...process.env,
   ZCODE_ENV: builtinProviderConfig.environment,
@@ -780,6 +793,18 @@ export default {
     runTimedSync("afterPack:assertPackagedCuaSharp", () => assertPackagedCuaSharp(context));
     runTimedSync("afterPack:assertPackagedCuaKoffi", () => assertPackagedCuaKoffi(context));
     runTimedSync("afterPack:assertPackagedCuaHelper", () => assertPackagedCuaHelper(context));
+    if (bundledSourceServer) {
+      // electron-builder 会跳过缺失的 extraResources 源文件；这里是内置 Source Server 在构建期的唯一失败点。
+      await runTimedAsync("afterPack:assertPackagedSourceServer", () =>
+        assertBundledSourceServerRelease(
+          resolveBundledSourceServerReleaseDir(
+            resolvePackagedResourcesDir(context),
+            buildMetadata.appVersion,
+          ),
+          { version: buildMetadata.appVersion, targets: BUNDLED_SOURCE_SERVER_TARGETS },
+        ),
+      );
+    }
     runTimedSync("afterPack:assertPackagedMacElectronLocales", () =>
       assertPackagedMacElectronLocales(context),
     );
@@ -984,6 +1009,14 @@ export default {
       to: `tools/${toolId}`,
       filter: ["**/*"],
     })),
+    // 安装包内置的 Source Server 发行包；缺失或不符由 afterPack 的 assertPackagedSourceServer 拦截。
+    ...(bundledSourceServer
+      ? createBundledSourceServerExtraResources({
+          desktopRoot: desktopPackageRoot,
+          version: buildMetadata.appVersion,
+          targets: BUNDLED_SOURCE_SERVER_TARGETS,
+        })
+      : []),
   ],
   // pnpm 依赖图不完整时禁止仅记录警告并继续生成安装包；afterPack 只能补齐可解析依赖，
   // collector 已确认缺失的生产依赖必须在打包阶段停止。
