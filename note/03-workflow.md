@@ -217,7 +217,7 @@ CodeGraph 在分支源码修改完成后执行同步；中断造成的引用待�
 
 ## 10. 工具链迁移到 Node 26 与 pnpm 12
 
-迁移日期为 2026-12-24。源码基线 [`zai-org/ZCode@82a618d4`](https://github.com/zai-org/ZCode/commit/82a618d43999f50b22115cfba5d602ec2c6b9e8b) 已是 `upstream/main` 的祖先，同步没有新增上游提交，根版本保持 4.2.0。验证环境为 Windows x64。迁移提交为 `eb0c896f` 至 `ef3110eb` 共 9 个；2026-12-25 追加 OpenTUI 后端补丁 `d0cab4d3`，并从该提交重新生成发行产物。
+迁移日期为 2026-12-24。源码基线 [`zai-org/ZCode@82a618d4`](https://github.com/zai-org/ZCode/commit/82a618d43999f50b22115cfba5d602ec2c6b9e8b) 已是 `upstream/main` 的祖先，同步没有新增上游提交，根版本保持 4.2.0。验证环境为 Windows x64。迁移提交为 `eb0c896f` 至 `ef3110eb` 共 9 个；2026-12-25 追加 OpenTUI 后端补丁 `d0cab4d3`，并从该提交重新生成发行产物；同日自包含远程套件的 `9ebc3815` 再次生成 Windows 安装包，见[Web/Server 第 9 节](packages/08-web-server.md)。
 
 ### 工具链
 
@@ -258,6 +258,7 @@ Node 与 pnpm 版本统一由 [mise.toml](../mise.toml) 钉定，根目录与 `a
 | 按 patch 文件的工作区字节应用补丁                                                    | autocrlf 检出为 CRLF 时，补丁结果与目标 blob 不一致                                                                                | `.gitattributes` 固定 `patches/*.patch text eol=lf`                                                                     |
 | lockfile 前置 `packageManagerDependencies` 引导文档                                  | 声明工具解析锁文件文档的位置变化                                                                                                   | `scripts/third-party-npm.mjs` 按项目文档解析，补丁 hash 与 `pnpm list` 结果归一后比较                                   |
 | `pnpm list --prod` 的结果变化，且不读取 `npm_config_*`                               | 生产依赖图与迁移前不一致                                                                                                           | 改用 `--lockfile-only`，并与锁文件 dependencies/optionalDependencies 闭包取并集；1200 个声明包与迁移前一致              |
+| 内置 `stage` 命令遮蔽同名 package script                                             | `pnpm --filter @zcode/server-cli stage` 报 `ERR_PNPM_STAGE_SUBCOMMAND_REQUIRED`，不执行本地组装                                    | 文档命令改为 `run stage`；脚本名不变                                                                                    |
 
 ### 启动链路
 
