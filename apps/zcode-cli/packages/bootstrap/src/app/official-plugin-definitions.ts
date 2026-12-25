@@ -79,7 +79,11 @@ export const OFFICIAL_OFFICE_INVOCATION_PATHS = [
   "scripts/libreoffice-profile/user/basic/dialog.xlc",
   "scripts/libreoffice-profile/user/basic/Standard/script.xlb",
   "scripts/libreoffice-profile/user/basic/Standard/dialog.xlb",
-  "scripts/libreoffice-profile/user/basic/Standard/ZCode-Modefied.xba",
+  // 修复原因：这是 LibreOffice Basic 模块在磁盘上的真实文件名，script.xlb 的模块名与
+  // zcode_libreoffice.py 读取的同样是 ZCode.xba，属于随包工具的内部契约，不随品牌改名。
+  // 品牌替换把它改成 ZCode-Modefied.xba 后，四个文档插件的 requiredSeedPaths 永远缺一项，
+  // bundled-plugins.ts 会以 ZCODE_PLUGIN_SEED_INCOMPLETE 拒绝写入插件缓存。
+  "scripts/libreoffice-profile/user/basic/Standard/ZCode.xba",
 ] as const;
 
 export const OFFICIAL_OFFICE_VIEWER_RUNTIME_PATHS = [

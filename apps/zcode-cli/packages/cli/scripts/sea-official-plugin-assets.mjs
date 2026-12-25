@@ -26,7 +26,9 @@ const officeInvocationPaths = [
   "scripts/libreoffice-profile/user/basic/dialog.xlc",
   "scripts/libreoffice-profile/user/basic/Standard/script.xlb",
   "scripts/libreoffice-profile/user/basic/Standard/dialog.xlb",
-  "scripts/libreoffice-profile/user/basic/Standard/ZCode-Modefied.xba",
+  // 修复原因：LibreOffice Basic 模块文件名是随包工具的内部契约，磁盘文件仍为 ZCode.xba；
+  // 必须与 official-plugin-definitions.ts 的 OFFICIAL_OFFICE_INVOCATION_PATHS 一致，否则 SEA 资产构建报缺失。
+  "scripts/libreoffice-profile/user/basic/Standard/ZCode.xba",
 ];
 
 const officeViewerRuntimePaths = ["dist/server.mjs", "dist/ui/assets.json", "dist/ui/panel.html"];

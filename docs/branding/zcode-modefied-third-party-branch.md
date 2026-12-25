@@ -48,6 +48,7 @@ flowchart LR
 ## 兼容边界
 
 - 保留 `@zcode/*` 包名、`ZCODE_` 环境变量、`zcodeProtocol*`、ZCode Protocol、`X-ZCode-*` 请求头、插件 ID、`remote:server` 身份和内部服务名。
+- 保留模型请求的来源标识 `User-Agent: ZCode/<version>`（`apps/zcode-cli/docs/design/v2/model/provider-endpoint-routing.md`）与 LibreOffice Basic 模块文件名 `scripts/libreoffice-profile/user/basic/Standard/ZCode.xba`。二者分别是对上游服务的兼容事实和随包工具的内部契约，不随品牌改名。
 - 保留 `zcode://` deep link、已有上游 `.desktop` 文件的归属标记和旧用户数据迁移读取路径。它们属于协议或兼容事实。
 - CLI 和 Source Server 的 bin 同时提供 `zcode-modefied`、`zcode`，两者进入同一实现；`ZCODE_DIST_*` 变量不改名。
 - `ZCode Sites`、Z.ai/Coding Plan 等明确指上游服务的名称继续保留；文档和界面不得将这些上游服务描述为本分支官方服务。
