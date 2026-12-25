@@ -217,7 +217,7 @@ CodeGraph 在分支源码修改完成后执行同步；中断造成的引用待�
 
 ## 10. 工具链迁移到 Node 26 与 pnpm 12
 
-迁移日期为 2026-12-24。源码基线 [`zai-org/ZCode@82a618d4`](https://github.com/zai-org/ZCode/commit/82a618d43999f50b22115cfba5d602ec2c6b9e8b) 已是 `upstream/main` 的祖先，同步没有新增上游提交，根版本保持 4.2.0。验证环境为 Windows x64，提交范围为 `eb0c896f` 至 `ef3110eb` 共 9 个。
+迁移日期为 2026-12-24。源码基线 [`zai-org/ZCode@82a618d4`](https://github.com/zai-org/ZCode/commit/82a618d43999f50b22115cfba5d602ec2c6b9e8b) 已是 `upstream/main` 的祖先，同步没有新增上游提交，根版本保持 4.2.0。验证环境为 Windows x64。迁移提交为 `eb0c896f` 至 `ef3110eb` 共 9 个；2026-12-25 追加 OpenTUI 后端补丁 `d0cab4d3`，并从该提交重新生成发行产物。
 
 ### 工具链
 
@@ -244,6 +244,7 @@ Node 与 pnpm 版本统一由 [mise.toml](../mise.toml) 钉定，根目录与 `a
 | `8a27e2c4` | 文档声明 Node 26 与 pnpm 12 工具链要求                |
 | `cbfebcd7` | 刷新工具链输入对应的第三方声明清单                    |
 | `ef3110eb` | 每次 pnpm install 都校验 `node_modules`               |
+| `d0cab4d3` | OpenTUI 在 Node 26 下保持 koffi 后端，TUI 可以启动    |
 
 ### pnpm 12 行为差异与处理
 
@@ -252,7 +253,7 @@ Node 与 pnpm 版本统一由 [mise.toml](../mise.toml) 钉定，根目录与 `a
 | 不再读取 `.npmrc` 的 `node-linker` 与 `package.json#pnpm`                            | 布局、overrides 与补丁配置失效                                                                                                     | 三项设置迁入 [pnpm-workspace.yaml](../pnpm-workspace.yaml)；`readWorkspacePatchedDependencies` 是补丁配置的唯一读取入口 |
 | 默认 `strictDepBuilds`                                                               | `core-js` 的 `postinstall` 开始执行                                                                                                | `allowBuilds.core-js: false`，与 pnpm 10 下被忽略的行为一致                                                             |
 | 默认在 run/exec 前校验依赖                                                           | `apps/zcode-cli` 子工作区触发嵌套 install                                                                                          | 根与子工作区均设 `verifyDepsBeforeRun: false`                                                                           |
-| 默认 `optimisticRepeatInstall`，重复 install 只比较 manifest、lockfile 与 patch 内容 | bootstrap 清理 hoisted 补丁目标后的 install 被跳过，补丁包保持缺失，`@zcode/adapters` 构建找不到 `chokidar` 与 `@ai-sdk/anthropic` | 设为 `false`；实测缺失的 10 个补丁包由 side-effects cache 恢复                                                          |
+| 默认 `optimisticRepeatInstall`，重复 install 只比较 manifest、lockfile 与 patch 内容 | bootstrap 清理 hoisted 补丁目标后的 install 被跳过，补丁包保持缺失，`@zcode/adapters` 构建找不到 `chokidar` 与 `@ai-sdk/anthropic` | 设为 `false`；实测被清理的补丁包全部由 side-effects cache 恢复                                                          |
 | 清理子工作区 `.bin` 中悬空的 `tsx` shim                                              | `pnpm --dir apps/zcode-cli exec tsx` 失败                                                                                          | `db:schema:check`、`db:schema:update` 改用 `pnpm --filter zcode-modefied-cli exec`                                      |
 | 按 patch 文件的工作区字节应用补丁                                                    | autocrlf 检出为 CRLF 时，补丁结果与目标 blob 不一致                                                                                | `.gitattributes` 固定 `patches/*.patch text eol=lf`                                                                     |
 | lockfile 前置 `packageManagerDependencies` 引导文档                                  | 声明工具解析锁文件文档的位置变化                                                                                                   | `scripts/third-party-npm.mjs` 按项目文档解析，补丁 hash 与 `pnpm list` 结果归一后比较                                   |
@@ -265,7 +266,7 @@ flowchart TD
     A["mise run bootstrap"] --> B["install 任务<br/>pnpm install"]
     B --> C["bootstrap.mjs<br/>清理 hoisted 补丁目标"]
     C --> D["pnpm install<br/>校验 node_modules"]
-    D --> E["从 side-effects cache<br/>恢复 10 个补丁包"]
+    D --> E["从 side-effects cache<br/>恢复补丁包"]
     E --> F["prepare:desktop-runtime<br/>agent bundle、runtime host、<br/>native search、entry shim"]
     F --> G["build:bootstrap"]
     G --> H["bundle:desktop<br/>Windows x64 安装包"]
@@ -274,21 +275,25 @@ flowchart TD
 
 ### 验证记录
 
-| 检查                                                                                                                                                                | 结果                                                      |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `node scripts/check-workspace-freshness.mjs`                                                                                                                        | 通过，`upstream/main` 无新增提交                          |
-| `pnpm install --frozen-lockfile`                                                                                                                                    | 通过，lockfile 仅新增引导文档                             |
-| `node --test scripts/test/third-party-npm-platform.test.mjs scripts/test/bootstrap-patched-dependencies.test.mjs scripts/test/arms-patch-install-contract.test.mjs` | 10 项通过                                                 |
-| `node --test scripts/test/sqlite-schema-contract.test.mjs`                                                                                                          | 8 项通过                                                  |
-| `pnpm test:engineering packages/desktop/test/miseToolchainEnv.test.ts`                                                                                              | 2 项通过                                                  |
-| `pnpm typecheck`、`pnpm --filter zcode-modefied-cli typecheck`                                                                                                      | 通过；CLI 34 个 Turbo 任务通过                            |
-| `pnpm lint`、`pnpm --filter zcode-modefied-cli lint`                                                                                                                | 均为 0 errors；warning 分别为 525 与 89，数量与迁移前相同 |
-| `pnpm db:schema:check`、`pnpm architecture:check --changed`                                                                                                         | 通过，0 violations                                        |
-| `node scripts/licenses.mjs check`                                                                                                                                   | 通过，`THIRD-PARTY-NOTICES.md` 无变化                     |
-| `mise run install`                                                                                                                                                  | 通过                                                      |
-| `ZCODE_ENV=production mise run bootstrap`                                                                                                                           | 通过，耗时 169 s                                          |
-| `pnpm bundle:desktop -- --os win --arch x64`                                                                                                                        | 退出码 0，耗时 516 s                                      |
-| `pnpm build:zcode --base-url https://downloads.example.com/zcode/ --out-dir dist`                                                                                   | 退出码 0，耗时 158 s                                      |
+| 检查                                                                                                                                                                | 结果                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `node scripts/check-workspace-freshness.mjs`                                                                                                                        | 通过，`upstream/main` 无新增提交                                             |
+| `pnpm install --frozen-lockfile`                                                                                                                                    | 通过，lockfile 仅新增引导文档                                                |
+| `node --test scripts/test/third-party-npm-platform.test.mjs scripts/test/bootstrap-patched-dependencies.test.mjs scripts/test/arms-patch-install-contract.test.mjs` | 10 项通过                                                                    |
+| `node --test scripts/test/sqlite-schema-contract.test.mjs`                                                                                                          | 8 项通过                                                                     |
+| `pnpm test:engineering packages/desktop/test/miseToolchainEnv.test.ts`                                                                                              | 2 项通过                                                                     |
+| `pnpm typecheck`、`pnpm --filter zcode-modefied-cli typecheck`                                                                                                      | 通过；CLI 34 个 Turbo 任务通过                                               |
+| `pnpm lint`、`pnpm --filter zcode-modefied-cli lint`                                                                                                                | 均为 0 errors；warning 分别为 525 与 89，数量与迁移前相同                    |
+| `pnpm db:schema:check`、`pnpm architecture:check --changed`                                                                                                         | 通过，0 violations                                                           |
+| `node scripts/licenses.mjs check`                                                                                                                                   | 通过；迁移提交没有改变 `THIRD-PARTY-NOTICES.md`，`d0cab4d3` 增加一行补丁登记 |
+| `mise run install`                                                                                                                                                  | 通过                                                                         |
+| `ZCODE_ENV=production mise run bootstrap`                                                                                                                           | 通过，耗时 169 s                                                             |
+| `pnpm bundle:desktop -- --os win --arch x64`                                                                                                                        | 退出码 0，耗时 516 s                                                         |
+| `pnpm build:zcode --base-url https://downloads.example.com/zcode/ --out-dir dist`                                                                                   | 退出码 0，耗时 158 s                                                         |
+| 登记补丁后的 `pnpm install --frozen-lockfile`                                                                                                                       | 通过，pnpm 没有改写 lockfile                                                 |
+| 补丁后的 `node --test`（上述三个脚本测试）与 `pnpm test:engineering packages/desktop/test/miseToolchainEnv.test.ts`                                                 | 分别为 10 项与 2 项通过                                                      |
+| 从 `d0cab4d3` 重新构建 `pnpm bundle:desktop -- --os win --arch x64`                                                                                                 | 退出码 0，耗时 476 s                                                         |
+| 从 `d0cab4d3` 重新构建 `pnpm build:zcode`                                                                                                                           | 退出码 0，耗时 145 s                                                         |
 
 本次改动文件中，`packages/desktop/test/e2eElectronServiceLifecycle.test.ts` 与 `scripts/test/arms-patch-install-contract.test.mjs` 存在既有的格式差异，位于未改动的行；其余改动文件通过格式检查。
 
@@ -296,29 +301,33 @@ flowchart TD
 
 | 产物                                              | 结果                                                                                                                                                                                                            |
 | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dist/ZCode-Modefied-4.2.0-win-x64.exe`           | 204,211,919 字节；SHA-256 `ea182ba00ffb46e8cc047f4f217db52cbd04da9e1e8740ec5b0bc2703c2c6e6c`                                                                                                                    |
-| 安装包身份                                        | `ProductName` 与 `CompanyName` 为 `ZCode-Modefied`，`FileVersion` 为 4.2.0；`app.asar` 内 `buildCommitId=ef3110eb`、`zcodeProductFlavor=production`                                                             |
+| `dist/ZCode-Modefied-4.2.0-win-x64.exe`           | 204,227,343 字节；SHA-256 `3d2fe6a1ea059ae88bb4625607852b40c46cfd2800073932b1e02d0cd705f4cd`                                                                                                                    |
+| 安装包身份                                        | `ProductName` 与 `CompanyName` 为 `ZCode-Modefied`，`FileVersion` 为 4.2.0；`app.asar` 内 `buildCommitId=d0cab4d3`、`zcodeProductFlavor=production`                                                             |
 | 包内文件                                          | `LICENSE`、`NOTICE.md`、`THIRD-PARTY-NOTICES.md` 与仓库字节一致；主程序、`zcode-runtime-host.exe`、`zcode-preinstalled-entry-shim.exe`、`zcode-installer-process-helper.exe` 与 `rg.exe` 的 PE 机器类型均为 x64 |
-| `dist/releases/4.2.0/zcode-modefied-4.2.0.tar.gz` | 89,003,994 字节；SHA-256 `26f98d28ee2025518d838e4daac1770e1b48b5b4d298d72796ee58b7da8a4376`，与 `sha256.txt`、`dist/latest.json` 一致                                                                           |
+| `dist/releases/4.2.0/zcode-modefied-4.2.0.tar.gz` | 89,002,339 字节；SHA-256 `4af65b6fc9eb976e1954e3eecfafe54a3963cc23ff264ee697d1fb2e30011251`，与 `sha256.txt`、`dist/latest.json` 一致                                                                           |
 | 命令行包运行                                      | Node 26.15.1 下 `--version` 返回 4.2.0，`--help` 与 `--web --help` 使用 `zcode-modefied`；`--web` 在 `127.0.0.1:3039` 返回 200，`/api/server-info` 的 workspace 为隔离目录；TUI 结果见下节                      |
 
 ### 命令行 TUI 启动结果
 
 对解压后的发行包执行真实 PTY 首屏检查：以 node-pty 启动 `bin/zcode.mjs`，等待可见文本同时出现 `ZCode-Modefied` 与登录提示，再发送 Ctrl+C 退出。数据目录与 `HOME`、`USERPROFILE` 均指向隔离目录。
 
-| 运行时 Node                                           | 结果                                                                                                                   |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| 24.22.1（系统安装）                                   | 首屏渲染成功，Ctrl+C 退出码 0                                                                                          |
-| 26.15.1（mise，默认参数）                             | 启动失败，退出码 1：`Failed to initialize OpenTUI render library: Node FFI backend does not support usize until (yet)` |
-| 26.15.1（mise），`NODE_OPTIONS=--no-experimental-ffi` | 首屏渲染成功，Ctrl+C 退出码 0                                                                                          |
+| 运行时 Node               | `ef3110eb` 构建的发行包                                                                                                | `d0cab4d3` 构建的发行包       |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| 24.22.1（系统安装）       | 首屏渲染成功，Ctrl+C 退出码 0                                                                                          | 首屏渲染成功，Ctrl+C 退出码 0 |
+| 26.15.1（mise，默认参数） | 启动失败，退出码 1：`Failed to initialize OpenTUI render library: Node FFI backend does not support usize until (yet)` | 首屏渲染成功，Ctrl+C 退出码 0 |
 
-Node 26.15.1 默认可以加载 `node:ffi`，Node 24.22.1 不能。`@mbears/opentui-core@0.2.15` 的 `loadBackend()` 在 `node:ffi` 可加载时优先选择该后端，而该后端不支持 OpenTUI 符号表中的 `usize` 参数类型；禁用 `node:ffi` 后回退到发行包内的 koffi 2.15.6。只导入 `@zcode/tui` 不会加载原生库，不能作为 TUI 可用的证据。npm 镜像上 `@mbears/opentui-core` 的最新发布版本为 0.2.15。
+Node 26.15.1 默认可以加载 `node:ffi`，Node 24.22.1 不能。`@mbears/opentui-core@0.2.15` 的 `loadBackend()` 在 `node:ffi` 可加载时优先选择该后端，而该后端不支持 OpenTUI 符号表中的 `usize` 参数类型。只导入 `@zcode/tui` 不会加载原生库，不能作为 TUI 可用的证据。npm 镜像上 `@mbears/opentui-core` 的最新发布版本为 0.2.15。
+
+`d0cab4d3` 以 `patches/@mbears__opentui-core@0.2.15.patch` 让 `loadBackend()` 在 Node 上一律使用发行包内的 koffi 2.15.6，说明见 [TUI 渲染器规格](../apps/zcode-cli/docs/design/v2/ink-tui-renderer.md)。打补丁之前，`NODE_OPTIONS=--no-experimental-ffi` 也能让 Node 26.15.1 正常启动，该配置在打补丁后没有重复测试。
+
+仓库自带的 `scripts/zcode-distribution-smoke.mjs` 在 Node 26.15.1 下通过了 TUI 导入、首屏渲染、键盘退出，以及 `--web` 的页面、`server-info`、workspace 和 WebSocket 检查；最后一步的 `SIGTERM` 退出码断言在 Windows 上不成立。该脚本的 `finally` 清理在 Windows 上会因 `conpty.node` 被占用抛出 `EPERM`，掩盖真实结果。
 
 ### 桌面隔离启动
 
 以 `dist/win-unpacked/ZCode-Modefied.exe` 启动，隔离变量为 `HOME`、`USERPROFILE`、`ZCODE_DATA_BASE_DIR`、`ZCODE_DESKTOP_HOME_DIR`、`ZCODE_DESKTOP_USER_DATA_DIR` 与 `ZCODE_DESKTOP_SESSION_DATA_DIR`，并传入指向已存在目录的 `--user-data-dir`。
 
-- 主进程日志依次出现 `[arms] electron initialized env=prod version=4.2.0`、创建主窗口与 `local services ready, all channels registered`，首条主进程日志到 Host 就绪约 4.4 s；Windows runtime host 随后拉起，主进程没有 error 级日志。
+- 主进程日志依次出现 `[arms] electron initialized env=prod version=4.2.0`、创建主窗口与 `local services ready, all channels registered`，启动后约 6 s Host 就绪；Windows runtime host 随后拉起，主进程没有 error 级日志。
+- 与打补丁前的构建相比，`app.asar` 的 32,034 个条目中有 13 个不同，均为 `out/` 下带构建时间的仓库构建产物；`node_modules` 下的条目与 `app.asar.unpacked` 全部一致。
 - 窗口标题为 `ZCode-Modefied`，页面显示 `欢迎来到 ZCode-Modefied` 登录页。
 - 隔离启动期间，真实数据目录的日志中没有本次进程的记录，`%APPDATA%\ZCode-Modefied` 下没有文件。
 - 启动会改写 `HKCU\Software\Classes\zcode`、`HKCU\Software\Classes\Directory\shell\ZCode.OpenInZCode` 与 `HKCU\Software\Classes\Drive\shell\ZCode.OpenInZCode`，使其指向解包目录的可执行文件；退出后按启动前的导出恢复，恢复结果与启动前快照逐字节一致。
@@ -330,7 +339,9 @@ Node 26.15.1 默认可以加载 `node:ffi`，Node 24.22.1 不能。`@mbears/open
 
 ### 已知限制
 
-- 发行包的 TUI 在 Node 26.15.1 默认参数下启动失败，需要 Node 24 或 `NODE_OPTIONS=--no-experimental-ffi`。当前钉定的工具链 Node 为 26.15.1，该问题在本次迁移中没有修复。
+- `@mbears/opentui-core@0.2.15` 经仓库补丁固定使用 koffi 后端。只有在更新的 `@mbears/opentui-core` 不打补丁也能处理 `usize` 时，才应移除该补丁。
+- pnpm 12 的非冻结 install 会重新解析依赖图。执行 `pnpm patch-commit` 时 lockfile 有 1,224 行变化，安装结果为 +192 −27：`react-grab` 由 0.2.0 变为 0.1.37，`@noble/hashes@2.2.0`、`@vitest/coverage-v8@4.1.4` 与 `agent-install@0.0.6` 被移除，大量快照键增加了 peer 后缀。本次没有采用该结果：还原 lockfile 后只手工登记新补丁的 4 处条目，并以 `pnpm install --frozen-lockfile` 验证。此后新增依赖或补丁时需要先确认这一行为。
+- `scripts/zcode-distribution-smoke.mjs` 在 Windows 上不能直接给出结论：`finally` 中的 `rm` 会因 `conpty.node` 被占用抛出 `EPERM`，最后的 `SIGTERM` 退出码断言只适用于 POSIX。
 - `cpu-features` 的构建脚本在本机失败（node-gyp 11.5.0 不识别 VS 2026），pnpm 12 会移除构建失败的可选依赖。本次安装均通过 `pnpm_config_allow_builds` 环境变量把 `cpu-features` 设为 `false`，使其保持已安装但不编译绑定；`ssh2` 的 crypto binding 同样未构建。该环境变量处理没有写入仓库配置。
 - `pnpm --dir apps/zcode-cli typecheck`、`lint`、`test`、`build:sea`、`release` 在当前检出上因缺少 `turbo`、`tsx` 而失败，需要改用 `pnpm --filter zcode-modefied-cli <命令>`。`.vscode/tsup-watch.mjs`、`.vscode/vite-dev.mjs`、`packages/desktop/scripts/run-all-e2e-coverage.mjs`、`packages/desktop/scripts/run-e2e-session-lifecycle-stress.mjs` 与 `scripts/dev-desktop-remote-prod.mjs` 仍写死 `pnpm.cmd`，在只有 `pnpm.exe` 的环境下不能直接使用。
 - 以下位置未随本次迁移更新：`apps/zcode-cli/e2e/compact-microcompact/Dockerfile`、`scripts/native-search-tools-unix.mjs` 的 Node 24 校验、SEA 相关代码与文档。SEA 基座内嵌的 Node 版本未验证。
