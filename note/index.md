@@ -58,7 +58,7 @@
 | [05 · desktop](packages/05-desktop.md)                         | Main/Host/Renderer/Preload、Scheduler、Extension Host、预装工具和桌面安全                  |
 | [06 · ui](packages/06-ui.md)                                   | 共享 React UI、Zustand、V4 投影、Composer、项目侧栏和插件界面                              |
 | [07 · CLI 与 Agent 运行时](packages/07-zcode-cli.md)           | CLI 核心 14 包、Agent loop、工具权限、事件存储、TUI、动态工作流                            |
-| [08 · Web / Server / Source Server](packages/08-web-server.md) | Web、Hono Server、Server CLI、R3、web-share 与 share-ui                                    |
+| [08 · Web / Server / Source Server](packages/08-web-server.md) | Web、Hono Server、Server CLI、R3、Source Server 套件分发链、web-share 与 share-ui          |
 | [09 · session-control](packages/09-session-control.md)         | 独立核心、CLI 8 个方法、App 12 个方法、授权、幂等与观察                                    |
 | [10 · 插件与文档平台](packages/10-plugin-platform.md)          | plugin-api、design-runtime、office-runtime、17 个官方插件与 Gen UI/MCP Apps                |
 | [11 · 辅助应用与工具](packages/11-auxiliary-tools.md)          | dev-docs、stream-animate、e2e-report、prompt-trajectory、provider-regression、共享 TS 配置 |
