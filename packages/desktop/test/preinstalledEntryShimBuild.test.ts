@@ -26,6 +26,9 @@ async function fixture() {
     "packages/desktop/scripts/ensure-e2e-desktop-build.mjs",
     "packages/desktop/scripts/e2e-step-process.mjs",
     "scripts/spawn-command.mjs",
+    // shim 构建脚本从仓库根的 scripts 解析 CMake 生成器；夹具仓库缺少该模块时，
+    // 被测脚本在加载阶段就抛出 ERR_MODULE_NOT_FOUND，7 个用例里有 6 个无法执行。
+    "scripts/windows-cmake-generator.mjs",
   ]) {
     const target = join(root, path);
     await mkdir(resolve(target, ".."), { recursive: true });
