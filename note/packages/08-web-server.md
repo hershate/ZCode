@@ -186,6 +186,8 @@ flowchart LR
 | 工程测试       | `bundledSourceServer.test.ts`、`stageRemoteAssetsCli.test.ts`、`bundleMirrorFallback.test.ts`、`electronBuilderSecurity.test.ts` 共 46 例通过                                                                                                                                                                                                     |
 | 静态检查       | typecheck 通过；lint 525 warnings / 0 errors，与基线一致；architecture 0 violations                                                                                                                                                                                                                                                               |
 
+上表是 `9ebc3815` 构建的验证记录。发布版 `v4.2.0` 的安装包从 `df2cfe23` 生成，产物校验值见[发布说明](../release/4.2.0.md)。
+
 ### 9.6 未验证项与边界
 
 - 真实 SSH 安装未执行：本机没有 SSH 目标、WSL 发行版与 Docker。远程矩阵的 R3A-BLD-13、14、15 为 NOT_RUN。手动步骤：安装新包，断开外网，添加 linux-x64 的 SSH 远程，连接日志应只有 `Uploading Source Server 4.2.0`。
