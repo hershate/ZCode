@@ -203,6 +203,9 @@ patchedDependencies:
   '@extend-ai/react-xlsx@0.16.0':
     hash: b2fc5fcfa1aab1271d20fd539d2a367f06aac08a191425885cf8f1125b7c6bc8
     path: patches/@extend-ai__react-xlsx@0.16.0.patch
+  '@mbears/opentui-core@0.2.15':
+    hash: e4cf753e35ad60d2ec34b570d8ed50221cf2846b5401fe03c00b53ba42be44a4
+    path: patches/@mbears__opentui-core@0.2.15.patch
   '@radix-ui/react-collapsible@1.1.12':
     hash: 4b7b3781f603e111bb33aef9c4b1694ac9bacd3dff47692606de9876d4631164
     path: patches/@radix-ui__react-collapsible@1.1.12.patch
@@ -1037,7 +1040,7 @@ importers:
     dependencies:
       '@mbears/opentui-core':
         specifier: 0.2.15
-        version: 0.2.15(typescript@6.0.2)(web-tree-sitter@0.25.10)
+        version: 0.2.15(patch_hash=e4cf753e35ad60d2ec34b570d8ed50221cf2846b5401fe03c00b53ba42be44a4)(typescript@6.0.2)(web-tree-sitter@0.25.10)
       '@mbears/opentui-react':
         specifier: 0.2.15
         version: 0.2.15(react-devtools-core@7.0.1)(react@19.2.7)(typescript@6.0.2)(web-tree-sitter@0.25.10)(ws@8.18.0)
@@ -15496,7 +15499,7 @@ snapshots:
   '@mbears/opentui-core-win32-x64@0.2.15':
     optional: true
 
-  '@mbears/opentui-core@0.2.15(typescript@6.0.2)(web-tree-sitter@0.25.10)':
+  '@mbears/opentui-core@0.2.15(patch_hash=e4cf753e35ad60d2ec34b570d8ed50221cf2846b5401fe03c00b53ba42be44a4)(typescript@6.0.2)(web-tree-sitter@0.25.10)':
     dependencies:
       bun-ffi-structs: 0.2.2(typescript@6.0.2)
       diff: 9.0.0
@@ -15519,7 +15522,7 @@ snapshots:
 
   '@mbears/opentui-react@0.2.15(react-devtools-core@7.0.1)(react@19.2.7)(typescript@6.0.2)(web-tree-sitter@0.25.10)(ws@8.18.0)':
     dependencies:
-      '@mbears/opentui-core': 0.2.15(typescript@6.0.2)(web-tree-sitter@0.25.10)
+      '@mbears/opentui-core': 0.2.15(patch_hash=e4cf753e35ad60d2ec34b570d8ed50221cf2846b5401fe03c00b53ba42be44a4)(typescript@6.0.2)(web-tree-sitter@0.25.10)
       react: 19.2.7
       react-devtools-core: 7.0.1
       react-reconciler: 0.33.0(react@19.2.7)

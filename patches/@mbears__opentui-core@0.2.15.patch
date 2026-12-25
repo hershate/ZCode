@@ -1,0 +1,27 @@
+diff --git a/index-ba782b4w.js b/index-ba782b4w.js
+index 4c07dd933f4aec19a86838d9d05747759160c2ea..32aa71b526da1adc4f6eb597b1d9f579c08873d8 100644
+--- a/index-ba782b4w.js
++++ b/index-ba782b4w.js
+@@ -9802,15 +9802,14 @@ function loadBackend() {
+   if (isBun) {
+     return createBunBackend(requireModule2("bun:ffi"));
+   }
++  // 修复（2026-12-25）：Node 26.15.1 默认可以加载内置的 node:ffi，但 node:ffi 后端不支持
++  // OpenTUI 符号表里的 usize 参数类型，选中它会在创建渲染器时抛出
++  // "Node FFI backend does not support usize until (yet)"，TUI 无法启动。
++  // Node 一律使用 koffi 后端，与 Node 24 下的行为一致。
+   try {
+-    const nodeFfi = requireModule2("node:ffi");
+-    return createNodeBackend(nodeFfi.default ?? nodeFfi);
+-  } catch (error) {
+-    try {
+-      return createNode22Backend();
+-    } catch (fallbackError) {
+-      return createUnsupportedBackend(fallbackError ?? error);
+-    }
++    return createNode22Backend();
++  } catch (fallbackError) {
++    return createUnsupportedBackend(fallbackError);
+   }
+ }
+ function toPointer(value) {

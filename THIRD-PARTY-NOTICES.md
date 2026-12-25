@@ -2512,6 +2512,8 @@ Electron/Chromium target-specific notices are shipped separately under Resources
 
 - @extend-ai/react-xlsx@0.16.0: modified by ZCode; the changes are recorded in patches/@extend-ai__react-xlsx@0.16.0.patch in the source repository.
 
+- @mbears/opentui-core@0.2.15: modified by ZCode; the changes are recorded in patches/@mbears__opentui-core@0.2.15.patch in the source repository.
+
 - @radix-ui/react-menu@2.1.16: modified by ZCode; the changes are recorded in patches/@radix-ui__react-menu@2.1.16.patch in the source repository.
 
 - chokidar@4.0.3: modified by ZCode; the changes are recorded in patches/chokidar@4.0.3.patch in the source repository.

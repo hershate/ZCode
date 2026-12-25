@@ -99,6 +99,15 @@ capability checks:
 - Non-TTY stdin/stdout still return the existing script-friendly error.
 - Raw mode is restored on exit.
 - Resize updates re-render the Ink tree.
+- On Node, the OpenTUI native library loads through the koffi backend.
+  `@mbears/opentui-core@0.2.15` selects the built-in `node:ffi` backend whenever
+  that module can be loaded, and that backend rejects the `usize` argument type
+  in the OpenTUI symbol table. On Node 26.15.1 the startup then fails with
+  `Failed to initialize OpenTUI render library: Node FFI backend does not
+  support usize until (yet)`. The repository patch
+  `patches/@mbears__opentui-core@0.2.15.patch` keeps Node on koffi on every Node
+  version; remove it only after a newer `@mbears/opentui-core` release handles
+  `usize` without it.
 - Ctrl+C exits the fullscreen TUI only after the user presses it twice in the
   confirmation window. The first press shows `Press Ctrl-C again to exit.`, and
   the confirmed second press aborts active work before closing the UI.
