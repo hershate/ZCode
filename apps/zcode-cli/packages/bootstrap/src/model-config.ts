@@ -58,7 +58,9 @@ export function buildCliZCodeSourceHeaders(
   const timezone = normalizePrintableHeaderValue(Intl.DateTimeFormat().resolvedOptions().timeZone);
   return {
     "HTTP-Referer": resolveRuntimeZCodeEndpointOrigin(env),
-    "User-Agent": `ZCode-Modefied/${appVersion ?? "unknown"}`,
+    // 修复原因：来源标识是与上游模型网关、endpoint routing 配置服务之间的契约，
+    // provider-endpoint-routing.md 固定为 `User-Agent: ZCode/<version>`，不随品牌改名。
+    "User-Agent": `ZCode/${appVersion ?? "unknown"}`,
     ...(appVersion ? { "X-ZCode-App-Version": appVersion } : {}),
     "X-Title": `Z Code@${sourceTitle}`,
     "X-Release-Channel": resolveRuntimeZCodeEnv(env),
