@@ -451,6 +451,7 @@ probe ──已安装且 daemon ready──────────────�
 - 开发态内容刷新只接受本轮本地 staging 的 descriptor/archive，并统一走 Desktop 上传；即使 SSH Profile 保存的是 `remote-download` 也不得改从 CDN 获取同版本产物。若本地产物缺失、校验失败或更新被 running-task guard 阻断，连接必须 fail-closed，禁止回退 CDN 或继续运行旧 release。
 - 开发态 `bootstrap:with-remote` 必须调用与 CI 相同的 Source Server staging 入口并刷新 descriptor/archive；普通 `bootstrap` 继续跳过远端资源。成功返回表示所有仓库源码派生的 runtime、插件与 archive 都在本轮构建，只有固定版本且经校验的外部二进制允许复用缓存。staging 开始先使旧 descriptor 失效，四个平台 archive 全部原子落盘并校验后再原子发布新 descriptor；失败不得留下可被开发连接消费的旧 generation。Linux 开发专用入口 `prepare:remote-assets:linux` 复用同一路径，只构建并发布 `linux-x64` / `linux-arm64`，descriptor 只列本轮目标，不混入历史 macOS 条目；环境与使用约定见 [Bootstrap 命令](../bootstrap.md)。
 - 远端 `~/.zcode/server` 内旧主链散文件（`node`、`zcode-server.cjs`、`agents/`、`build/`、`tools/`）与 R2 布局共目录：R3 安装**不删除**这些旧文件——未升级的旧版本 Desktop 仍依赖它们运行旧主链；清理属于 R4。R2 的 uninstall allowlist 需扩展列出这批旧路径，保证 R3 之后的 `zcode uninstall` 能一并清理并写入 `preservedPaths` 对账。
+- 安装包内置发行包（本分支行为，2026-12-25）：生产构建的 Desktop 在 `resources/source-server/<version>/` 内置 `source-server-release.json` 与所列 archive，当前只内置 `linux-x64`。包内存在 descriptor 时，首装、更新与启动重连的 release 解析只读取包内 archive，不请求 CDN；`assetInstallMode` 与 `ZCODE_REMOTE_ASSET_CDN_BASE_URL` 不参与 Source Server 解析，三种 Transport 一律由 Desktop 上传。包内没有目标平台的 archive 时按 `remote-platform-unsupported` 失败并提示内置范围，不回退 CDN。包内没有 descriptor 的构建（测试、E2E、显式关闭）保持 CDN 解析。
 
 ## 6. 握手、鉴权与版本兼容
 

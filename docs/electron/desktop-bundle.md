@@ -44,6 +44,17 @@ GC 后 heapUsed 和 RSS；用户截图的 Strings 分类不能直接等同于源
 pnpm bundle:desktop
 ```
 
+### 内置 Source Server 套件
+
+`ZCODE_ENV=production` 的桌面构建默认内置 `linux-x64` 的 Source Server 发行包；`ZCODE_BUNDLE_SOURCE_SERVER=0` 关闭，`=1` 强制开启，其他值使构建失败。测试与 E2E 构建（`ZCODE_ENV=test`）不内置。
+
+- `bundle.mjs` 在 `prepare:runtime-assets` 之前执行 `pnpm -w prepare:remote-assets --target linux-x64`，产物在 `packages/desktop/mock-cdn/releases/<version>/`。
+- `electron-builder.config.js` 把 `source-server-release.json` 与 `zcode-server-linux-x64.tar.gz` 写入 `resources/source-server/<version>/`。
+- `afterPack` 校验包内 descriptor 与 archive 的大小、SHA-256；缺失或不符时构建失败。electron-builder 会跳过缺失的 `extraResources` 源文件，这道校验是构建期唯一的失败点。
+- 使用 `--skip-prepare` 时须已有上述 `mock-cdn` 产物，否则构建失败。
+- 运行时包内存在 descriptor 就只从包内取 archive 上传到远端，不访问 CDN；其余平台的远端在这种构建下无法连接。包内没有 descriptor 的构建保持 CDN 行为。
+- 体积增加一个 linux-x64 archive 的大小（约 98 MB），体积审计上限不变。
+
 ## 显式指定目标平台
 
 命名参数：

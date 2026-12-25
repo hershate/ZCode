@@ -4755,10 +4755,13 @@ nodes:
       - "remote daemon capability"
       - "远端环境兼容"
       - "SSH 服务管理器探测"
+      - "内置 Source Server 套件"
+      - "bundled source server"
     docs:
       - "docs/architecture/r3-source-server-remote-architecture.md"
       - "docs/archive/remote-r3/r3-source-server-remote-impact-brief.md"
       - "docs/archive/remote-r3/r3-source-server-release-test-plan.md"
+      - "docs/remote/source-server-bundled-release-impact-brief.md"
     codeSeeds:
       - symbol: "createSourceServerTransportAdapter"
         file: "packages/server/src/source-server/transportAdapter.ts"
@@ -4772,6 +4775,12 @@ nodes:
         file: "packages/zcode-server-cli/src/runtime/stableLauncher.ts"
       - symbol: "stageRelease"
         file: "packages/zcode-server-cli/src/packaging/stage.ts"
+      - symbol: "resolveSourceServerReleaseAsset"
+        file: "packages/desktop/src/host/sourceServerReleaseResolver.ts"
+      - symbol: "resolveRemoteAssetDirs"
+        file: "packages/desktop/src/main/desktopRuntimeEnv.ts"
+      - symbol: "shouldBundleSourceServer"
+        file: "packages/desktop/scripts/bundled-source-server.mjs"
 
   - id: "surface.multi-server-controller-ui"
     kind: "ui-surface"

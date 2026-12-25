@@ -67,12 +67,13 @@ flowchart LR
 
 ## Shared And Divergent Behavior
 
-| Concern                             | 共同规则                                             | 有意保留的差异                                           |
-| ----------------------------------- | ---------------------------------------------------- | -------------------------------------------------------- |
-| UI/component                        | 新品牌覆盖当前产品文案、alt/aria-label、标题和消息。 | 上游服务名、协议名及历史归属不改写。                     |
-| Option source / validation / commit | 不新增候选、校验或提交行为。                         | 各现有 owner 继续独立工作。                              |
-| Default/inheritance                 | 构建 flavor 沿用现有 production/preview 规则。       | `_TEST` 继续表示后端环境。                               |
-| Persistence/recovery                | 沿用现有会话和配置。                                 | 新 Electron 身份具有独立应用数据目录；CLI 数据路径不变。 |
+| Concern                             | 共同规则                                                                             | 有意保留的差异                                                                                  |
+| ----------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| UI/component                        | 新品牌覆盖当前产品文案、alt/aria-label、标题和消息。                                 | 上游服务名、协议名及历史归属不改写。                                                            |
+| Option source / validation / commit | 不新增候选、校验或提交行为。                                                         | 各现有 owner 继续独立工作。                                                                     |
+| Default/inheritance                 | 构建 flavor 沿用现有 production/preview 规则。                                       | `_TEST` 继续表示后端环境。                                                                      |
+| Persistence/recovery                | 沿用现有会话和配置。                                                                 | 新 Electron 身份具有独立应用数据目录；CLI 数据路径不变。                                        |
+| 远程套件来源                        | 首装、更新与重连共用同一 release 解析入口；包内没有 descriptor 时保持上游 CDN 行为。 | 生产安装包内置 linux-x64 Source Server，离线上传；`ZCODE_BUNDLE_SOURCE_SERVER=0` 恢复上游行为。 |
 
 ## Feature Relationships
 

@@ -13,6 +13,8 @@ R3 主规格（身份 / 连接 / 迁移）
 未决问题 → 问题台账；旧过程正文 → 历史快照入口
 ```
 
+- [内置 Source Server 套件影响简报](source-server-bundled-release-impact-brief.md)：生产安装包内置发行包的变更层级、入口矩阵与已接受用例。
+
 ## 支持范围
 
 远端只支持 Linux 与 macOS 的 x64、arm64；Linux 需要 glibc 2.28 及以上（CentOS 7、Ubuntu 18.04、Alpine 等 musl 系统暂不支持），Windows 请通过 WSL 连接。连接前的 probe 对 Windows 原生主机（按远端 shell 报告的 `OS=Windows_NT` 判定，不依赖系统语言）和不支持的架构给出专用提示；glibc 过低或 musl 只在连接日志警告并继续安装或连接，规则见 [R3 主规格 §5.1](../architecture/r3-source-server-remote-architecture.md)。

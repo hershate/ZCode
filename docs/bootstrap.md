@@ -6,6 +6,8 @@
 
 如只需要单独准备 Source Server 资源，可以执行 `pnpm prepare:remote-assets`。
 
+`prepare:remote-assets` 支持重复的 `--target <target>`：只构建并发布指定的目标，descriptor 只列本轮目标；与 `--linux` 互斥，非法目标直接失败。桌面生产打包由 `bundle.mjs` 自动以 `--target linux-x64` 调用该入口，见[桌面打包参数](electron/desktop-bundle.md)。
+
 Linux SSH 开发验证使用 `pnpm prepare:remote-assets:linux`，只构建 `linux-x64` 和
 `linux-arm64`，不执行 submodule 初始化、依赖安装或其它 workspace 的 bootstrap 构建。
 该命令复用 Source Server staging：构建一次 Server CLI/Core，第一目标构建 Agent 和所需
@@ -90,4 +92,3 @@ CLI、Desktop agent 与 SEA 复用 `apps/zcode-cli/packages/cli/scripts/build.mj
 
 不能用「dist 存在」自动推断已构建：源码变化后 dist 仍是上一代，会让改动静默不生效
 （见 `runBootstrapWithRemoteBuild` 的注释）。所以只认这个显式变量，本地开发不要设置。
-
