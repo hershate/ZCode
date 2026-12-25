@@ -327,7 +327,7 @@ Node 26.15.1 默认可以加载 `node:ffi`，Node 24.22.1 不能。`@mbears/open
 以 `dist/win-unpacked/ZCode-Modefied.exe` 启动，隔离变量为 `HOME`、`USERPROFILE`、`ZCODE_DATA_BASE_DIR`、`ZCODE_DESKTOP_HOME_DIR`、`ZCODE_DESKTOP_USER_DATA_DIR` 与 `ZCODE_DESKTOP_SESSION_DATA_DIR`，并传入指向已存在目录的 `--user-data-dir`。
 
 - 主进程日志依次出现 `[arms] electron initialized env=prod version=4.2.0`、创建主窗口与 `local services ready, all channels registered`，启动后约 6 s Host 就绪；Windows runtime host 随后拉起，主进程没有 error 级日志。
-- 与打补丁前的构建相比，`app.asar` 的 32,034 个条目中有 13 个不同，均为 `out/` 下带构建时间的仓库构建产物；`node_modules` 下的条目与 `app.asar.unpacked` 全部一致。
+- 与打补丁前的构建相比，`app.asar` 的 32,034 个条目中有 13 个不同，均位于 `out/` 下。其中 5 个构建就绪标记与 `build-meta.json` 含构建时间；另外 7 个是入口脚本与 `renderer` 下的条目，两次构建之间桌面端源码没有变化，但内容不同的原因没有核实。`node_modules` 下的条目与 `app.asar.unpacked` 全部一致。
 - 窗口标题为 `ZCode-Modefied`，页面显示 `欢迎来到 ZCode-Modefied` 登录页。
 - 隔离启动期间，真实数据目录的日志中没有本次进程的记录，`%APPDATA%\ZCode-Modefied` 下没有文件。
 - 启动会改写 `HKCU\Software\Classes\zcode`、`HKCU\Software\Classes\Directory\shell\ZCode.OpenInZCode` 与 `HKCU\Software\Classes\Drive\shell\ZCode.OpenInZCode`，使其指向解包目录的可执行文件；退出后按启动前的导出恢复，恢复结果与启动前快照逐字节一致。
