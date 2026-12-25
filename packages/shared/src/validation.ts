@@ -715,6 +715,8 @@ export const remoteAssetDirsSchema = z.object({
   remoteCdnBaseUrls: z.array(z.string()).optional(),
   remoteCacheDir: z.string().optional(),
   sourceServerArtifactPolicy: sourceServerArtifactPolicySchema.optional(),
+  // 安装包内置的 Source Server 发行目录；zod 默认剥离未知键，Host 要读到它就必须在此声明。
+  bundledSourceServerReleaseDir: z.string().optional(),
 });
 
 const hostAgentWarmupTargetSchema = z.object({

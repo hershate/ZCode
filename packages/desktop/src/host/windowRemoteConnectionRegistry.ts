@@ -16,6 +16,8 @@ export interface WindowRemoteAssetDirs {
   remoteCdnBaseUrls?: string[];
   remoteCacheDir?: string;
   sourceServerArtifactPolicy?: SourceServerArtifactPolicy;
+  /** 安装包内置的 Source Server 发行目录；存在时 release 只从包内解析，不访问 CDN。 */
+  bundledSourceServerReleaseDir?: string;
 }
 
 export interface WindowRemoteConnectionCloseEvent {

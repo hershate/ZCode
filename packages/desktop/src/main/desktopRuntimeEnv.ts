@@ -6,6 +6,7 @@ import type { ConnectOptions } from "@zcode/server/remote";
 import { listSSHConfigAliasesFromLocalConfig } from "@zcode/services/node";
 import { DEV_HELPER_APP_NAME, HELPER_APP_NAME } from "@zcode/zcode-cua/broker/helperConstants";
 import {
+  SOURCE_SERVER_RELEASE_DESCRIPTOR_FILE_NAME,
   ZCODE_APP_VERSION_ENV,
   ZCODE_BUILD_COMMIT_ID_ENV,
   ZCODE_AGENT_RUNTIME,
@@ -27,6 +28,7 @@ import {
   type ZCodeRuntimeEnv,
 } from "@zcode/shared";
 import { resolvePlatformKeyForPackagedApp } from "../../scripts/target-platform.mjs";
+import { resolveBundledSourceServerReleaseDir as resolveBundledSourceServerReleaseDirFromScript } from "../../scripts/bundled-source-server.mjs";
 import {
   getAppConfigDir,
   getDataBaseDir,
@@ -100,6 +102,8 @@ export type RemoteAssetDirs = Pick<
   "mockCdnDir" | "remoteCdnBaseUrl" | "remoteCdnBaseUrls" | "remoteCacheDir"
 > & {
   sourceServerArtifactPolicy?: SourceServerArtifactPolicy;
+  /** 安装包内置的 Source Server 发行目录；存在时 release 只从包内解析，不访问 CDN。 */
+  bundledSourceServerReleaseDir?: string;
 };
 type LocalRuntimeEnv = Record<string, string | undefined>;
 
@@ -244,6 +248,16 @@ function resolveAvailableDevelopmentMockCdnDir(): string | undefined {
   return existsSync(releaseDir) ? mockCdnDir : undefined;
 }
 
+/** 安装包内置的 Source Server 发行目录；目录位置与打包配置同源，包内没有 descriptor 时返回 undefined。 */
+export function resolveBundledSourceServerReleaseDir(
+  resourcesPath = process.resourcesPath,
+): string | undefined {
+  const releaseDir = resolveBundledSourceServerReleaseDirFromScript(resourcesPath, ZCODE_VERSION);
+  return existsSync(join(releaseDir, SOURCE_SERVER_RELEASE_DESCRIPTOR_FILE_NAME))
+    ? releaseDir
+    : undefined;
+}
+
 function isTruthyEnvFlag(value: string | undefined): boolean {
   if (!value) {
     return false;
@@ -342,13 +356,17 @@ export function resolveRemoteAssetDirs(
   // 结果打包后会把整套 Linux 远程运行时一起塞进 .app，和“remote 资源走 CDN / mock-cdn”的职责边界冲突。
   // 这里改成显式分流：开发态只读仓库里的 mock-cdn；生产态统一走 CDN + 本地缓存目录，
   // 不再暴露任何安装包内 remote-assets 路径，避免 remote 资源再次被塞回安装包。
+  // 本分支的生产包另内置一份 Source Server 发行包（resources/source-server/<version>），只供包内解析上传。
   // 功能开关：开发态默认继续走 mock-cdn，只有显式打开开关才切到公网 CDN。
   // 这样能兼容离线开发场景，同时允许在开发环境提前验证真实 CDN 下载链路。
   if (isElectronAppPackaged() || shouldUseRemoteCdnInDevelopment(localEnv)) {
+    const bundledSourceServerReleaseDir = resolveBundledSourceServerReleaseDir();
     return {
       remoteCdnBaseUrl,
       remoteCdnBaseUrls,
       remoteCacheDir: resolveRemoteAssetCacheDir(localEnv),
+      // 包内没有 descriptor 的构建（测试、E2E、显式关闭）不带该字段，release 解析保持 CDN 行为。
+      ...(bundledSourceServerReleaseDir ? { bundledSourceServerReleaseDir } : {}),
     };
   }
 

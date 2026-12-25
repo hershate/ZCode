@@ -240,6 +240,32 @@ async function downloadArchive(
   });
 }
 
+/**
+ * 读取安装包内置的 Source Server 发行包。
+ * 目标未列出或 archive 不在包内时按平台不支持处理：内置构建不回退 CDN，原因里列出包内已有的目标。
+ */
+async function resolveBundledRelease(
+  releaseDir: string,
+  probe: SourceServerProbeResult,
+  target: string,
+): Promise<{ archive: SourceServerReleaseArchive; archivePath: string }> {
+  const descriptor = readDescriptor(
+    await readFile(join(releaseDir, SOURCE_SERVER_RELEASE_DESCRIPTOR_FILE_NAME), "utf8"),
+  );
+  const unsupported = () =>
+    createUnsupportedRemotePlatformError(
+      `当前安装包未内置 ${probe.platform}-${probe.arch} 设备的 Source Server 套件，安装包内置的目标：${descriptor.archives.map((item) => item.target).join("、")}`,
+    );
+  const archive = descriptor.archives.find((candidate) => candidate.target === target);
+  if (!archive) throw unsupported();
+  const archivePath = join(releaseDir, archive.fileName);
+  if (!(await pathExists(archivePath))) throw unsupported();
+  if (!(await verifyArchive(archivePath, archive))) {
+    throw new Error(`Source Server bundled archive failed descriptor verification: ${archivePath}`);
+  }
+  return { archive, archivePath };
+}
+
 export async function resolveSourceServerReleaseAsset(
   ...args: Parameters<typeof resolveReleaseAsset>
 ): Promise<ServerReleaseAsset> {
@@ -282,6 +308,23 @@ async function resolveReleaseAsset(
   const cacheRoot = remoteAssets.remoteCacheDir
     ? join(remoteAssets.remoteCacheDir, "source-server", ZCODE_VERSION)
     : null;
+
+  // 安装包内置发行包：只读包内 archive，不访问 CDN，也不受 assetInstallMode 影响（本机路径优先于远端直下）。
+  if (remoteAssets.bundledSourceServerReleaseDir) {
+    const local = await resolveBundledRelease(
+      remoteAssets.bundledSourceServerReleaseDir,
+      probe,
+      target,
+    );
+    return {
+      localArchivePath: local.archivePath,
+      target,
+      version: ZCODE_VERSION,
+      sha256: local.archive.sha256,
+      sizeBytes: local.archive.sizeBytes,
+      urls: local.archive.urls,
+    };
+  }
 
   if (
     remoteTarget.kind === "ssh" &&

@@ -210,6 +210,7 @@ import {
   listAvailableWSLDistros,
   loadHostProcessEnvFromLocalFiles,
   resolveBundledGlmBinaryPath,
+  resolveBundledSourceServerReleaseDir,
   resolveRemoteAssetDirs,
   resolveZCodeEndpointEnvBaseOrigin,
   desktopRuntimeEnv,
@@ -1121,6 +1122,14 @@ app.on("browser-window-created", (_event, win) => {
   const windowKey = resolveCuaPipWindowKey(win);
   win.once("closed", () => cuaPipFocusRouter.removeWindow(windowKey));
 });
+
+// 内置 Source Server 只在启动时记录一次，内网排障时可以直接确认包内套件是否启用。
+const bundledSourceServerReleaseDir = resolveBundledSourceServerReleaseDir();
+if (bundledSourceServerReleaseDir) {
+  logger.info(
+    `[remote-assets] Source Server bundled release enabled: ${bundledSourceServerReleaseDir}`,
+  );
+}
 
 const remoteSessionManager = createRemoteWorkspaceSessionManager({
   logger,
