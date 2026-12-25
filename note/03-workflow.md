@@ -217,7 +217,7 @@ CodeGraph 在分支源码修改完成后执行同步；中断造成的引用待�
 
 ## 10. 工具链迁移到 Node 26 与 pnpm 12
 
-迁移日期为 2026-12-24。源码基线 [`zai-org/ZCode@82a618d4`](https://github.com/zai-org/ZCode/commit/82a618d43999f50b22115cfba5d602ec2c6b9e8b) 已是 `upstream/main` 的祖先，同步没有新增上游提交，根版本保持 4.2.0。验证环境为 Windows x64。迁移提交为 `eb0c896f` 至 `ef3110eb` 共 9 个；2026-12-25 追加 OpenTUI 后端补丁 `d0cab4d3`，并从该提交重新生成发行产物；同日自包含远程套件的 `9ebc3815` 再次生成 Windows 安装包，见[Web/Server 第 9 节](packages/08-web-server.md)。
+迁移日期为 2026-12-24。源码基线 [`zai-org/ZCode@82a618d4`](https://github.com/zai-org/ZCode/commit/82a618d43999f50b22115cfba5d602ec2c6b9e8b) 已是 `upstream/main` 的祖先，同步没有新增上游提交，根版本保持 4.2.0。验证环境为 Windows x64。迁移提交为 `eb0c896f` 至 `ef3110eb` 共 9 个；2026-12-25 追加 OpenTUI 后端补丁 `d0cab4d3`，并从该提交重新生成发行产物；同日自包含远程套件的 `9ebc3815` 再次生成 Windows 安装包，见[Web/Server 第 9 节](packages/08-web-server.md)；分支通过稳定性门禁后快进合并到 `main` 并发布 `v4.2.0`，安装包从 `df2cfe23` 生成，见[发布说明](release/4.2.0.md)。
 
 ### 工具链
 
@@ -302,11 +302,11 @@ flowchart TD
 
 | 产物                                              | 结果                                                                                                                                                                                                            |
 | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dist/ZCode-Modefied-4.2.0-win-x64.exe`           | 304,304,783 字节；SHA-256 `08ae1298f60f4031683e5008ac002302cfb2b71daa26d6b19b44831410d771fb`；内置 linux-x64 的 Source Server 发行包                                                                            |
-| 安装包身份                                        | `ProductName` 与 `CompanyName` 为 `ZCode-Modefied`，`FileVersion` 为 4.2.0；`app.asar` 内 `buildCommitId=9ebc3815`、`zcodeProductFlavor=production`                                                             |
-| 包内 Source Server                                | `resources/source-server/4.2.0/` 含 descriptor 与 `zcode-server-linux-x64.tar.gz`（101,383,022 字节）；解析规则与验证记录见[Web/Server 第 9 节](packages/08-web-server.md)                                      |
+| `dist/ZCode-Modefied-4.2.0-win-x64.exe`           | 304,294,587 字节；SHA-256 `2c397514a4a34b51ee34f540a4720137c1101461605a551774dd2f2cdc1a3660`；内置 linux-x64 的 Source Server 发行包，由 `df2cfe23` 生成                                                        |
+| 安装包身份                                        | `ProductName` 与 `CompanyName` 为 `ZCode-Modefied`，`FileVersion` 为 4.2.0；`app.asar` 内 `buildCommitId=df2cfe23`、`zcodeProductFlavor=production`                                                             |
+| 包内 Source Server                                | `resources/source-server/4.2.0/` 含 descriptor 与 `zcode-server-linux-x64.tar.gz`（101,393,991 字节）；解析规则与验证记录见[Web/Server 第 9 节](packages/08-web-server.md)                                      |
 | 包内文件                                          | `LICENSE`、`NOTICE.md`、`THIRD-PARTY-NOTICES.md` 与仓库字节一致；主程序、`zcode-runtime-host.exe`、`zcode-preinstalled-entry-shim.exe`、`zcode-installer-process-helper.exe` 与 `rg.exe` 的 PE 机器类型均为 x64 |
-| `dist/releases/4.2.0/zcode-modefied-4.2.0.tar.gz` | 89,002,339 字节；SHA-256 `4af65b6fc9eb976e1954e3eecfafe54a3963cc23ff264ee697d1fb2e30011251`，与 `sha256.txt`、`dist/latest.json` 一致                                                                           |
+| `dist/releases/4.2.0/zcode-modefied-4.2.0.tar.gz` | 89,005,130 字节；SHA-256 `11d2876de0c9a33be8b42abea37a1af29104ed00dbf1c17559d9d5a027491546`，与 `sha256.txt`、`dist/latest.json` 一致；由 `df2cfe23` 生成                                                       |
 | 命令行包运行                                      | Node 26.15.1 下 `--version` 返回 4.2.0，`--help` 与 `--web --help` 使用 `zcode-modefied`；`--web` 在 `127.0.0.1:3039` 返回 200，`/api/server-info` 的 workspace 为隔离目录；TUI 结果见下节                      |
 
 ### 命令行 TUI 启动结果
@@ -349,5 +349,6 @@ Node 26.15.1 默认可以加载 `node:ffi`，Node 24.22.1 不能。`@mbears/open
 - 以下位置未随本次迁移更新：`apps/zcode-cli/e2e/compact-microcompact/Dockerfile`、`scripts/native-search-tools-unix.mjs` 的 Node 24 校验、SEA 相关代码与文档。SEA 基座内嵌的 Node 版本未验证。
 - Linux E2E 镜像没有在本机构建，`node:26.15.1-bookworm` 与 `node:26.15.1-bookworm-slim` 标签在当前网络下未能核对。
 - 只生成并验证了 Windows x64 的安装包与命令行包；没有生成 Linux、macOS 发行包，没有运行 E2E 与浏览器验收。
+- CLI 测试会把数据写入 `HOME` 下的 `.zcode` 与 Windows 凭据管理器，运行时必须同时覆盖 `HOME`、`USERPROFILE` 与 `ZCODE_DATA_BASE_DIR` 并去掉 `NODE_OPTIONS`，详见[发布说明](release/4.2.0.md)。推送附注标签时，pre-push 的受影响工程测试以 `origin/staging` 为基线；fork 没有该分支，需要用 `ZCODE_PRE_PUSH_BASE` 指定基线。
 - `package.json`、`apps/zcode-cli/package.json`、`pnpm-lock.yaml` 或 `pnpm-workspace.yaml` 变化后，需要重新执行 `node scripts/licenses.mjs notices`。
 - `docs/` 中的历史验证记录保留当时的 Node 24 版本号，没有改写。
